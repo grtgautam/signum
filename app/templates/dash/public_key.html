@@ -1,0 +1,55 @@
+{% extends "dash/layout.html" %}
+{% set active = 'public_key' %}
+{% block page_title %}Public key{% endblock %}
+{% block heading %}Public key{% endblock %}
+{% block content %}
+<p class="lede">The key below is the public half of the pair that signs every code from this
+  organisation. It can check a code but cannot create one, so it is safe to hand out.</p>
+
+{% if key %}
+<div class="card wide">
+  <h2 class="h3">Key details</h2>
+  <dl class="rows">
+    <div><dt>Key ID</dt><dd><code>{{ key.key_id }}</code></dd></div>
+    <div><dt>Algorithm</dt><dd>ECDSA P-256 with SHA-256</dd></div>
+    <div><dt>Created</dt><dd>{{ key.created_at | local_time }}</dd></div>
+    <div><dt>Status</dt><dd><span class="badge badge-ok">active</span></dd></div>
+  </dl>
+</div>
+
+<h2 class="h3">Published copies</h2>
+<table class="table">
+  <thead><tr><th scope="col">Format</th><th scope="col">Address</th><th scope="col"></th></tr></thead>
+  <tbody>
+    <tr>
+      <td>JSON key map</td>
+      <td><code class="link">{{ json_url }}</code></td>
+      <td><button class="btn btn-quiet btn-sm" type="button" data-copy="{{ json_url }}">Copy</button></td>
+    </tr>
+    <tr>
+      <td>PEM public key</td>
+      <td><code class="link">{{ pem_url }}</code></td>
+      <td><button class="btn btn-quiet btn-sm" type="button" data-copy="{{ pem_url }}">Copy</button></td>
+    </tr>
+  </tbody>
+</table>
+<p class="muted small">Both addresses are public and can be fetched without signing in. A retired key
+  stays published until the last code that it signed has expired, so an old code can still be checked.</p>
+
+<h2 class="h3">How a customer checks a code</h2>
+<div class="card wide">
+  <ol class="legend">
+    <li>The phone opens the payment address from the code. The address carries the signature, not a
+      request to the server.</li>
+    <li>The verification page embeds the active public keys of the platform and checks the signature in
+      the browser, before it shows an amount or a payment control.</li>
+    <li>A developer who does not use the page can download the PEM and verify the same signature with
+      any ECDSA P-256 library.</li>
+  </ol>
+</div>
+{% else %}
+<div class="card wide">
+  <p class="empty">This organisation has no signing key yet.</p>
+</div>
+{% endif %}
+{% endblock %}

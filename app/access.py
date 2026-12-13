@@ -1,0 +1,153 @@
+"""The only module that knows how to scope a query (section 8).
+
+Every dashboard route resolves its organisation and location scope here. No
+route builds its own filter, and a record that belongs to another organisation
+is answered exactly like a record that does not exist.
+"""
+
+from dataclasses import dataclass
+from datetime import datetime, timezone
+
+from fastapi import HTTPException
+from sqlalchemy import Select, false, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from .models import Kiosk, Location, Membership, MembershipLocation, Organisation, PaymentRequest, User
+
+
+@dataclass(frozen=True)
+class Ctx:
+    user: User
+    organisation: Organisation
+    membership: Membership
+    role: str                      # owner | manager | viewer
+    location_ids: frozenset[str]   # empty for an owner: the owner sees everything
+    is_owner: bool
+
+    @property
+    def org_id(self) -> str:
+        return self.organisation.id
+
+
+class ShopClosed(Exception):
+    """The owner closed the shop. Every console page answers with one page."""
+
+    def __init__(self, organisation: Organisation, role: str) -> None:
+        self.organisation = organisation
+        self.role = role
+
+
+def not_found() -> HTTPException:
+    """One answer for foreign and for missing. The message is never varied."""
+    return HTTPException(status_code=404)
+
+
+async def resolve(
+    session: AsyncSession, user: User, organisation_id: str | None, *,
+    allow_closed: bool = False,
+) -> Ctx:
+    if not organisation_id:
+        raise not_found()
+
+    organisation = await session.get(Organisation, organisation_id)
+    if organisation is None:
+        raise not_found()
+
+    membership = (
+        await session.execute(
+            select(Membership).where(
+                Membership.user_id == user.id,
+                Membership.organisation_id == organisation_id,
+                Membership.deactivated_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if membership is None:
+        raise not_found()
+
+    # The owner closed the shop. The membership is read first, so the closed page
+    # can offer the owner the way back and clear the cookie of everyone else.
+    if organisation.status == "closed" and not allow_closed:
+        raise ShopClosed(organisation, membership.role)
+
+    location_ids: frozenset[str] = frozenset()
+    if membership.role != "owner":
+        rows = (
+            await session.execute(
+                select(MembershipLocation.location_id).where(
+                    MembershipLocation.membership_id == membership.id
+                )
+            )
+        ).scalars()
+        location_ids = frozenset(rows)
+
+    return Ctx(
+        user=user,
+        organisation=organisation,
+        membership=membership,
+        role=membership.role,
+        location_ids=location_ids,
+        is_owner=membership.role == "owner",
+    )
+
+
+def scoped(ctx: Ctx, stmt: Select, column) -> Select:
+    """Add the organisation filter. column is the organisation_id column of the model."""
+    return stmt.where(column == ctx.org_id)
+
+
+def location_filter(ctx: Ctx, stmt: Select, column) -> Select:
+    """Owners see every location. Everyone else sees the assigned ones, and none
+    when nothing is assigned (an empty IN list is false, not 'all')."""
+    if ctx.is_owner:
+        return stmt
+    if not ctx.location_ids:
+        return stmt.where(false())
+    return stmt.where(column.in_(sorted(ctx.location_ids)))
+
+
+async def get_location(session: AsyncSession, ctx: Ctx, location_id: str) -> Location:
+    stmt = location_filter(ctx, scoped(ctx, select(Location), Location.organisation_id), Location.id)
+    row = (await session.execute(stmt.where(Location.id == location_id))).scalar_one_or_none()
+    if row is None:
+        raise not_found()
+    return row
+
+
+async def get_kiosk(session: AsyncSession, ctx: Ctx, kiosk_id: str) -> Kiosk:
+    stmt = location_filter(
+        ctx, scoped(ctx, select(Kiosk), Kiosk.organisation_id), Kiosk.location_id
+    )
+    row = (await session.execute(stmt.where(Kiosk.id == kiosk_id))).scalar_one_or_none()
+    if row is None:
+        raise not_found()
+    return row
+
+
+async def get_request(session: AsyncSession, ctx: Ctx, request_id: str) -> PaymentRequest:
+    stmt = (
+        scoped(ctx, select(PaymentRequest), PaymentRequest.organisation_id)
+        .join(Kiosk, Kiosk.id == PaymentRequest.kiosk_id)
+    )
+    stmt = location_filter(ctx, stmt, Kiosk.location_id)
+    row = (await session.execute(stmt.where(PaymentRequest.id == request_id))).scalar_one_or_none()
+    if row is None:
+        raise not_found()
+    return row
+
+
+def require(ctx: Ctx, *roles: str) -> None:
+    """403 on a missing right. It never reveals a record the caller cannot see."""
+    if ctx.role not in roles:
+        raise HTTPException(status_code=403)
+
+
+def today_start() -> datetime:
+    """Midnight in the server's own zone, expressed in UTC.
+
+    The pages show every time in the server's zone, so the console must count
+    the same day. A UTC midnight would put the boundary at 02:00 on a +02:00
+    host and leave the first two hours of the day out of the total.
+    """
+    local = datetime.now().astimezone()
+    return local.replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc)

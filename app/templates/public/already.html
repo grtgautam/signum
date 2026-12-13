@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Payment already handled · Signum{% endblock %}
+{% block body_class %}page-public{% endblock %}
+{% block body %}
+{% set simple = true %}
+{% include "_topbar.html" %}
+<main class="shell narrow">
+  <div class="card centred">
+    <div class="mark" aria-hidden="true">·</div>
+    <h1 class="h2">This payment has already been handled.</h1>
+    <p class="muted">Nothing more will be charged. If you did not expect this, ask the staff.</p>
+    <a class="btn btn-secondary" href="/">Close</a>
+  </div>
+</main>
+
+{% include "public/_footer.html" %}
+{% endblock %}

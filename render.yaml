@@ -1,0 +1,40 @@
+# Render blueprint: one free Python web service. The database is Neon, because
+# a free Render Postgres expires after 30 days.
+#
+# Create the blueprint at https://dashboard.render.com/blueprints, then fill in
+# the two secret values it asks for. See README.md.
+services:
+  - type: web
+    name: signum
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt
+    startCommand: sh scripts/start.sh
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: ENV
+        value: prod
+      # Set this to the address Render gives the service, for example
+      # https://signum.onrender.com. No slash at the end.
+      - key: APP_BASE_URL
+        sync: false
+      # The Neon connection string, copied as it is.
+      - key: DATABASE_URL
+        sync: false
+      # Render makes this value once and keeps it.
+      - key: SESSION_SECRET
+        generateValue: true
+      # Generate your own and paste it; do not let the value change later.
+      # python -c "import base64,secrets;print(base64.b64encode(secrets.token_bytes(32)).decode())"
+      - key: PLATFORM_KEK
+        sync: false
+      - key: QR_TTL_SECONDS
+        value: "90"
+      # One process. The rate limiter lives in memory, so more than one worker
+      # would let a caller have the limit on each of them.
+      - key: WEB_CONCURRENCY
+        value: "1"

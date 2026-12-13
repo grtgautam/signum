@@ -1,0 +1,55 @@
+{% extends "dash/layout.html" %}
+{% set active = 'locations' %}
+{% block page_title %}{{ location.name }}{% endblock %}
+{% block heading %}{{ location.name }}{% endblock %}
+{% block subhead %}<p class="page-sub">Kiosks at this site, their last contact and any inspection mark.</p>{% endblock %}
+{% block content %}
+<p class="muted small">{{ location.address or 'No address' }} · <span class="badge {{ 'badge-ok' if location.status == 'active' else 'badge-muted' }}">{{ location.status }}</span></p>
+
+{% if can_manage %}
+<div class="card wide">
+  <h2 class="h3">Rename</h2>
+  <form method="post" action="/app/locations/{{ location.id }}/rename" class="row-form">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="field"><span>Name</span><input type="text" name="name" value="{{ location.name }}" required maxlength="120"></label>
+    <button class="btn btn-secondary" type="submit">Save</button>
+  </form>
+</div>
+{% endif %}
+
+{% if can_manage %}
+<div class="card wide">
+  <h2 class="h3">Address</h2>
+  {% if address_error %}<div class="banner banner-danger" role="alert">{{ address_error }}</div>{% endif %}
+  <form method="post" action="/app/locations/{{ location.id }}/address" class="row-form">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="field"><span>Street address (optional, at most 245 bytes)</span>
+      <input type="text" name="address" value="{{ address if address is defined else (location.address or '') }}" maxlength="200"></label>
+    <button class="btn btn-secondary" type="submit">Save address</button>
+  </form>
+</div>
+{% endif %}
+
+<h2 class="h3">Kiosks</h2>
+{% if kiosks %}
+<table class="table">
+  <thead><tr><th scope="col">Name</th><th scope="col">Status</th><th scope="col">Last seen</th><th scope="col">Risk</th></tr></thead>
+  <tbody>
+  {% for kiosk in kiosks %}
+    <tr>
+      <td><a href="/app/kiosks/{{ kiosk.id }}">{{ kiosk.name }}</a></td>
+      <td><span class="badge {{ 'badge-ok' if kiosk.status == 'active' else 'badge-muted' }}">{{ kiosk.status }}</span></td>
+      <td>{{ kiosk.last_seen_at | local_time }}</td>
+      <td>{% if marks.get(kiosk.id, {}).get('needs_inspection') %}<span class="badge badge-warn">needs inspection</span>{% else %}—{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+  <p class="empty">No kiosks at this location yet.</p>
+{% endif %}
+
+{% if can_manage %}
+<p><a class="btn btn-primary" href="/app/locations/{{ location.id }}/kiosks/new">Enrol a kiosk</a></p>
+{% endif %}
+{% endblock %}

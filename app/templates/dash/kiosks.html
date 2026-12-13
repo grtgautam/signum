@@ -1,0 +1,55 @@
+{% extends "dash/layout.html" %}
+{% set active = 'kiosks' %}
+{% block body_class %}page-app page-kiosks{% endblock %}
+{% block page_title %}Kiosks{% endblock %}
+{% block heading %}Kiosks{% endblock %}
+{% block subhead %}<p class="page-sub">Every device that may ask for a signed code, its location, its last contact and its state.</p>{% endblock %}
+{% block content %}
+{% if rows %}
+<table class="table">
+  <thead><tr><th scope="col">Kiosk</th><th scope="col">Location</th><th scope="col">Status</th><th scope="col">Last seen</th><th scope="col">Inspection</th><th scope="col">Action</th></tr></thead>
+  <tbody>
+  {% for kiosk in rows %}
+    <tr>
+      <td><a href="/app/kiosks/{{ kiosk.id }}">{{ kiosk.name }}</a></td>
+      <td>{{ names.get(kiosk.location_id, '—') }}</td>
+      <td><span class="badge {{ 'badge-ok' if kiosk.status == 'active' else 'badge-muted' }}">{{ kiosk.status }}</span></td>
+      <td class="stamp">{{ kiosk.last_seen_at | local_time }}</td>
+      <td>{% if marks.get(kiosk.id, {}).get('needs_inspection') %}<span class="badge badge-warn">needs inspection</span>{% else %}—{% endif %}</td>
+      <td><a class="btn btn-quiet btn-sm" href="/app/kiosks/{{ kiosk.id }}">Open</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty-state">
+  <img src="/static/img/empty-kiosks.webp" alt="" width="420" height="420" loading="lazy">
+  <strong>No kiosks in this view</strong>
+  <p>Open a location and enrol the first device. Its secret is shown once.</p>
+</div>
+{% endif %}
+
+{% if rows %}
+<section class="kiosk-lines" aria-labelledby="kiosk-lines-title">
+  <h2 class="kiosk-lines-title" id="kiosk-lines-title">Kiosk status</h2>
+  <ul class="kiosk-lines-list">
+  {% for kiosk in rows %}
+    {% set last = last_codes.get(kiosk.id) %}
+    <li>
+      <strong>{{ kiosk.name }}</strong>
+      {% if last %}
+        <span class="stamp">last code {{ last | local_time }}</span>
+        {% if (now - last).total_seconds() <= 300 %}<span class="badge badge-ok">online</span>{% endif %}
+      {% else %}
+        <span class="muted small">no code yet</span>
+      {% endif %}
+    </li>
+  {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if locations and can_manage %}
+<p><a class="btn btn-secondary" href="/app/locations">Choose a location to enrol a kiosk</a></p>
+{% endif %}
+{% endblock %}

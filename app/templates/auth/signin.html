@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Sign in · Signum{% endblock %}
+{% block body_class %}page-public page-auth{% endblock %}
+{% block body %}
+<main class="auth-page">
+  <div class="auth-split">
+    <section class="auth-panel">
+      <a class="wordmark auth-home" href="/">Signum</a>
+
+      {% if error %}<div class="banner banner-danger" role="alert">{{ error }}</div>{% endif %}
+
+      <form class="auth-card" method="post" action="/signin">
+        <img class="auth-mark" src="/static/img/signum-mark-emerald.svg" alt="Signum mark" width="44" height="44">
+        <h1>Sign in</h1>
+        <p class="auth-sub">Staff and owners sign in here. Kiosks have their own credential.</p>
+
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="next" value="{{ next }}">
+        <label class="field"><span>Email</span>
+          <input type="email" name="email" required autocomplete="username" autofocus></label>
+        <label class="field"><span>Password</span>
+          <input type="password" name="password" required autocomplete="current-password"></label>
+        <button class="btn btn-primary wide" type="submit">Sign in</button>
+        <p class="auth-alt">No account yet? <a href="/register">Register an organisation</a>.</p>
+      </form>
+
+      <aside class="demo-box" aria-label="Demo account">
+        <p class="demo-title">Demo account</p>
+        <div class="demo-row"><span>Email</span><code>owner@evertas.test</code></div>
+        <div class="demo-row"><span>Password</span><code>correct horse battery staple</code></div>
+        <p class="demo-note">An owner account with all demo locations.</p>
+      </aside>
+    </section>
+
+    <figure class="auth-photo">
+      <!-- Photo: Tom Tillhub / Pexels (free licence) -->
+      <img src="/static/img/cafe-counter-pay.webp" alt="A customer holds her phone at a café counter while the assistant holds a card reader next to a till screen that reads 298.00 EUR and asks how to pay." width="1400" height="934" fetchpriority="high" decoding="async">
+    </figure>
+  </div>
+</main>
+
+{% include "public/_footer.html" %}
+{% endblock %}

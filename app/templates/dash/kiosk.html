@@ -1,0 +1,56 @@
+{% extends "dash/layout.html" %}
+{% set active = 'locations' %}
+{% block page_title %}{{ kiosk.name }}{% endblock %}
+{% block heading %}{{ kiosk.name }}{% endblock %}
+{% block subhead %}<p class="page-sub">Device state, last contact and the actions that stop it issuing codes.</p>{% endblock %}
+{% block content %}
+{% if mark and mark.needs_inspection %}
+  <div class="banner banner-warn" role="status">Kiosk {{ kiosk.name }} marked for inspection:
+    {{ mark.issued }} codes issued in ten minutes, {{ mark.scanned }} scanned.</div>
+{% endif %}
+
+<div class="card wide">
+  <dl class="rows">
+    <div><dt>Location</dt><dd><a href="/app/locations/{{ location.id }}">{{ location.name }}</a></dd></div>
+    <div><dt>Status</dt><dd><span class="badge {{ 'badge-ok' if kiosk.status == 'active' else 'badge-muted' }}">{{ kiosk.status }}</span></dd></div>
+    <div><dt>Kiosk ID</dt><dd><code>{{ kiosk.id }}</code></dd></div>
+    <div><dt>Enrolled</dt><dd>{{ kiosk.created_at | local_time }}</dd></div>
+    <div><dt>Last seen</dt><dd>{{ kiosk.last_seen_at | local_time }}</dd></div>
+    {% if kiosk.revoked_at %}<div><dt>Revoked</dt><dd>{{ kiosk.revoked_at | local_time }}</dd></div>{% endif %}
+  </dl>
+</div>
+
+{% if secret %}
+<div class="card wide">
+  <h2 class="h3">New kiosk secret</h2>
+  <div class="banner banner-warn" role="alert">Copy this secret into the kiosk now. It is shown once and cannot be shown again. The old secret stopped working the moment this page appeared.</div>
+  <dl class="rows">
+    <div><dt>Kiosk ID</dt><dd><code>{{ kiosk.id }}</code></dd></div>
+    <div><dt>Secret</dt><dd><code>{{ secret }}</code></dd></div>
+  </dl>
+</div>
+{% endif %}
+
+{% if can_manage and kiosk.status != 'revoked' %}
+<div class="card">
+  <h2 class="h3">Actions</h2>
+  {% if kiosk.status == 'active' %}
+  <form method="post" action="/app/kiosks/{{ kiosk.id }}/disable" class="inline-form">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="btn btn-secondary" type="submit">Disable</button>
+  </form>
+  {% endif %}
+  <form method="post" action="/app/kiosks/{{ kiosk.id }}/rotate" class="inline-form"
+        data-confirm="Rotate the secret? The secret in the kiosk stops working at once, and the new one is shown only once.">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="btn btn-secondary" type="submit">Rotate secret</button>
+  </form>
+  <form method="post" action="/app/kiosks/{{ kiosk.id }}/revoke" class="inline-form"
+        data-confirm="Revoke this kiosk? Codes already issued stop working and this cannot be undone.">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="btn btn-danger" type="submit">Revoke</button>
+  </form>
+  <p class="muted small">A disabled kiosk can be enabled again by enrolling it; a revoked one cannot. A rotated secret keeps the kiosk, its location and its history.</p>
+</div>
+{% endif %}
+{% endblock %}

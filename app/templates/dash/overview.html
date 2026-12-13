@@ -1,0 +1,109 @@
+{% extends "dash/layout.html" %}
+{% set active = 'overview' %}
+{% block page_title %}Overview{% endblock %}
+{% block heading %}Overview{% endblock %}
+{% block subhead %}<p class="page-sub">Today's payments, the codes that were refused, and the kiosks that need a look.</p>{% endblock %}
+{% block content %}
+{% if marked %}
+  <div class="banner banner-warn" role="status">
+    <strong>Attention:</strong> {% for k in marked %}Kiosk {{ k.name }}{% if not loop.last %}; {% endif %}{% endfor %} marked for inspection.
+  </div>
+{% endif %}
+
+{% set attempts = paid_count + refused %}
+<div class="kpi-grid">
+  <div class="kpi">
+    <p class="kpi-label">Payments today</p>
+    <p class="kpi-value">{{ paid_count }}</p>
+    <p class="kpi-cap">One code, one payment</p>
+    <p class="kpi-tech">{% if tech.key_id %}key {{ tech.key_id }} · fp {{ tech.fingerprint }}{% else %}no signing key{% endif %}</p>
+  </div>
+  <div class="kpi">
+    <p class="kpi-label">Amount today</p>
+    <p class="kpi-value">{{ paid_amount | money('EUR') }}</p>
+    <p class="kpi-cap">Approved payments in your scope</p>
+    <p class="kpi-tech">ECDSA P-256 · SHA-256</p>
+  </div>
+  <div class="kpi">
+    <p class="kpi-label">Success rate</p>
+    <p class="kpi-value">{% if attempts %}{{ ((paid_count * 100 / attempts) | round(0) | int) }}%{% else %}—{% endif %}</p>
+    <p class="kpi-cap">{{ refused }} refused today</p>
+    <p class="kpi-tech">code life {{ tech.ttl }} s</p>
+  </div>
+  <div class="kpi">
+    <p class="kpi-label">Active kiosks</p>
+    <p class="kpi-value">{{ kiosks | length }}</p>
+    <p class="kpi-cap">{% if marked %}{{ marked | length }} need a look{% else %}All reporting normally{% endif %}</p>
+    <p class="kpi-tech">{% if tech.qr_version %}last code QR v{{ tech.qr_version }} · {{ tech.qr_bytes }} B{% else %}no code in scope yet{% endif %}</p>
+  </div>
+</div>
+
+<div class="spark-card">
+  <div>
+    <p class="spark-title">Approved payments, 30 days</p>
+    <p class="spark-meta">{{ spark_total }} payments{% if selected %} · one location{% endif %}</p>
+    <p class="kpi-tech">query {{ tech.latency_ms }} ms</p>
+  </div>
+  <svg class="sparkline" viewBox="0 0 280 48" width="280" height="48" role="img" aria-label="Approved payments per day for the last 30 days">
+    <line class="grid-line" x1="0" y1="44" x2="280" y2="44"></line>
+    <line class="grid-line" x1="0" y1="24" x2="280" y2="24"></line>
+    <polygon class="area" points="0,48 {{ spark_line }} 280,48"></polygon>
+    <polyline class="line" points="{{ spark_line }}"></polyline>
+    <circle class="dot" cx="{{ spark[-1].x }}" cy="{{ spark[-1].y }}" r="2.4"></circle>
+  </svg>
+</div>
+
+<div class="section-head">
+  <h2 class="h3">Today's payments</h2>
+  <a class="inline-cta" href="/app/transactions">All transactions</a>
+</div>
+{% if payments %}
+<table class="table">
+  <thead><tr><th scope="col">Time</th><th scope="col">Kiosk</th><th scope="col">Reference</th><th scope="col">Key</th><th scope="col" class="num">Amount</th><th scope="col">Status</th></tr></thead>
+  <tbody>
+  {% for transaction, request_row, kiosk in payments %}
+    <tr>
+      <td class="stamp num">{{ transaction.created_at | clock }}</td>
+      <td>{{ kiosk.name }}</td>
+      <td><a class="mono" href="/app/transactions/{{ request_row.id }}" data-drawer>{{ transaction.reference }}</a></td>
+      <td class="mono">{{ request_row.key_id }}</td>
+      <td class="num">{{ transaction.amount_minor | money(request_row.currency) }}</td>
+      <td><span class="badge {{ 'badge-ok' if transaction.status == 'approved' else 'badge-danger' }}">{{ transaction.status }}</span></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+  <div class="empty-state">
+    <img src="/static/img/empty-transactions.webp" alt="" width="420" height="420" loading="lazy">
+    <strong>No payments today yet</strong>
+    <p>The first accepted code appears here with its amount, kiosk and reference.</p>
+  </div>
+{% endif %}
+
+<div class="section-head">
+  <h2 class="h3">Recent security events</h2>
+  <a class="inline-cta" href="/app/security-events">All events</a>
+</div>
+{% if recent %}
+<table class="table">
+  <thead><tr><th scope="col">Time</th><th scope="col">Kiosk</th><th scope="col">Type</th><th scope="col">Source</th></tr></thead>
+  <tbody>
+  {% for e in recent %}
+    <tr>
+      <td class="stamp">{{ e.created_at | clock }}</td>
+      <td>{% if e.kiosk_id_verified %}{{ kiosk_names.get(e.kiosk_id_verified, e.kiosk_id_verified) }}{% elif e.kiosk_id_claimed %}<code>{{ e.kiosk_id_claimed }}</code> <span class="badge badge-warn">claimed</span>{% else %}—{% endif %}</td>
+      <td>{{ labels.get(e.type, e.type) }}</td>
+      <td class="stamp">{{ e.source_ip or '—' }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+  <div class="empty-state">
+    <img src="/static/img/empty-events.webp" alt="" width="420" height="420" loading="lazy">
+    <strong>No refusals today</strong>
+    <p>A refused code appears here with its type, its kiosk and its source address.</p>
+  </div>
+{% endif %}
+{% endblock %}

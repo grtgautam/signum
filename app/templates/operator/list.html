@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Operations · Signum{% endblock %}
+{% block body_class %}page-ops{% endblock %}
+{% block body %}
+<div class="ops-shell">
+  <header class="ops-head">
+    <div>
+      <p class="ops-kicker">Platform operations</p>
+      <a class="wordmark" href="/ops">Signum</a>
+    </div>
+    <div class="head-tools">
+      <span class="who">{{ user.email }}</span>
+      <a class="btn btn-quiet btn-sm" href="/app/me/password">Change password</a>
+      <form method="post" action="/signout">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="btn btn-quiet btn-sm" type="submit">Sign out</button>
+      </form>
+    </div>
+  </header>
+
+  <h1 class="h2">Platform health</h1>
+  <p class="muted small">This console lists organisations and can suspend or reactivate one. It cannot read payments, staff or kiosk records from a tenant.</p>
+
+  <div class="health-grid">
+    <div class="health-item">
+      <p class="stat-label">Database</p>
+      <strong class="{{ 'health-ok' if db_ok else 'health-bad' }}">{{ 'Reachable' if db_ok else 'Unreachable' }}</strong>
+      <p class="small muted">{{ db_ms }} ms</p>
+    </div>
+    <div class="health-item">
+      <p class="stat-label">Organisations</p>
+      <strong>{{ orgs | length }}</strong>
+      <p class="small muted">Tenants on this installation</p>
+    </div>
+    <div class="health-item">
+      <p class="stat-label">Kiosks enrolled</p>
+      <strong>{{ total_kiosks }}</strong>
+      <p class="small muted">Platform count, no tenant detail</p>
+    </div>
+    <div class="health-item">
+      <p class="stat-label">Application uptime</p>
+      <strong>{{ uptime_minutes }} min</strong>
+      <p class="small muted">Since this process started</p>
+    </div>
+  </div>
+
+  <h2 class="h3">Organisations</h2>
+  {% if orgs %}
+  <table class="table">
+    <thead><tr><th scope="col">Organisation</th><th scope="col">Status</th><th scope="col">Created</th><th scope="col">Action</th></tr></thead>
+    <tbody>
+    {% for org in orgs %}
+      <tr>
+        <td>{{ org.name }}<br><span class="muted small mono">{{ org.id }}</span></td>
+        <td><span class="badge {{ 'badge-ok' if org.status == 'active' else 'badge-warn' }}">{{ org.status }}</span></td>
+        <td class="stamp">{{ org.created_at | local_time }}</td>
+        <td>
+          {% if org.status == 'active' %}
+          <form method="post" action="/ops/organisations/{{ org.id }}/suspend" class="inline-form"
+                data-confirm="Suspend this organisation? Its kiosks cannot issue codes and scans are refused. The dashboard stays readable.">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <button class="btn btn-secondary btn-sm" type="submit">Suspend</button>
+          </form>
+          {% else %}
+          <form method="post" action="/ops/organisations/{{ org.id }}/reactivate" class="inline-form">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <button class="btn btn-secondary btn-sm" type="submit">{{ 'Reopen' if org.status == 'closed' else 'Reactivate' }}</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <div class="empty-state">
+      <img src="/static/img/empty-locations.webp" alt="" width="420" height="420" loading="lazy">
+      <strong>No organisations yet</strong>
+      <p>A visitor can open an account without an operator.</p>
+    </div>
+  {% endif %}
+</div>
+
+<h2 class="h3">Operator actions</h2>
+<p class="muted small">Sign-ins, suspensions and shop closings made from this console. Most recent first.</p>
+{% if log_rows %}
+<table class="table">
+  <thead><tr><th scope="col">Time</th><th scope="col">Action</th><th scope="col">Shop</th><th scope="col">Operator</th></tr></thead>
+  <tbody>
+  {% for entry, email in log_rows %}
+    <tr>
+      <td class="stamp">{{ entry.created_at | local_time }}</td>
+      <td><code>{{ entry.action }}</code></td>
+      <td>{{ entry.target or '—' }}</td>
+      <td>{{ email or 'system' }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+  <p class="empty">No operator actions recorded yet.</p>
+{% endif %}
+
+{% include "public/_footer.html" %}
+
+<script src="/static/ui.js"></script>
+{% endblock %}

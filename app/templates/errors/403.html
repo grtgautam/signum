@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}No access · Signum{% endblock %}
+{% block body_class %}page-public{% endblock %}
+{% block body %}
+{% include "_topbar.html" %}
+<main class="shell narrow">
+  <div class="card centred">
+    <h1 class="h2">You do not have access to this page.</h1>
+    <p class="muted">Your role in this organisation does not include this action.</p>
+    <a class="btn btn-secondary" href="/app">Back to the dashboard</a>
+  </div>
+</main>
+
+{% include "public/_footer.html" %}
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Payment complete · Signum{% endblock %}
+{% block body_class %}page-public page-receipt{% endblock %}
+{% block body %}
+{% include "_topbar.html" %}
+<div class="demo-banner" role="status">Demo build — payments are simulated.</div>
+<main class="receipt-wrap">
+  <article class="receipt">
+    <div class="mark mark-ok" aria-hidden="true">✓</div>
+    <h1>Payment received</h1>
+    <p class="receipt-kicker">{{ organisation.name }}{% if kiosk %} · {{ kiosk.name }}{% endif %}</p>
+    <p class="receipt-amount">{{ request_row.amount_minor | money(request_row.currency) }}</p>
+
+    <dl class="rows">
+      <div><dt>Paid to</dt>
+        <dd>{{ organisation.name }}{% if kiosk %} · {{ kiosk.name }}{% endif %}</dd></div>
+      <div><dt>Reference</dt><dd>{{ transaction.reference if transaction else request_row.ref }}</dd></div>
+      <div><dt>Time</dt><dd>{{ request_row.created_at | local_time }}</dd></div>
+    </dl>
+
+    <p class="receipt-foot">Signed code, checked on the device, used once.</p>
+
+    <a class="btn btn-primary wide" href="/">Done</a>
+    <p class="receipt-check"><a href="/verify">Check this code in the public checker</a></p>
+  </article>
+</main>
+
+{% include "public/_footer.html" %}
+{% endblock %}

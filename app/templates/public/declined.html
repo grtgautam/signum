@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Payment declined · Signum{% endblock %}
+{% block body_class %}page-public{% endblock %}
+{% block body %}
+{% include "_topbar.html" %}
+<main class="shell narrow error-shell">
+  <div class="card centred">
+    <div class="mark mark-danger" aria-hidden="true">!</div>
+    <h1 class="h2">Your payment was declined.</h1>
+    <p class="error-reason">The simulated bank said no. No money has left your account.</p>
+    <a class="btn btn-secondary wide" href="/">Back</a>
+    <p class="receipt-check"><a href="/verify">Check this code in the public checker</a></p>
+  </div>
+</main>
+
+{% include "public/_footer.html" %}
+{% endblock %}

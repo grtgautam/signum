@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Kiosk · Signum{% endblock %}
+{% block body_class %}page-kiosk-screen{% endblock %}
+{% block body %}
+<main class="kiosk kiosk-full" id="kiosk" data-state="idle">
+  {# Photo slot. One default scene ships now. A per-organisation background
+     replaces this value later: background-image: url("{{ organisation.background_url }}"). #}
+  <div class="kiosk-bg" aria-hidden="true"></div>
+  <div class="kiosk-scrim" aria-hidden="true"></div>
+
+  <header class="kiosk-top">
+    <div class="kiosk-brand">
+      <img src="/static/img/signum-mark-emerald.svg" alt="" width="34" height="34">
+      <div>
+        <p class="kiosk-org" id="kiosk-org">—</p>
+        <p class="kiosk-loc" id="kiosk-loc">—</p>
+      </div>
+    </div>
+    <p class="kiosk-name" id="kiosk-name">—</p>
+  </header>
+
+  <section class="kiosk-main">
+    <div class="kiosk-amount-block">
+      <p class="kiosk-label">Amount to pay</p>
+      <p class="kiosk-amount" id="amount">—</p>
+      <p class="kiosk-shop" id="kiosk-shop">—</p>
+
+      <div class="kiosk-clock">
+        <div class="kiosk-ring">
+          <svg viewBox="0 0 132 132" width="132" height="132" aria-hidden="true">
+            <circle class="ring-track" cx="66" cy="66" r="54"></circle>
+            <circle class="ring-fill" id="ring" cx="66" cy="66" r="54"></circle>
+          </svg>
+          <span class="kiosk-ring-text"><strong id="remaining">90</strong><small>seconds</small></span>
+        </div>
+        <div>
+          <p class="kiosk-expiry">This code is valid once, for 90 seconds.</p>
+          <p class="kiosk-status" id="status" role="status" aria-live="polite">Waiting for payment</p>
+          <button class="btn btn-primary" id="new-code" type="button" hidden>New code</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="kiosk-qr-panel">
+      <div class="qr-box" id="qr-box">
+        <img id="qr" alt="Payment QR code" width="320" height="320" hidden>
+        <p class="kiosk-hint" id="qr-hint">A code appears here in a moment.</p>
+      </div>
+      <p class="kiosk-scan">Scan the code with your phone camera</p>
+      <p class="kiosk-ref" id="ref"></p>
+    </div>
+  </section>
+
+  <footer class="kiosk-foot">
+    <button class="btn btn-quiet btn-sm" id="gear" type="button" aria-label="Setup">Setup</button>
+    <form class="kiosk-setup" id="setup" hidden>
+      <label class="field"><span>Amount (EUR)</span>
+        <input type="text" name="amount" value="5.00" inputmode="decimal"></label>
+      <label class="field"><span>Description</span>
+        <input type="text" name="description" value="Parking, 1 hour" maxlength="80"></label>
+      <button class="btn btn-secondary" type="submit">Create code</button>
+    </form>
+  </footer>
+</main>
+<script src="/static/kiosk.js?v=2"></script>
+{% endblock %}

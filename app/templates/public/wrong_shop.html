@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Code from another shop · Signum{% endblock %}
+{% block body_class %}page-public{% endblock %}
+{% block body %}
+{% include "_topbar.html" %}
+<main class="shell narrow error-shell">
+  <div class="card centred">
+    <div class="mark mark-danger" aria-hidden="true">!</div>
+    <h1 class="h2">This code belongs to another shop.</h1>
+    <p class="error-reason">Only the shop that made a code can take its payment. Do not pay.</p>
+    <a class="btn btn-secondary wide" href="/">Back</a>
+  </div>
+</main>
+
+{% include "public/_footer.html" %}
+{% endblock %}

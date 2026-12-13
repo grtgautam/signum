@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Invitation · Signum{% endblock %}
+{% block body_class %}page-public{% endblock %}
+{% block body %}
+{% include "_topbar.html" %}
+<main class="shell narrow">
+  <h1 class="h2">Invitation</h1>
+  {% if error %}<div class="banner banner-danger" role="alert">{{ error }}</div>{% endif %}
+
+  {% if invitation %}
+    <div class="card">
+      <p>You have been invited as <strong>{{ invitation.role }}</strong> to organisation
+        <strong>{{ invitation.organisation_id }}</strong>.</p>
+      <form method="post" action="/invite/{{ token }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        {% if existing_user %}
+          <p class="muted small">An account already exists for {{ invitation.email }}. Enter its password to accept.</p>
+          <label class="field"><span>Password</span>
+            <input type="password" name="password" required autocomplete="current-password"></label>
+        {% else %}
+          <p class="muted small">Choose a password for {{ invitation.email }}.</p>
+          <label class="field"><span>Password (at least 12 characters)</span>
+            <input type="password" name="password" required minlength="12" autocomplete="new-password"></label>
+        {% endif %}
+        <button class="btn btn-primary wide" type="submit">Accept invitation</button>
+      </form>
+    </div>
+  {% else %}
+    <p class="muted">Ask the organisation owner for a new link.</p>
+    <a class="btn btn-secondary" href="/">Close</a>
+  {% endif %}
+</main>
+
+{% include "public/_footer.html" %}
+{% endblock %}

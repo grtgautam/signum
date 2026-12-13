@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Something went wrong · Signum{% endblock %}
+{% block body_class %}page-public{% endblock %}
+{% block body %}
+{% include "_topbar.html" %}
+<main class="shell narrow">
+  <div class="card centred">
+    <h1 class="h2">Something went wrong. Try again.</h1>
+    {% if db_down %}
+      <p class="muted">The database is not reachable right now. The site cannot read or save anything until it is back. Nothing you entered was lost from your side; please try again in a minute.</p>
+    {% endif %}
+    <p class="muted">If it keeps happening, quote this reference: <code>{{ request_id }}</code></p>
+    <a class="btn btn-secondary" href="/">Close</a>
+  </div>
+</main>
+
+{% include "public/_footer.html" %}
+{% endblock %}

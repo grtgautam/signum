@@ -1,0 +1,54 @@
+{% extends "dash/layout.html" %}
+{% set active = 'transactions' %}
+{% block page_title %}Transactions{% endblock %}
+{% block heading %}Transactions{% endblock %}
+{% block subhead %}<p class="page-sub">Every gateway answer in your scope. Open a row for the code, the amount and the times.</p>{% endblock %}
+{% block content %}
+<form class="filters" method="get" action="/app/transactions">
+  <label class="field inline"><span>Status</span>
+    <select name="status">
+      <option value="" {{ 'selected' if not status }}>All statuses</option>
+      <option value="approved" {{ 'selected' if status == 'approved' }}>Approved</option>
+      <option value="declined" {{ 'selected' if status == 'declined' }}>Declined</option>
+    </select>
+  </label>
+  {% if selected %}<input type="hidden" name="location" value="{{ selected }}">{% endif %}
+  <button class="btn btn-secondary btn-sm" type="submit">Apply</button>
+</form>
+
+{% if ctx.is_owner %}
+<form class="filters" method="get" action="/app/transactions/export">
+  <label class="field inline"><span>Export from</span>
+    <input type="date" name="start" value="{{ export_start }}" required></label>
+  <label class="field inline"><span>to</span>
+    <input type="date" name="end" value="{{ export_end }}" required></label>
+  {% if selected %}<input type="hidden" name="location" value="{{ selected }}">{% endif %}
+  <button class="btn btn-secondary btn-sm" type="submit">Export CSV</button>
+  <span class="muted small">One row per transaction, in local time. One year at most.</span>
+</form>
+{% endif %}
+
+{% if rows %}
+<table class="table">
+  <thead><tr><th scope="col">Time</th><th scope="col">Reference</th><th scope="col">Key</th><th scope="col">Kiosk</th><th scope="col" class="num">Amount</th><th scope="col">Status</th></tr></thead>
+  <tbody>
+  {% for transaction, request_row, kiosk in rows %}
+    <tr>
+      <td class="stamp num">{{ transaction.created_at | local_time }}</td>
+      <td><a class="mono" href="/app/transactions/{{ request_row.id }}" data-drawer>{{ transaction.reference }}</a></td>
+      <td class="mono">{{ request_row.key_id }}</td>
+      <td>{{ kiosk.name }}</td>
+      <td class="num">{{ transaction.amount_minor | money(request_row.currency) }}</td>
+      <td><span class="badge {{ 'badge-ok' if transaction.status == 'approved' else 'badge-danger' }}">{{ transaction.status }}</span></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+  <div class="empty-state">
+    <img src="/static/img/empty-transactions.webp" alt="" width="420" height="420" loading="lazy">
+    <strong>No transactions in this view</strong>
+    <p>They appear here after the first payment. Try another status or location.</p>
+  </div>
+{% endif %}
+{% endblock %}

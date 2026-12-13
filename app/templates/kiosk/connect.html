@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Connect kiosk · Signum{% endblock %}
+{% block body_class %}page-public{% endblock %}
+{% block body %}
+{% include "_topbar.html" %}
+<main class="shell narrow">
+  <h1 class="h2">Connect kiosk</h1>
+  <p class="muted">Enter the credential that was shown once, when this kiosk was enrolled.</p>
+
+  <form class="card" id="connect-form" method="post" action="/kiosk">
+    <label class="field"><span>Kiosk ID</span>
+      <input type="text" name="kiosk_id" required autocomplete="off" spellcheck="false" placeholder="64VFEV2BSXR0"></label>
+    <label class="field"><span>Kiosk secret</span>
+      <input type="password" name="secret" required autocomplete="off" spellcheck="false"></label>
+    <button class="btn btn-primary wide" type="submit">Connect kiosk</button>
+    <p class="muted small" id="connect-error" role="alert"></p>
+    <p class="muted small">The credential stays in this browser tab only. A lost or shared secret
+      is replaced from the dashboard.</p>
+  </form>
+</main>
+
+{% include "public/_footer.html" %}
+
+<script src="/static/kiosk.js?v=2"></script>
+{% endblock %}

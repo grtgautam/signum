@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Privacy · Signum{% endblock %}
+{% block body_class %}page-public{% endblock %}
+{% block body %}
+{% include "_topbar.html" %}
+<main class="shell wide">
+  <div class="legal">
+    <div class="shell-head">
+      <p class="eyebrow">Privacy</p>
+      <h1 class="h2">What Signum keeps</h1>
+      <p class="muted">Short facts about the data in this demo build.</p>
+    </div>
+
+    <section class="legal-section">
+      <h2>1. What Signum keeps</h2>
+      <ul>
+        <li><strong>Organisation:</strong> name, status and the active kiosk limit.</li>
+        <li><strong>User:</strong> email address, password hash, role and assigned locations. There is no name field.</li>
+        <li><strong>Kiosk:</strong> name, location, secret hash and the last time it contacted the server.</li>
+        <li><strong>Code:</strong> amount, currency, reference, description, nonce, signature, issue time, expiry time and status.</li>
+        <li><strong>Payment:</strong> gateway reference, approved or declined status, amount and time.</li>
+        <li><strong>Security events and audit log:</strong> the event type, time, source address, and the kiosk or user involved.</li>
+      </ul>
+    </section>
+
+    <section class="legal-section">
+      <h2>2. No card data</h2>
+      <p>Signum does not ask for a card number, a security code or an expiry date. No card data is stored. The pay page has no card field.</p>
+    </section>
+
+    <section class="legal-section">
+      <h2>3. The payment gateway is simulated</h2>
+      <p>The gateway is a demo adapter. It moves no money. It records a reference and a status, and that is all.</p>
+    </section>
+
+    <section class="legal-section">
+      <h2>4. How long a code lives</h2>
+      <p>A code lasts 90 seconds by default. It works once. After 90 seconds the server refuses it and marks it expired. The setting can change the lifetime, but production refuses a value above 300 seconds.</p>
+    </section>
+
+    <section class="legal-section">
+      <h2>5. Who to contact</h2>
+      <p>Contact the organisation that showed the code. It holds the record of your payment. For a problem with the platform itself, contact the operator who runs this installation.</p>
+    </section>
+  </div>
+</main>
+
+{% include "public/_footer.html" %}
+{% endblock %}

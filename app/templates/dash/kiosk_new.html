@@ -1,0 +1,31 @@
+{% extends "dash/layout.html" %}
+{% set active = 'locations' %}
+{% block page_title %}Enrol a kiosk{% endblock %}
+{% block heading %}Enrol a kiosk at {{ location.name }}{% endblock %}
+{% block subhead %}<p class="page-sub">The device gets its own secret and never holds a signing key.</p>{% endblock %}
+{% block content %}
+{% if error %}<div class="banner banner-danger" role="alert">{{ error }}</div>{% endif %}
+
+{% if secret %}
+  <div class="card wide">
+    <h2 class="h3">Kiosk {{ kiosk.name }} is enrolled</h2>
+    <p class="muted">This secret is shown once. Copy it to the kiosk now; it cannot be shown again.</p>
+    <dl class="rows">
+      <div><dt>Kiosk ID</dt><dd><code>{{ kiosk.id }}</code></dd></div>
+      <div><dt>Secret</dt><dd><code>{{ secret }}</code></dd></div>
+    </dl>
+    <p class="muted small">Open <code>/kiosk</code> on the kiosk and enter both values.</p>
+    <button class="btn btn-secondary" type="button" data-print>Print this page</button>
+    <a class="btn btn-quiet" href="/app/locations/{{ location.id }}">Back to the location</a>
+  </div>
+{% else %}
+  <form class="card wide" method="post" action="/app/locations/{{ location.id }}/kiosks/new">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="field"><span>Kiosk name</span>
+      <input type="text" name="name" required maxlength="120" placeholder="Kiosk 2"></label>
+    <button class="btn btn-primary" type="submit">Enrol kiosk</button>
+    <p class="muted small">The kiosk gets its own secret and asks the platform for codes. It never holds a
+      signing key.</p>
+  </form>
+{% endif %}
+{% endblock %}

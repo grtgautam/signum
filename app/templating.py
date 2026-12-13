@@ -1,0 +1,54 @@
+"""Jinja environment and the small formatting filters the mockups use."""
+
+from datetime import datetime
+from pathlib import Path
+
+from fastapi.templating import Jinja2Templates
+
+from .security import sessions
+from .settings import get_settings
+
+TEMPLATES_DIR = Path(__file__).parent / "templates"
+templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+
+
+def form_page(request, template: str, context: dict, *, status_code: int = 200):
+    """Render a form that nobody has signed in for, with a fresh CSRF token.
+
+    The token goes into the page and into a signed cookie, so a cross-site post
+    has nothing to copy. Every render uses a new token.
+    """
+    settings = get_settings()
+    value, cookie = sessions.issue_form(settings.session_secret)
+    response = templates.TemplateResponse(
+        request, template, {**context, "csrf": value}, status_code=status_code
+    )
+    response.set_cookie(
+        sessions.FORM_COOKIE, cookie, max_age=sessions.FORM_MAX_AGE,
+        httponly=True, samesite="lax", secure=settings.is_prod, path="/",
+    )
+    return response
+
+
+def money(amount_minor: int, currency: str = "EUR") -> str:
+    """5.00 EUR, with a space and no symbol, as in the figures."""
+    whole, cents = divmod(int(amount_minor), 100)
+    return f"{whole}.{cents:02d} {currency}"
+
+
+def local_time(value: datetime | None) -> str:
+    """29 Nov 2026, 10:44 in the server's zone."""
+    if value is None:
+        return "—"
+    return value.astimezone().strftime("%d %b %Y, %H:%M")
+
+
+def clock(value: datetime | None) -> str:
+    if value is None:
+        return "—"
+    return value.astimezone().strftime("%H:%M:%S")
+
+
+templates.env.filters["money"] = money
+templates.env.filters["local_time"] = local_time
+templates.env.filters["clock"] = clock

@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block body_class %}page-landing{% endblock %}
+{% block title %}Signum — signed QR payment codes{% endblock %}
+{% block body %}
+
+{% include "_topbar.html" %}
+
+<main>
+  <section class="lp-hero">
+    <div class="lp-wrap lp-hero-grid">
+      <div class="lp-hero-copy">
+        <p class="lp-eyebrow">Signed QR payments</p>
+        <h1 class="lp-h1">Every payment code, signed by the business that shows it.</h1>
+        <p class="lp-lede">A customer scans the code at your counter and pays. Each code is signed with your key, lasts 90 seconds and works once.</p>
+        <div class="lp-actions">
+          <a class="lp-btn lp-btn-primary" href="/register">Open an account</a>
+          <a class="lp-btn lp-btn-outline" href="#how">See how a scan works</a>
+        </div>
+        <p class="lp-hero-link"><a href="/verify">See a live code</a> in the public checker.</p>
+        <p class="lp-hero-note">Free plan. No card details are stored.</p>
+      </div>
+
+      <figure class="lp-hero-figure">
+        <!-- Photo: Tom Tillhub / Pexels (free licence) -->
+        <img src="/static/img/cafe-counter-pay.webp" alt="A customer holds her phone at a café counter while the assistant holds a card reader next to a till screen that reads 298.00 EUR and asks how to pay." width="1400" height="934" fetchpriority="high" decoding="async">
+        <figcaption class="lp-receipt">
+          <span class="lp-receipt-mark" aria-hidden="true">&#10003;</span>
+          <span class="lp-receipt-body">
+            <span class="lp-receipt-title">Payment received</span>
+            <span class="lp-receipt-line">Evertas, UAB</span>
+          </span>
+          <span class="lp-receipt-amount">EUR 24.00</span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="lp-facts" aria-label="Core guarantees">
+    <div class="lp-wrap lp-facts-inner">
+      <span>Signed with ECDSA P-256</span>
+      <span>90-second lifetime</span>
+      <span>One use only</span>
+      <span>Separate data per organisation</span>
+    </div>
+  </section>
+
+  <section class="lp-band" id="how">
+    <div class="lp-wrap lp-band-grid">
+      <div class="lp-band-intro">
+        <h2 class="lp-band-title">Three steps at the counter</h2>
+        <p class="lp-band-lede">A code ties the shop, the phone and the payment together, so each side sees the same amount.</p>
+      </div>
+
+      <ol class="lp-steps">
+        <li class="lp-step">
+          <span class="lp-step-num">01</span>
+          <h3>The shop makes the code</h3>
+          <p>The till asks Signum for a code for this amount.</p>
+        </li>
+        <li class="lp-step">
+          <span class="lp-step-num">02</span>
+          <h3>The phone checks it</h3>
+          <p>The phone reads the code and confirms the shop's signature before it shows the amount.</p>
+        </li>
+        <li class="lp-step">
+          <span class="lp-step-num">03</span>
+          <h3>The payment is recorded</h3>
+          <p>The console keeps the payment with its reference and its time.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="lp-trust" id="safety">
+    <div class="lp-wrap lp-trust-grid">
+      <div class="lp-trust-intro">
+        <h2 class="lp-h2">Why the code can be trusted</h2>
+        <p class="lp-trust-lede">A signature proves which shop wrote a code. The phone checks it before it shows an amount, so a changed code fails at once.</p>
+      </div>
+
+      <ul class="lp-points">
+        <li>
+          <strong>The shop holds the key</strong>
+          <span>Only your organisation can sign a code for your counter.</span>
+        </li>
+        <li>
+          <strong>The phone checks first</strong>
+          <span>The signature is checked on the device, before any amount appears.</span>
+        </li>
+        <li>
+          <strong>The console keeps the record</strong>
+          <span>Every payment is stored with its code, its time and its reference.</span>
+        </li>
+      </ul>
+    </div>
+
+    <div class="lp-wrap">
+      <p class="lp-limit">A sticker that sends the phone elsewhere is a limit of any QR code. A signature proves who wrote a code, not that the code on the wall is the one your shop made.</p>
+    </div>
+  </section>
+
+  <section class="lp-close">
+    <div class="lp-wrap lp-close-inner">
+      <p class="lp-close-line">Open an account and make your first code.</p>
+      <a class="lp-btn lp-btn-primary" href="/register">Open an account</a>
+    </div>
+    <div class="lp-wrap">
+      <p class="lp-hero-link lp-faq-line">Questions? <a href="/faq">Read the FAQ</a>.</p>
+    </div>
+  </section>
+</main>
+
+{% include "public/_footer.html" %}
+{% endblock %}

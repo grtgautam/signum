@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Signum · payment codes that cannot be forged{% endblock %}
+{% block body_class %}page-public{% endblock %}
+{% block body %}
+{% include "_topbar.html" %}
+
+<main class="hero">
+  <div class="hero-grid">
+    <div>
+      <p class="eyebrow">Signed payment codes</p>
+      <h1 class="display">Scan. Verify.<br>Pay once.</h1>
+      <p class="lede">A payment code that cannot be forged, changed or used twice, for
+        self-service kiosks run by many independent organisations.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="/signin">Sign in to the dashboard</a>
+        <a class="btn btn-secondary" href="/verify">Check a code</a>
+      </div>
+    </div>
+
+    <div class="hero-card" aria-hidden="true">
+      <div class="hero-card-head">
+        <p class="hero-card-title">Parking, Kaunas · Kiosk 1</p>
+        <span class="hero-card-status">✓ Verified</span>
+      </div>
+      <p class="hero-amount">2.50 EUR</p>
+      <div class="hero-lines">
+        <div class="hero-line"><span>Payee</span><span>Evertas, UAB</span></div>
+        <div class="hero-line"><span>Kiosk</span><span>Parking, Kaunas · Kiosk 1</span></div>
+        <div class="hero-line"><span>Signature</span><span>valid · org key 2</span></div>
+        <div class="hero-line"><span>Reference</span><span>62GW-TNSQ</span></div>
+      </div>
+      <p class="hero-foot">Issued 80 seconds ago · verified on the device · single use.</p>
+    </div>
+  </div>
+
+  <section class="how" aria-labelledby="how-title">
+    <h2 class="h3" id="how-title">How a payment works</h2>
+    <ol class="steps">
+      <li class="step">
+        <p class="step-num">01</p>
+        <h3>The kiosk asks for a code</h3>
+        <p>It authenticates with its device secret. The server signs the amount, the kiosk and a
+          90-second lifetime with the organisation's key.</p>
+      </li>
+      <li class="step">
+        <p class="step-num">02</p>
+        <h3>The phone checks the signature</h3>
+        <p>The code opens the payment page. The signature is verified in the browser before any
+          amount is shown, so a changed field stops here.</p>
+      </li>
+      <li class="step">
+        <p class="step-num">03</p>
+        <h3>The server accepts it once</h3>
+        <p>One conditional update in the database consumes the code. A second scan, or a copy of the
+          same code, is refused.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="features">
+    <article class="feature">
+      <p class="feature-num">01</p>
+      <h3>Signed by the organisation</h3>
+      <p>Every code carries an ECDSA P-256 signature from the organisation's own key. A changed
+        amount or a changed kiosk breaks the signature.</p>
+    </article>
+    <article class="feature">
+      <p class="feature-num">02</p>
+      <h3>Single use, short life</h3>
+      <p>A code expires in 90 seconds and can be scanned once. The database decides the
+        winner when two phones scan at the same moment.</p>
+    </article>
+    <article class="feature">
+      <p class="feature-num">03</p>
+      <h3>Separate organisations</h3>
+      <p>Each organisation sees only its own locations, kiosks, staff and payments, enforced
+        on every query, not only in the interface.</p>
+    </article>
+  </section>
+</main>
+{% endblock %}

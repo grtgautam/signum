@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Shop closed · Signum{% endblock %}
+{% block body_class %}page-public{% endblock %}
+{% block body %}
+{% include "_topbar.html" %}
+<main class="shell narrow">
+  <div class="card centred">
+    <h1 class="h2">{{ organisation.name }} is closed</h1>
+    <p class="muted">The owner closed this shop. Its kiosks cannot issue codes, the payment pages refuse its codes, and the console is not open. Every record is kept.</p>
+    {% if is_owner %}
+      <p class="muted small">You are signed in as the owner. Reopen the shop to use the console again.</p>
+      <form method="post" action="/app/settings/reopen" class="pay-action">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="btn btn-primary wide" type="submit">Reopen this shop</button>
+      </form>
+    {% else %}
+      <p class="muted small">You have been signed out. Ask the owner or the platform operator to reopen the shop.</p>
+      <a class="btn btn-secondary wide" href="/signin">Sign in</a>
+    {% endif %}
+  </div>
+</main>
+
+{% include "public/_footer.html" %}
+{% endblock %}

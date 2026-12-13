@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Choose an organisation · Signum{% endblock %}
+{% block body_class %}page-public{% endblock %}
+{% block body %}
+{% include "_topbar.html" %}
+<main class="shell narrow">
+  <h1 class="h2">Choose an organisation</h1>
+  <p class="muted">You belong to more than one. One session works inside one organisation at a time.</p>
+  <form class="card" method="post" action="/signin/choose">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    {% for m in memberships %}
+      <label class="choice">
+        <input type="radio" name="organisation_id" value="{{ m.organisation_id }}" {% if loop.first %}checked{% endif %}>
+        <span>{{ names.get(m.organisation_id, m.organisation_id) }} · {{ m.role }}</span>
+      </label>
+    {% endfor %}
+    <button class="btn btn-primary wide" type="submit">Continue</button>
+  </form>
+</main>
+
+{% include "public/_footer.html" %}
+{% endblock %}

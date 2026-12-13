@@ -1,0 +1,27 @@
+{% extends "dash/layout.html" %}
+{% set active = 'me' %}
+{% block page_title %}My account{% endblock %}
+{% block heading %}My account{% endblock %}
+{% block subhead %}<p class="page-sub">Your role here and the organisations this account can enter.</p>{% endblock %}
+{% block content %}
+<div class="card wide">
+  <dl class="rows">
+    <div><dt>Email</dt><dd>{{ ctx.user.email }}</dd></div>
+    <div><dt>Role here</dt><dd>{{ ctx.role }}</dd></div>
+    <div><dt>Organisation</dt><dd>{{ ctx.organisation.name }}</dd></div>
+  </dl>
+</div>
+
+<p><a class="btn btn-secondary" href="/app/me/password">Change password</a></p>
+
+<h2 class="h3">Your organisations</h2>
+<table class="table">
+  <thead><tr><th scope="col">Organisation</th><th scope="col">Role</th></tr></thead>
+  <tbody>
+  {% for m in memberships %}
+    <tr><td>{{ names.get(m.organisation_id, m.organisation_id) }}</td><td>{{ m.role }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="muted small">One session works inside one organisation. Sign out and in again to switch.</p>
+{% endblock %}

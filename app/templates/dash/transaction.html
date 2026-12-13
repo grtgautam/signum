@@ -1,0 +1,22 @@
+{% extends "dash/layout.html" %}
+{% set active = 'transactions' %}
+{% block page_title %}Transaction{% endblock %}
+{% block heading %}Transaction {{ request_row.ref }}{% endblock %}
+{% block subhead %}<p class="page-sub">One payment request, its gateway response and the times recorded for it.</p>{% endblock %}
+{% block content %}
+<div class="card wide">
+  <dl class="rows">
+    <div><dt>Amount</dt><dd>{{ request_row.amount_minor | money(request_row.currency) }}</dd></div>
+    <div><dt>Status</dt><dd>{{ request_row.status }}</dd></div>
+    <div><dt>Kiosk</dt><dd>{{ kiosk.name if kiosk else '—' }}{% if location %} · {{ location.name }}{% endif %}</dd></div>
+    <div><dt>Issued</dt><dd>{{ request_row.issued_at | local_time }}</dd></div>
+    <div><dt>Expired</dt><dd>{{ request_row.expires_at | local_time }}</dd></div>
+    {% if request_row.description %}<div><dt>Description</dt><dd>{{ request_row.description }}</dd></div>{% endif %}
+    {% if transaction %}
+      <div><dt>Gateway reference</dt><dd>{{ transaction.reference }}</dd></div>
+      <div><dt>Recorded</dt><dd>{{ transaction.created_at | local_time }}</dd></div>
+    {% endif %}
+  </dl>
+</div>
+<p><a class="btn btn-secondary" href="/app/transactions">Back to transactions</a></p>
+{% endblock %}

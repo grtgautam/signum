@@ -1,0 +1,121 @@
+/* Small page helpers: countdown, confirmations, copy, print, auto-submit and
+ * the transaction drawer. No inline event handlers: the CSP allows scripts from
+ * this origin only. Every helper fails softly so the plain page still works.
+ */
+(function () {
+  "use strict";
+
+  /* Countdown for a payment session. It stops at zero; it never goes negative. */
+  var countdown = document.getElementById("countdown");
+  if (countdown) {
+    var left = parseInt(countdown.getAttribute("data-seconds") || "300", 10);
+    var render = function () {
+      var minutes = Math.floor(left / 60);
+      var seconds = String(left % 60).padStart(2, "0");
+      countdown.textContent = minutes + ":" + seconds;
+      if (left <= 0) {
+        clearInterval(timer);
+        countdown.textContent = "0:00";
+        return;
+      }
+      left -= 1;
+    };
+    render();
+    var timer = setInterval(render, 1000);
+  }
+
+  /* Double submit guard. The wallet button and the card form post to the same
+     endpoint, so one send locks both of them. */
+  var payforms = document.querySelectorAll("form[data-payform]");
+  if (payforms.length) {
+    var paySent = false;
+    var lockPayButtons = function (text) {
+      Array.prototype.forEach.call(
+        document.querySelectorAll("form[data-payform] button[type=submit]"),
+        function (button) {
+          button.disabled = true;
+          if (text) {
+            button.classList.add("is-loading");
+            button.textContent = text;
+          }
+        }
+      );
+    };
+    Array.prototype.forEach.call(payforms, function (form) {
+      form.addEventListener("submit", function (event) {
+        if (paySent) {
+          event.preventDefault();
+          return;
+        }
+        paySent = true;
+        lockPayButtons("Paying…");
+      });
+    });
+  }
+
+  /* Copy buttons carry the text in data-copy, or in data-link for an invitation. */
+  Array.prototype.forEach.call(document.querySelectorAll("[data-copy], [data-link]"), function (button) {
+    button.addEventListener("click", function () {
+      var text = button.getAttribute("data-copy") || button.getAttribute("data-link");
+      if (!navigator.clipboard || !text) return;
+      navigator.clipboard.writeText(text).then(function () {
+        var original = button.textContent;
+        button.textContent = "Copied";
+        setTimeout(function () { button.textContent = original; }, 1500);
+      });
+    });
+  });
+
+  /* Forms that change state ask once before they go. */
+  Array.prototype.forEach.call(document.querySelectorAll("form[data-confirm]"), function (form) {
+    form.addEventListener("submit", function (event) {
+      if (!window.confirm(form.getAttribute("data-confirm"))) {
+        event.preventDefault();
+      }
+    });
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-print]"), function (button) {
+    button.addEventListener("click", function () { window.print(); });
+  });
+
+  /* A location switcher sends the form when the select changes. Without this
+     script the form still has a "Show" button inside <noscript>. */
+  Array.prototype.forEach.call(document.querySelectorAll("select[data-autosubmit]"), function (select) {
+    select.addEventListener("change", function () {
+      if (select.form) select.form.submit();
+    });
+  });
+
+  /* Transaction drawer. The link still works as a normal page if the fetch or
+     the dialog API is unavailable, or if scripting is off. */
+  var dialog = document.getElementById("drawer");
+  var body = document.getElementById("drawer-body");
+  if (dialog && body && typeof dialog.showModal === "function") {
+    Array.prototype.forEach.call(document.querySelectorAll("a[data-drawer]"), function (link) {
+      link.addEventListener("click", function (event) {
+        event.preventDefault();
+        fetch(link.getAttribute("href"), { headers: { "X-Requested-With": "drawer" } })
+          .then(function (response) {
+            if (!response.ok) throw new Error("not found");
+            return response.text();
+          })
+          .then(function (html) {
+            var page = new DOMParser().parseFromString(html, "text/html");
+            var content = page.querySelector(".card.wide") || page.querySelector(".content");
+            body.innerHTML = content ? content.innerHTML : "<p>Nothing to show.</p>";
+            dialog.showModal();
+          })
+          .catch(function () { window.location.href = link.getAttribute("href"); });
+      });
+    });
+
+    Array.prototype.forEach.call(document.querySelectorAll("[data-drawer-close]"), function (button) {
+      button.addEventListener("click", function () { dialog.close(); });
+    });
+
+    dialog.addEventListener("click", function (event) {
+      if (event.target === dialog) dialog.close();
+    });
+  }
+})();
