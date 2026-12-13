@@ -1947,3 +1947,27 @@ dialog.drawer::backdrop { background: rgba(7, 10, 18, .48); backdrop-filter: blu
   .legal-section { padding: var(--s4); }
   .kiosk-lines { padding: var(--s4); }
 }
+
+/* ------------------------------------------------- kiosk settings (FR-25) */
+.field-group { margin: 0 0 var(--s5); padding: 0; border: 0; }
+.field-group + .field-group { border-top: 1px solid var(--line); padding-top: var(--s4); }
+.split-row { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: var(--s3); }
+.label-like { font-size: .82rem; font-weight: 600; color: var(--slate); margin: var(--s3) 0 var(--s2); }
+.background-preview { display: block; width: min(360px, 100%); border: 1px solid var(--line); border-radius: 10px; margin-bottom: var(--s3); }
+
+/* kiosk screen: presets and keypad */
+.kiosk-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; max-width: 560px; margin-bottom: 8px; }
+.kiosk-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 16px 18px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .26); background: rgba(255, 255, 255, .10); color: #FFFFFF; cursor: pointer; text-align: left; font: inherit; transition: background .15s ease; }
+.kiosk-choice:hover, .kiosk-choice:focus-visible { background: rgba(255, 255, 255, .20); }
+.kiosk-choice strong { font-size: 1rem; font-weight: 600; }
+.kiosk-choice span { font-family: var(--mono); font-size: 1.05rem; color: rgba(255, 255, 255, .86); }
+.kiosk-choice-other { border-style: dashed; }
+.kiosk-keypad-wrap { max-width: 340px; }
+.kiosk-keypad { background: #FFFFFF; color: var(--ink); border-radius: 16px; padding: 16px; }
+.kiosk-keypad-display { font-family: var(--mono); font-size: 1.62rem; text-align: right; margin: 0 0 12px; font-variant-numeric: tabular-nums; }
+.kiosk-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.kiosk-keys button { padding: 14px 0; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font-family: var(--mono); font-size: 1.05rem; cursor: pointer; }
+.kiosk-keys button:hover { background: #F1F5F9; }
+.kiosk-warn { margin: 6px 0 8px; min-height: 18px; color: var(--danger); font-size: .82rem; }
+.kiosk-confirm { margin-top: 4px; }
+.kiosk-hint { max-width: 380px; }

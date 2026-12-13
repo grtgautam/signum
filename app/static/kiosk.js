@@ -1,9 +1,13 @@
-/* Kiosk browser page (FR-01 to FR-04).
+/* Kiosk browser page (FR-01 to FR-04, FR-25).
  *
  * The credential lives in sessionStorage for this tab only: the kiosk API takes
  * an Authorization header, not a cookie, so a stray browser session cannot act
  * as a kiosk. The countdown ring is the only repeating animation, and the code
  * leaves the screen when it is paid, declined or expired.
+ *
+ * Two modes come from the server: "fixed" (one amount, one confirm button) and
+ * "customer" (presets and a keypad). The server checks both again; this file
+ * only decides what the customer sees.
  */
 (function () {
   "use strict";
@@ -86,57 +90,44 @@
     return;
   }
 
+  var bgEl = document.getElementById("kiosk-bg");
+  var labelEl = document.getElementById("mode-label");
   var amountEl = document.getElementById("amount");
+  var qrBox = document.getElementById("qr-box");
   var qrEl = document.getElementById("qr");
   var hintEl = document.getElementById("qr-hint");
+  var scanEl = document.getElementById("scan-line");
   var refEl = document.getElementById("ref");
   var remainingEl = document.getElementById("remaining");
   var ringEl = document.getElementById("ring");
   var statusEl = document.getElementById("status");
+  var clockEl = document.getElementById("clock");
   var newCodeBtn = document.getElementById("new-code");
-  var setup = document.getElementById("setup");
-  var gear = document.getElementById("gear");
+  var choicesEl = document.getElementById("choices");
+  var keypadWrap = document.getElementById("keypad-wrap");
+  var keypadAmount = document.getElementById("keypad-amount");
+  var keypadError = document.getElementById("keypad-error");
+  var reasonEl = document.getElementById("reason");
+  var keypadGo = document.getElementById("keypad-go");
+  var confirmFixed = document.getElementById("confirm-fixed");
 
+  var me = null;
   var current = null;
   var ttl = 90;
   var pollTimer = null;
+  var cents = 0;
 
   ringEl.style.strokeDasharray = CIRCUMFERENCE.toFixed(2);
 
-  get("/kiosk/api/me", { Authorization: authHeader() }).then(function (result) {
-    if (!result.ok) {
-      sessionStorage.removeItem(STORE);
-      window.location.replace("/kiosk");
-      return;
-    }
-    document.getElementById("kiosk-org").textContent = result.data.organisation;
-    document.getElementById("kiosk-loc").textContent = result.data.location;
-    document.getElementById("kiosk-name").textContent = result.data.kiosk;
-    var shop = document.getElementById("kiosk-shop");
-    if (shop) shop.textContent = result.data.organisation;
-  });
+  function money(minor, currency) {
+    minor = Math.max(0, minor | 0);
+    return Math.floor(minor / 100) + "." + String(minor % 100).padStart(2, "0") +
+      " " + (currency || "EUR");
+  }
 
   function setState(state, text) {
     screen.setAttribute("data-state", state);
     statusEl.textContent = text;
-  }
-
-  function money(minor, currency) {
-    return Math.floor(minor / 100) + "." + String(minor % 100).padStart(2, "0") + " " + currency;
-  }
-
-  function stopPolling() {
-    if (pollTimer) clearInterval(pollTimer);
-    pollTimer = null;
-  }
-
-  /* A finished code must not stay on the screen: a customer could still scan
-     an old symbol and be sent to a page that only refuses it. */
-  function clearCode(message) {
-    qrEl.hidden = true;
-    hintEl.hidden = false;
-    hintEl.textContent = message;
-    newCodeBtn.hidden = false;
   }
 
   function showTime(left) {
@@ -145,12 +136,101 @@
     ringEl.style.strokeDashoffset = (CIRCUMFERENCE * (1 - left / ttl)).toFixed(2);
   }
 
-  /* A finished code has no time left to show: the ring empties and the number
-     goes to zero, so a stopped clock never looks like a running one. */
   function stopClock() {
     remainingEl.textContent = "0";
     ringEl.style.strokeDashoffset = CIRCUMFERENCE.toFixed(2);
   }
+
+  function stopPolling() {
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = null;
+  }
+
+  function hideCode() {
+    qrEl.hidden = true;
+    qrBox.hidden = true;
+    scanEl.hidden = true;
+    hintEl.hidden = false;
+    refEl.textContent = "";
+  }
+
+  function showChoices() {
+    screen.setAttribute("data-phase", "choose");
+    current = null;
+    stopPolling();
+    hideCode();
+    clockEl.hidden = true;
+    newCodeBtn.hidden = true;
+    amountEl.textContent = me && me.amount_mode === "fixed"
+      ? money(me.fixed_amount_minor) : "—";
+    if (!me) return;
+    if (me.amount_mode === "fixed") {
+      confirmFixed.hidden = false;
+      choicesEl.hidden = true;
+      keypadWrap.hidden = true;
+      hintEl.textContent = "Press the button to show your code.";
+    } else {
+      confirmFixed.hidden = true;
+      choicesEl.hidden = false;
+      hintEl.textContent = "Choose an amount to show your code.";
+    }
+  }
+
+  function renderChoices() {
+    choicesEl.textContent = "";
+    (me.presets || []).forEach(function (preset) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "kiosk-choice";
+      var label = document.createElement("strong");
+      label.textContent = preset.label;
+      var value = document.createElement("span");
+      value.textContent = money(preset.amount_minor);
+      button.appendChild(label);
+      button.appendChild(value);
+      button.addEventListener("click", function () {
+        createCode(preset.amount_minor, preset.label);
+      });
+      choicesEl.appendChild(button);
+    });
+    var other = document.createElement("button");
+    other.type = "button";
+    other.className = "kiosk-choice kiosk-choice-other";
+    other.innerHTML = "<strong>Another amount</strong><span>Enter it yourself</span>";
+    other.addEventListener("click", openKeypad);
+    choicesEl.appendChild(other);
+  }
+
+  function openKeypad() {
+    cents = 0;
+    reasonEl.value = "";
+    keypadError.textContent = "";
+    keypadAmount.textContent = money(0);
+    choicesEl.hidden = true;
+    confirmFixed.hidden = true;
+    keypadWrap.hidden = false;
+    hintEl.textContent = "Enter the amount, then show the code.";
+    reasonEl.focus();
+  }
+
+  function drawKeypad() {
+    keypadAmount.textContent = money(cents);
+  }
+
+  document.querySelectorAll("#keypad [data-key]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var key = button.getAttribute("data-key");
+      if (key === "back") {
+        cents = Math.floor(cents / 10);
+      } else {
+        var digits = String(cents) + key;
+        var next = parseInt(digits, 10);
+        if (!isNaN(next) && next <= 99999999) cents = next;
+      }
+      keypadError.textContent = "";
+      drawKeypad();
+    });
+  });
 
   function poll() {
     if (!current) return;
@@ -163,18 +243,24 @@
 
         if (status === "paid") {
           setState("paid", "✓ Payment received");
-          clearCode("Payment received. Press “New code” for the next customer.");
+          hideCode();
+          hintEl.textContent = "Payment received. Press “New code” for the next customer.";
           stopClock();
           stopPolling();
+          newCodeBtn.hidden = false;
         } else if (status === "declined") {
           setState("declined", "Payment declined");
-          clearCode("Payment declined. Press “New code” to try again.");
+          hideCode();
+          hintEl.textContent = "Payment declined. Press “New code” to try again.";
           stopClock();
           stopPolling();
+          newCodeBtn.hidden = false;
         } else if (status === "expired" || left <= 0) {
           setState("expired", "Code expired");
-          clearCode("Code expired. Press “New code” to start again.");
+          hideCode();
+          hintEl.textContent = "Code expired. Press “New code” to start again.";
           stopPolling();
+          newCodeBtn.hidden = false;
         } else if (status === "scanned" || status === "paying") {
           setState("scanned", "Code scanned · waiting for the payment");
         } else {
@@ -183,26 +269,36 @@
       });
   }
 
-  function createCode(amount, description) {
-    newCodeBtn.hidden = true;
+  function createCode(amountMinor, description) {
+    if (keypadError) keypadError.textContent = "";
     post("/kiosk/api/codes", {
-      amount_minor: Math.round(parseFloat(amount) * 100),
+      amount_minor: amountMinor,
       currency: "EUR",
       description: description || null
     }, { Authorization: authHeader() }).then(function (result) {
       if (!result.ok) {
-        setState("expired", result.data.error || "Could not create a code.");
-        newCodeBtn.hidden = false;
+        if (keypadError && !keypadWrap.hidden) keypadError.textContent =
+          result.data.error || "Could not create a code.";
+        else setState("expired", result.data.error || "Could not create a code.");
         return;
       }
       current = result.data;
+      screen.setAttribute("data-phase", "code");
       ttl = Math.max(1, result.data.expires_at - Math.floor(Date.now() / 1000));
+      labelEl.textContent = result.data.description || "Amount to pay";
       amountEl.textContent = money(result.data.amount_minor, result.data.currency);
+      choicesEl.hidden = true;
+      keypadWrap.hidden = true;
+      confirmFixed.hidden = true;
       qrEl.src = result.data.qr_svg_url;
       qrEl.alt = "Payment code for " + money(result.data.amount_minor, result.data.currency);
       qrEl.hidden = false;
+      qrBox.hidden = false;
       hintEl.hidden = true;
+      scanEl.hidden = false;
       refEl.textContent = "Reference " + result.data.ref + " · one use only";
+      clockEl.hidden = false;
+      newCodeBtn.hidden = true;
       showTime(ttl);
       setState("waiting", "● Waiting for payment");
       stopPolling();
@@ -210,22 +306,55 @@
       poll();
     }).catch(function () {
       setState("expired", "Could not reach the server.");
-      newCodeBtn.hidden = false;
     });
   }
 
-  gear.addEventListener("click", function () {
-    setup.hidden = !setup.hidden;
+  get("/kiosk/api/me", { Authorization: authHeader() }).then(function (result) {
+    if (!result.ok) {
+      sessionStorage.removeItem(STORE);
+      window.location.replace("/kiosk");
+      return;
+    }
+    me = result.data;
+    document.getElementById("kiosk-org").textContent = me.organisation;
+    document.getElementById("kiosk-loc").textContent = me.location;
+    document.getElementById("kiosk-name").textContent = me.kiosk;
+    document.getElementById("kiosk-shop").textContent = me.fixed_label || me.organisation;
+    if (me.background_url) {
+      bgEl.style.backgroundImage = 'url("' + me.background_url + '")';
+    }
+    screen.setAttribute("data-mode", me.amount_mode);
+    if (me.amount_mode === "fixed") {
+      labelEl.textContent = me.fixed_label || "Amount to pay";
+      amountEl.textContent = money(me.fixed_amount_minor);
+    } else {
+      renderChoices();
+    }
+    showChoices();
   });
 
-  setup.addEventListener("submit", function (event) {
-    event.preventDefault();
-    createCode(setup.amount.value, setup.description.value);
+  confirmFixed.addEventListener("click", function () {
+    createCode(me.fixed_amount_minor, me.fixed_label);
+  });
+
+  keypadGo.addEventListener("click", function () {
+    var reason = (reasonEl.value || "").trim();
+    if (cents <= 0) {
+      keypadError.textContent = "Enter an amount first.";
+      return;
+    }
+    if (me.max_amount_minor && cents > me.max_amount_minor) {
+      keypadError.textContent = "This kiosk takes at most " + money(me.max_amount_minor) + ".";
+      return;
+    }
+    if (!reason) {
+      keypadError.textContent = "Say what you are paying for.";
+      return;
+    }
+    createCode(cents, reason);
   });
 
   newCodeBtn.addEventListener("click", function () {
-    createCode(setup.amount.value, setup.description.value);
+    showChoices();
   });
-
-  createCode(setup.amount.value, setup.description.value);
 })();

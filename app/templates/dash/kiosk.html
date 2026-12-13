@@ -2,8 +2,9 @@
 {% set active = 'locations' %}
 {% block page_title %}{{ kiosk.name }}{% endblock %}
 {% block heading %}{{ kiosk.name }}{% endblock %}
-{% block subhead %}<p class="page-sub">Device state, last contact and the actions that stop it issuing codes.</p>{% endblock %}
+{% block subhead %}<p class="page-sub">Device state, what it charges and the actions that stop it issuing codes.</p>{% endblock %}
 {% block content %}
+{% if error %}<div class="banner banner-danger" role="alert">{{ error }}</div>{% endif %}
 {% if mark and mark.needs_inspection %}
   <div class="banner banner-warn" role="status">Kiosk {{ kiosk.name }} marked for inspection:
     {{ mark.issued }} codes issued in ten minutes, {{ mark.scanned }} scanned.</div>
@@ -20,6 +21,26 @@
   </dl>
 </div>
 
+<div class="card wide">
+  <h2 class="h3">What this kiosk charges</h2>
+  <dl class="rows">
+    {% if kiosk.amount_mode == 'fixed' %}
+      <div><dt>Mode</dt><dd>Fixed amount</dd></div>
+      <div><dt>Amount</dt><dd>{{ kiosk.fixed_amount_minor | money('EUR') }}</dd></div>
+      <div><dt>Service</dt><dd>{{ kiosk.fixed_label or '—' }}</dd></div>
+    {% else %}
+      <div><dt>Mode</dt><dd>The customer picks the amount</dd></div>
+      <div><dt>Maximum</dt><dd>{{ (kiosk.max_amount_minor | money('EUR')) if kiosk.max_amount_minor else 'No extra limit' }}</dd></div>
+      <div><dt>Presets</dt><dd>
+        {% if kiosk.amount_presets %}
+          {% for preset in kiosk.amount_presets %}{{ preset.label }} · {{ preset.amount_minor | money('EUR') }}{% if not loop.last %}; {% endif %}{% endfor %}
+        {% else %}None — the customer types an amount{% endif %}
+      </dd></div>
+    {% endif %}
+    <div><dt>Screen picture</dt><dd>{{ 'Set' if kiosk.background_image else 'The default scene' }}</dd></div>
+  </dl>
+</div>
+
 {% if secret %}
 <div class="card wide">
   <h2 class="h3">New kiosk secret</h2>
@@ -28,6 +49,36 @@
     <div><dt>Kiosk ID</dt><dd><code>{{ kiosk.id }}</code></dd></div>
     <div><dt>Secret</dt><dd><code>{{ secret }}</code></dd></div>
   </dl>
+</div>
+{% endif %}
+
+{% if can_manage and kiosk.status != 'revoked' %}
+<div class="card wide">
+  <h2 class="h3">Change what the screen shows and charges</h2>
+  <p class="muted small">Every change is written to the audit log with the name of the field.</p>
+  <form method="post" action="/app/kiosks/{{ kiosk.id }}/settings" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+
+    {% if has_background %}
+    <img class="background-preview" src="/kiosk/{{ kiosk.id }}/background" alt="The current screen picture of this kiosk" width="360" height="203">
+    {% endif %}
+
+    {% include "dash/_kiosk_fields.html" %}
+
+    <button class="btn btn-primary" type="submit">Save the settings</button>
+  </form>
+  {% if has_background %}
+  <form method="post" action="/app/kiosks/{{ kiosk.id }}/background/remove" class="inline-form"
+        data-confirm="Remove the screen picture? The kiosk goes back to the default scene.">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="btn btn-quiet" type="submit">Remove the picture</button>
+  </form>
+  {% endif %}
+</div>
+{% elif kiosk.status != 'revoked' %}
+<div class="card wide">
+  <p class="muted">You can see these settings but not change them. Only an owner or a manager
+    can edit a kiosk.</p>
 </div>
 {% endif %}
 
@@ -53,4 +104,5 @@
   <p class="muted small">A disabled kiosk can be enabled again by enrolling it; a revoked one cannot. A rotated secret keeps the kiosk, its location and its history.</p>
 </div>
 {% endif %}
+<script src="/static/kiosk_settings.js?v=1"></script>
 {% endblock %}

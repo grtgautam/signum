@@ -17,7 +17,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import INET
+from sqlalchemy.dialects.postgresql import INET, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -95,6 +95,13 @@ class Kiosk(Base):
     __tablename__ = "kiosks"
     __table_args__ = (
         CheckConstraint("status IN ('active', 'disabled', 'revoked')", name="kiosks_status_ck"),
+        CheckConstraint("amount_mode IN ('fixed', 'customer')", name="kiosks_amount_mode_ck"),
+        CheckConstraint(
+            "fixed_amount_minor IS NULL OR fixed_amount_minor > 0", name="kiosks_fixed_amount_ck"
+        ),
+        CheckConstraint(
+            "max_amount_minor IS NULL OR max_amount_minor > 0", name="kiosks_max_amount_ck"
+        ),
         UniqueConstraint("location_id", "name", name="kiosks_loc_name_uq"),
         Index("kiosks_org_idx", "organisation_id"),
     )
@@ -108,6 +115,27 @@ class Kiosk(Base):
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = _ts()
+
+    # What the customer pays (FR-25). "customer" keeps the free amount entry.
+    amount_mode: Mapped[str] = mapped_column(
+        String(16), nullable=False, server_default="customer"
+    )
+    fixed_amount_minor: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    fixed_label: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    max_amount_minor: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # A list of {"label": str, "amount_minor": int}, at most six. JSONB keeps the
+    # schema at thirteen tables; the list is always replaced, never edited in place.
+    amount_presets: Mapped[list] = mapped_column(
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
+    )
+
+    # The screen background (FR-25). Bytes in the row, because a free host has no
+    # permanent disk. Downscaled and re-encoded before it is stored.
+    background_image: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    background_mime: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    background_updated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
 
 class Membership(Base):

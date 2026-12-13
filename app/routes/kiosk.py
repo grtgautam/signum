@@ -1,5 +1,6 @@
 """The kiosk: connect, show a code, poll its status (FR-01 to FR-04)."""
 
+import hashlib
 import io
 import time
 
@@ -12,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..db import get_session
 from ..ids import constant_time_eq, signed
-from ..models import PaymentRequest
+from ..models import Kiosk, PaymentRequest
 from ..security import limits
 from ..security import payload as payload_mod
 from ..services import events, kiosks, payments
@@ -90,9 +91,22 @@ async def me(request: Request, session: AsyncSession = Depends(get_session)):
     auth, error = await _auth_or_error(request, session)
     if error:
         return error
+    kiosk = auth.kiosk
     return JSONResponse(
-        {"kiosk": auth.kiosk.name, "organisation": auth.organisation.name,
-         "location": auth.location.name, "status": auth.kiosk.status}
+        {
+            "kiosk": kiosk.name, "organisation": auth.organisation.name,
+            "location": auth.location.name, "status": kiosk.status,
+            # what this screen shows and charges (FR-25)
+            "amount_mode": kiosk.amount_mode,
+            "fixed_amount_minor": kiosk.fixed_amount_minor,
+            "fixed_label": kiosk.fixed_label,
+            "max_amount_minor": kiosk.max_amount_minor,
+            "presets": kiosk.amount_presets or [],
+            "background_url": (
+                f"/kiosk/{kiosk.id}/background?v={int(kiosk.background_updated_at.timestamp())}"
+                if kiosk.background_image and kiosk.background_updated_at else None
+            ),
+        }
     )
 
 
@@ -122,10 +136,25 @@ async def create_code(
         await session.commit()
         return JSONResponse({"error": "Too many codes. Wait a minute."}, status_code=429)
 
+    kiosk = auth.kiosk
+    if kiosk.amount_mode == "fixed":
+        # The shop set one price. A kiosk page cannot ask for another.
+        if body.amount_minor != kiosk.fixed_amount_minor:
+            return JSONResponse(
+                {"error": "This kiosk charges a fixed amount."}, status_code=409
+            )
+        description = kiosk.fixed_label
+    else:
+        if kiosk.max_amount_minor is not None and body.amount_minor > kiosk.max_amount_minor:
+            return JSONResponse(
+                {"error": "The amount is above the maximum for this kiosk."}, status_code=409
+            )
+        description = body.description
+
     try:
         issued = await payments.issue(
             session, auth, amount_minor=body.amount_minor, currency=body.currency,
-            description=body.description, settings=settings,
+            description=description, settings=settings,
         )
     except payments.IssueError as exc:
         return JSONResponse({"error": str(exc)}, status_code=409)
@@ -164,6 +193,33 @@ async def code_status(
         return JSONResponse({"error": "Not found."}, status_code=404)
     remaining = max(0, int(row.expires_at.timestamp()) - int(time.time()))
     return JSONResponse({"status": row.status, "remaining_seconds": remaining, "ref": row.ref})
+
+
+@router.get("/kiosk/{kiosk_id}/background")
+async def background(
+    request: Request, kiosk_id: str, session: AsyncSession = Depends(get_session),
+):
+    """The screen picture of one kiosk. Bytes from the row, cached by ETag.
+
+    No listing and no identifier guessing: a kiosk without a picture answers
+    404, and the bytes carry a hash so a browser can reuse them.
+    """
+    kiosk = await session.get(Kiosk, kiosk_id)
+    if kiosk is None or not kiosk.background_image:
+        return Response(status_code=404)
+    etag = '"' + hashlib.sha256(kiosk.background_image).hexdigest()[:32] + '"'
+    headers = {
+        "Cache-Control": "public, max-age=600",
+        "ETag": etag,
+        "X-Content-Type-Options": "nosniff",
+    }
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=304, headers=headers)
+    return Response(
+        content=kiosk.background_image,
+        media_type=kiosk.background_mime or "image/webp",
+        headers=headers,
+    )
 
 
 @router.get("/kiosk/qr/{request_id}.svg")

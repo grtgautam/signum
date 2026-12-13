@@ -115,6 +115,15 @@ async def main(force: bool = False) -> None:
         kiosk2, secret2 = await kiosks.enrol(session, ctx, location_id=parking.id, name="Kiosk 2")
         kiosk3, secret3 = await kiosks.enrol(session, ctx, location_id=library.id, name="Kiosk 1")
 
+        # What the screen offers (FR-25): three presets, and a cap on a typed amount.
+        kiosk1.amount_presets = [
+            {"label": "Parking 1 hour", "amount_minor": 120},
+            {"label": "Parking 2 hours", "amount_minor": 200},
+            {"label": "Wash and dry", "amount_minor": 350},
+        ]
+        kiosk1.max_amount_minor = 2000
+        await session.commit()
+
         await add_member(session, org.id, "manager@evertas.test", "manager", [parking.id])
         await add_member(session, org.id, "viewer@evertas.test", "viewer", [parking.id, library.id])
 

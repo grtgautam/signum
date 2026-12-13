@@ -14,6 +14,7 @@ ACTIONS = {
     "location.created", "location.renamed", "location.deactivated",
     "location.address_changed",
     "kiosk.enrolled", "kiosk.disabled", "kiosk.revoked", "kiosk.secret_rotated",
+    "kiosk.settings_updated", "kiosk.background_updated", "kiosk.background_removed",
     "member.invited", "member.role_changed", "member.deactivated",
     "signing_key.created",
     # platform rows: organisation_id is NULL, the actor is the operator

@@ -2,10 +2,10 @@
 {% block title %}Kiosk · Signum{% endblock %}
 {% block body_class %}page-kiosk-screen{% endblock %}
 {% block body %}
-<main class="kiosk kiosk-full" id="kiosk" data-state="idle">
-  {# Photo slot. One default scene ships now. A per-organisation background
-     replaces this value later: background-image: url("{{ organisation.background_url }}"). #}
-  <div class="kiosk-bg" aria-hidden="true"></div>
+<main class="kiosk kiosk-full" id="kiosk" data-state="idle" data-mode="customer" data-phase="choose">
+  {# The plain scene ships by default. A per-kiosk picture replaces it from the
+     database when the shop uploaded one (FR-25). #}
+  <div class="kiosk-bg" id="kiosk-bg" aria-hidden="true"></div>
   <div class="kiosk-scrim" aria-hidden="true"></div>
 
   <header class="kiosk-top">
@@ -21,11 +21,42 @@
 
   <section class="kiosk-main">
     <div class="kiosk-amount-block">
-      <p class="kiosk-label">Amount to pay</p>
+      <p class="kiosk-label" id="mode-label">What would you like to pay for?</p>
       <p class="kiosk-amount" id="amount">—</p>
       <p class="kiosk-shop" id="kiosk-shop">—</p>
 
-      <div class="kiosk-clock">
+      {# customer mode: presets, then a keypad for any other amount #}
+      <div class="kiosk-choices" id="choices" hidden></div>
+      <div class="kiosk-keypad-wrap" id="keypad-wrap" hidden>
+        <div class="kiosk-keypad" id="keypad">
+          <p class="kiosk-keypad-display" id="keypad-amount">0.00 EUR</p>
+          <div class="kiosk-keys">
+            <button type="button" data-key="1">1</button>
+            <button type="button" data-key="2">2</button>
+            <button type="button" data-key="3">3</button>
+            <button type="button" data-key="4">4</button>
+            <button type="button" data-key="5">5</button>
+            <button type="button" data-key="6">6</button>
+            <button type="button" data-key="7">7</button>
+            <button type="button" data-key="8">8</button>
+            <button type="button" data-key="9">9</button>
+            <button type="button" data-key="00">00</button>
+            <button type="button" data-key="0">0</button>
+            <button type="button" data-key="back" aria-label="Delete the last digit">⌫</button>
+          </div>
+          <label class="field"><span>What is it for?</span>
+            <input type="text" id="reason" maxlength="80" placeholder="Coffee" autocomplete="off"></label>
+          <p class="kiosk-warn" id="keypad-error" role="alert"></p>
+          <button class="btn btn-primary wide" type="button" id="keypad-go">Show the code</button>
+        </div>
+      </div>
+
+      {# fixed mode: one amount, one service, one confirmation #}
+      <button class="btn btn-primary kiosk-confirm" type="button" id="confirm-fixed" hidden>
+        Confirm and show the code
+      </button>
+
+      <div class="kiosk-clock" id="clock" hidden>
         <div class="kiosk-ring">
           <svg viewBox="0 0 132 132" width="132" height="132" aria-hidden="true">
             <circle class="ring-track" cx="66" cy="66" r="54"></circle>
@@ -42,25 +73,14 @@
     </div>
 
     <div class="kiosk-qr-panel">
-      <div class="qr-box" id="qr-box">
+      <div class="qr-box" id="qr-box" hidden>
         <img id="qr" alt="Payment QR code" width="320" height="320" hidden>
-        <p class="kiosk-hint" id="qr-hint">A code appears here in a moment.</p>
       </div>
-      <p class="kiosk-scan">Scan the code with your phone camera</p>
+      <p class="kiosk-hint" id="qr-hint">A code appears here in a moment.</p>
+      <p class="kiosk-scan" id="scan-line" hidden>Scan the code with your phone camera</p>
       <p class="kiosk-ref" id="ref"></p>
     </div>
   </section>
-
-  <footer class="kiosk-foot">
-    <button class="btn btn-quiet btn-sm" id="gear" type="button" aria-label="Setup">Setup</button>
-    <form class="kiosk-setup" id="setup" hidden>
-      <label class="field"><span>Amount (EUR)</span>
-        <input type="text" name="amount" value="5.00" inputmode="decimal"></label>
-      <label class="field"><span>Description</span>
-        <input type="text" name="description" value="Parking, 1 hour" maxlength="80"></label>
-      <button class="btn btn-secondary" type="submit">Create code</button>
-    </form>
-  </footer>
 </main>
-<script src="/static/kiosk.js?v=2"></script>
+<script src="/static/kiosk.js?v=3"></script>
 {% endblock %}

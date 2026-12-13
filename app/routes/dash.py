@@ -27,7 +27,7 @@ from ..models import (
 )
 from ..security import payload as payload_mod
 from ..security import sessions
-from ..services import audit, events, kiosks, orgs, risk
+from ..services import audit, events, kiosks, orgs, risk, screen
 from ..services.payments import address_for
 from ..settings import get_settings
 from ..templating import templates
@@ -615,6 +615,61 @@ async def kiosks_list(
     )
 
 
+def _euros(minor: int | None) -> str:
+    return "" if minor is None else f"{minor // 100}.{minor % 100:02d}"
+
+
+def _preset_rows(kiosk) -> list[dict]:
+    """Six form rows: the stored presets, then blanks for the rest."""
+    stored = (kiosk.amount_presets if kiosk is not None else None) or []
+    rows = [
+        {"label": str(item.get("label", "")), "amount": _euros(item.get("amount_minor"))}
+        for item in stored if isinstance(item, dict)
+    ]
+    rows += [{"label": "", "amount": ""}] * (kiosks.MAX_PRESETS - len(rows))
+    return rows[: kiosks.MAX_PRESETS]
+
+
+def _kiosk_form_context(session, ctx, kiosk, location, **extra) -> dict:
+    base = {
+        "kiosk": kiosk, "location": location, "presets": _preset_rows(kiosk),
+        "values": {
+            "name": kiosk.name if kiosk else "",
+            "amount_mode": (kiosk.amount_mode if kiosk else "customer"),
+            "fixed_amount": _euros(kiosk.fixed_amount_minor if kiosk else None),
+            "fixed_label": (kiosk.fixed_label or "") if kiosk else "",
+            "max_amount": _euros(kiosk.max_amount_minor if kiosk else None),
+        },
+        "has_background": bool(kiosk and kiosk.background_image),
+    }
+    base.update(extra)
+    return base
+
+
+def _amounts_from_form(form) -> "kiosks.AmountSettings":
+    # The page draws six rows. A forged seventh is refused, not silently dropped.
+    for key in form.keys():
+        if key.startswith("preset_"):
+            index = str(key).rsplit("_", 1)[-1]
+            if index.isdigit() and int(index) > kiosks.MAX_PRESETS:
+                raise kiosks.KioskError(f"A kiosk can hold {kiosks.MAX_PRESETS} presets.")
+    return kiosks.parse_amount_settings(
+        amount_mode=form.get("amount_mode", "customer"),
+        fixed_amount=form.get("fixed_amount", ""),
+        fixed_label=form.get("fixed_label", ""),
+        max_amount=form.get("max_amount", ""),
+        preset_labels=[form.get(f"preset_label_{i}", "") for i in range(1, kiosks.MAX_PRESETS + 1)],
+        preset_amounts=[form.get(f"preset_amount_{i}", "") for i in range(1, kiosks.MAX_PRESETS + 1)],
+    )
+
+
+async def _upload_bytes(form) -> bytes:
+    upload = form.get("background")
+    if upload is None or isinstance(upload, str):
+        return b""
+    return await upload.read()
+
+
 @router.get("/locations/{location_id}/kiosks/new")
 async def kiosk_new(
     request: Request, location_id: str, ctx: Ctx = Depends(dashboard_ctx),
@@ -624,27 +679,44 @@ async def kiosk_new(
     access.require(ctx, "owner", "manager")
     return render(
         request, "dash/kiosk_new.html", ctx, location=location, error=None,
-        kiosk=None, secret=None,
+        kiosk=None, secret=None, presets=_preset_rows(None),
+        values={"name": "", "amount_mode": "customer", "fixed_amount": "",
+                "fixed_label": "", "max_amount": ""},
     )
 
 
 @router.post("/locations/{location_id}/kiosks/new")
 async def kiosk_create(
-    request: Request, location_id: str, name: str = Form(...), csrf: str = Form(""),
-    ctx: Ctx = Depends(dashboard_ctx), session: AsyncSession = Depends(get_session),
+    request: Request, location_id: str, ctx: Ctx = Depends(dashboard_ctx),
+    session: AsyncSession = Depends(get_session),
 ):
+    form = await request.form()
+    csrf = form.get("csrf", "")
     _csrf(request, csrf)
     access.require(ctx, "owner", "manager")
     location = await access.get_location(session, ctx, location_id)
-    try:
-        kiosk, secret = await kiosks.enrol(session, ctx, location_id=location.id, name=name)
-    except kiosks.KioskError as exc:
+    name = str(form.get("name", ""))
+
+    def failed(message: str):
         return templates.TemplateResponse(
             request, "dash/kiosk_new.html",
             {"settings": get_settings(), "ctx": ctx, "csrf": csrf, "user": ctx.user,
-             "location": location, "error": str(exc), "kiosk": None, "secret": None},
+             "location": location, "error": message, "kiosk": None, "secret": None,
+             "presets": _preset_rows_from_form(form),
+             "values": {key: str(form.get(key, "")) for key in
+                        ("name", "amount_mode", "fixed_amount", "fixed_label", "max_amount")}},
             status_code=400,
         )
+
+    try:
+        amounts = _amounts_from_form(form)
+        picture = await _upload_bytes(form)
+        kiosk, secret = await kiosks.enrol(
+            session, ctx, location_id=location.id, name=name, amounts=amounts,
+            background=picture or None,
+        )
+    except kiosks.KioskError as exc:
+        return failed(str(exc))
     return templates.TemplateResponse(
         request, "dash/kiosk_new.html",
         {"settings": get_settings(), "ctx": ctx, "csrf": csrf, "user": ctx.user,
@@ -661,9 +733,89 @@ async def kiosk_detail(
     location = await session.get(Location, kiosk.location_id)
     marks = await risk.marks(session, ctx.org_id)
     return render(
-        request, "dash/kiosk.html", ctx, kiosk=kiosk, location=location,
-        mark=marks.get(kiosk.id), can_manage=ctx.role in {"owner", "manager"},
+        request, "dash/kiosk.html", ctx, **{
+            **_kiosk_form_context(session, ctx, kiosk, location),
+            "mark": marks.get(kiosk.id),
+            "can_manage": ctx.role in {"owner", "manager"},
+            "error": None,
+        },
     )
+
+
+def _preset_rows_from_form(form) -> list[dict]:
+    return [
+        {"label": str(form.get(f"preset_label_{i}", "")),
+         "amount": str(form.get(f"preset_amount_{i}", ""))}
+        for i in range(1, kiosks.MAX_PRESETS + 1)
+    ]
+
+
+@router.post("/kiosks/{kiosk_id}/settings")
+async def kiosk_settings(
+    request: Request, kiosk_id: str, ctx: Ctx = Depends(dashboard_ctx),
+    session: AsyncSession = Depends(get_session),
+):
+    """Change what this kiosk shows and charges. Owner and manager only (FR-25)."""
+    form = await request.form()
+    _csrf(request, form.get("csrf", ""))
+    access.require(ctx, "owner", "manager")
+    kiosk = await access.get_kiosk(session, ctx, kiosk_id)
+    location = await session.get(Location, kiosk.location_id)
+
+    def failed(message: str):
+        return render(
+            request, "dash/kiosk.html", ctx, status_code=400, error=message,
+            can_manage=True, mark=None,
+            **_kiosk_form_context(session, ctx, kiosk, location),
+        )
+
+    # Both checks run before the row changes, so a bad form leaves it as it was.
+    try:
+        values = _amounts_from_form(form)
+    except kiosks.KioskError as exc:
+        return failed(str(exc))
+    picture = await _upload_bytes(form)
+    prepared = None
+    if picture:
+        try:
+            prepared = screen.prepare(picture)
+        except screen.ImageError as exc:
+            return failed(str(exc))
+
+    changed = kiosks.apply_amount_settings(kiosk, values)
+    if prepared is not None:
+        kiosks.set_background(kiosk, *prepared)
+
+    if changed:
+        await audit.write(
+            session, organisation_id=ctx.org_id, actor_user_id=ctx.user.id,
+            action="kiosk.settings_updated",
+            target=f"{kiosk.name}: {', '.join(changed)}",
+        )
+    if picture:
+        await audit.write(
+            session, organisation_id=ctx.org_id, actor_user_id=ctx.user.id,
+            action="kiosk.background_updated", target=kiosk.name,
+        )
+    await session.commit()
+    return RedirectResponse(f"/app/kiosks/{kiosk.id}", status_code=303)
+
+
+@router.post("/kiosks/{kiosk_id}/background/remove")
+async def kiosk_background_remove(
+    request: Request, kiosk_id: str, csrf: str = Form(""),
+    ctx: Ctx = Depends(dashboard_ctx), session: AsyncSession = Depends(get_session),
+):
+    _csrf(request, csrf)
+    access.require(ctx, "owner", "manager")
+    kiosk = await access.get_kiosk(session, ctx, kiosk_id)
+    if kiosks.clear_background(kiosk):
+        await audit.write(
+            session, organisation_id=ctx.org_id, actor_user_id=ctx.user.id,
+            action="kiosk.background_removed", target=kiosk.name,
+        )
+        await session.commit()
+    return RedirectResponse(f"/app/kiosks/{kiosk.id}", status_code=303)
 
 
 @router.post("/kiosks/{kiosk_id}/rotate")
@@ -681,8 +833,9 @@ async def kiosk_rotate(
     location = await session.get(Location, kiosk.location_id)
     marks = await risk.marks(session, ctx.org_id)
     return render(
-        request, "dash/kiosk.html", ctx, kiosk=kiosk, location=location,
-        mark=marks.get(kiosk.id), can_manage=True, secret=secret,
+        request, "dash/kiosk.html", ctx, secret=secret, error=None, can_manage=True,
+        mark=marks.get(kiosk.id),
+        **_kiosk_form_context(session, ctx, kiosk, location),
     )
 
 

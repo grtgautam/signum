@@ -19,13 +19,19 @@
     <a class="btn btn-quiet" href="/app/locations/{{ location.id }}">Back to the location</a>
   </div>
 {% else %}
-  <form class="card wide" method="post" action="/app/locations/{{ location.id }}/kiosks/new">
+  <form class="card wide" method="post" action="/app/locations/{{ location.id }}/kiosks/new"
+        enctype="multipart/form-data">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <label class="field"><span>Kiosk name</span>
-      <input type="text" name="name" required maxlength="120" placeholder="Kiosk 2"></label>
+      <input type="text" name="name" required maxlength="120" placeholder="Kiosk 2"
+             value="{{ values.name }}"></label>
+
+    {% include "dash/_kiosk_fields.html" %}
+
     <button class="btn btn-primary" type="submit">Enrol kiosk</button>
     <p class="muted small">The kiosk gets its own secret and asks the platform for codes. It never holds a
       signing key.</p>
   </form>
+  <script src="/static/kiosk_settings.js?v=1"></script>
 {% endif %}
 {% endblock %}
