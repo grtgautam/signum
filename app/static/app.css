@@ -1971,3 +1971,7 @@ dialog.drawer::backdrop { background: rgba(7, 10, 18, .48); backdrop-filter: blu
 .kiosk-warn { margin: 6px 0 8px; min-height: 18px; color: var(--danger); font-size: .82rem; }
 .kiosk-confirm { margin-top: 4px; }
 .kiosk-hint { max-width: 380px; }
+
+/* ------------------------------------------------- full kiosk address */
+.copy-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin: 0 0 var(--s4); }
+.copy-line code { font-family: var(--mono); font-size: .84rem; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; overflow-wrap: anywhere; }

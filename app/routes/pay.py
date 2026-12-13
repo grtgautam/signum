@@ -178,6 +178,8 @@ async def _open(request: Request, token: str, session: AsyncSession):
     outcome = await payments.open_address(
         session, payload_b64=payload_b64, signature_b64=signature_b64,
         source_ip=_ip(request), settings=settings,
+        # the browser that scanned first keeps its own session for this code
+        session_token=request.cookies.get("psess"),
     )
     if isinstance(outcome, payments.Refusal):
         return refusal(request, outcome.reason)

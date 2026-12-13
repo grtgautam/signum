@@ -162,7 +162,10 @@ BASE_URL=https://signum-xxxx.onrender.com python scripts/smoke.py
 1. Open the landing page. The hero holds a real signed code from a demo shop.
 2. Press **Try to reuse it**. The second scan must be refused.
 3. Sign in as `owner@evertas.test`. The console shows payments, kiosks, audit.
-4. Open `/verify`. A phone can check a code without calling the server.
+4. Open the kiosk page at your service address followed by `/kiosk`, for example
+   `https://signum-xxxx.onrender.com/kiosk`. Enrol a kiosk to see that full address printed with
+   its id and secret.
+5. Open `/verify`. A phone can check a code without calling the server.
 
 ## 4. What a free host does to this app
 

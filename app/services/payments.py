@@ -4,6 +4,7 @@ The order in `open_address` is the order in the specification and must not be
 rearranged: the signature is checked before a single stored field is trusted.
 """
 
+import hmac
 import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -107,9 +108,16 @@ class Accepted:
     session_token: str
 
 
+def _same_phone(request: PaymentRequest, session_token: str | None) -> bool:
+    """True when this browser already holds the session of this very code."""
+    if not session_token or request.session_token_hash is None:
+        return False
+    return hmac.compare_digest(sha256(session_token), request.session_token_hash)
+
+
 async def open_address(
     session: AsyncSession, *, payload_b64: str, signature_b64: str, source_ip: str | None,
-    settings: Settings,
+    settings: Settings, session_token: str | None = None,
 ) -> Accepted | Refusal:
     # 1. decode the two segments
     try:
@@ -220,6 +228,19 @@ async def open_address(
                          kiosk_id_verified=request.kiosk_id, source_ip=source_ip)
         await session.commit()
         return Refusal("expired")
+
+    # 8b. one phone, not two. The phone that scanned first keeps its session and may
+    # reopen the page until it pays. Any other browser on the same code is refused,
+    # and the attempt is recorded. Expiry is checked above, so it closes both.
+    if request.status in ("scanned", "paying"):
+        if _same_phone(request, session_token):
+            return Accepted(request_id=request.id, session_token=session_token or "")
+        await events.log(
+            session, type=events.SECOND_DEVICE, organisation_id=parsed.org_id,
+            kiosk_id_verified=request.kiosk_id, source_ip=source_ip,
+        )
+        await session.commit()
+        return Refusal("used")
 
     # 9. consume the nonce in one conditional update, and open the session
     session_token = token(32)

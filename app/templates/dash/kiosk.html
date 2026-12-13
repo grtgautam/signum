@@ -15,6 +15,14 @@
     <div><dt>Location</dt><dd><a href="/app/locations/{{ location.id }}">{{ location.name }}</a></dd></div>
     <div><dt>Status</dt><dd><span class="badge {{ 'badge-ok' if kiosk.status == 'active' else 'badge-muted' }}">{{ kiosk.status }}</span></dd></div>
     <div><dt>Kiosk ID</dt><dd><code>{{ kiosk.id }}</code></dd></div>
+    <div><dt>Kiosk address</dt><dd>
+      <p class="copy-line">
+        <code>{{ settings.app_base_url.rstrip('/') }}/kiosk</code>
+        <button class="btn btn-quiet btn-sm" type="button"
+                data-copy="{{ settings.app_base_url.rstrip('/') }}/kiosk">Copy the address</button>
+      </p>
+      <span class="muted small">Open this address on the kiosk and enter the id and the secret.</span>
+    </dd></div>
     <div><dt>Enrolled</dt><dd>{{ kiosk.created_at | local_time }}</dd></div>
     <div><dt>Last seen</dt><dd>{{ kiosk.last_seen_at | local_time }}</dd></div>
     {% if kiosk.revoked_at %}<div><dt>Revoked</dt><dd>{{ kiosk.revoked_at | local_time }}</dd></div>{% endif %}
@@ -49,6 +57,7 @@
     <div><dt>Kiosk ID</dt><dd><code>{{ kiosk.id }}</code></dd></div>
     <div><dt>Secret</dt><dd><code>{{ secret }}</code></dd></div>
   </dl>
+  <p class="muted small">Open the kiosk address above and enter both values.</p>
 </div>
 {% endif %}
 

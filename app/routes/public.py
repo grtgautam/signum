@@ -67,6 +67,56 @@ DEMO_STATES = {
 }
 
 
+# The public pages a search engine may index. Private and payment routes are
+# never listed: a sitemap must not offer a page that only answers a customer
+# with a live code.
+PUBLIC_PAGES = (("/", 1.0), ("/faq", 0.6), ("/privacy", 0.5), ("/verify", 0.8),
+                ("/signin", 0.4), ("/register", 0.6))
+
+ROBOTS_ALLOW = ("/", "/faq", "/privacy", "/verify", "/how", "/safety", "/signin",
+                "/register", "/static/")
+ROBOTS_DISALLOW = ("/app", "/ops", "/kiosk", "/pay", "/p", "/api", "/healthz", "/admin")
+
+
+def _public_url(path: str) -> str:
+    base = get_settings().app_base_url.rstrip("/")
+    return base + "/" if path == "/" else base + path
+
+
+@router.get("/robots.txt", include_in_schema=False)
+async def robots():
+    lines = ["User-agent: *"]
+    lines += [f"Allow: {path}" for path in ROBOTS_ALLOW]
+    lines += [f"Disallow: {path}" for path in ROBOTS_DISALLOW]
+    lines += ["", f"Sitemap: {_public_url('/sitemap.xml')}", ""]
+    return Response(
+        "\n".join(lines), media_type="text/plain",
+        headers={"Cache-Control": "public, max-age=3600"},
+    )
+
+
+@router.get("/sitemap.xml", include_in_schema=False)
+async def sitemap():
+    rows = []
+    for path, priority in PUBLIC_PAGES:
+        rows.append(
+            "  <url>"
+            f"<loc>{_public_url(path)}</loc>"
+            f"<priority>{priority:.1f}</priority>"
+            "</url>"
+        )
+    body = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "\n".join(rows)
+        + "\n</urlset>\n"
+    )
+    return Response(
+        body, media_type="application/xml",
+        headers={"Cache-Control": "public, max-age=3600"},
+    )
+
+
 @router.get("/verify")
 async def verify_page(
     request: Request, state: str = "", session: AsyncSession = Depends(get_session)

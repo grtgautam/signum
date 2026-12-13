@@ -63,6 +63,22 @@ def main() -> int:
             ok = ok and 'name="csrf"' in r.text
         check(f"GET {url} renders the {name}", ok, f"HTTP {r.status_code}")
 
+    # ------------------------------------------------------ crawler files
+    r = client.get("/robots.txt")
+    check("robots.txt is served and names the sitemap",
+          r.status_code == 200
+          and r.headers.get("content-type", "").startswith("text/plain")
+          and "Disallow: /app" in r.text and "Sitemap:" in r.text,
+          f"HTTP {r.status_code}")
+
+    r = client.get("/sitemap.xml")
+    check("sitemap.xml is served as XML with absolute URLs",
+          r.status_code == 200
+          and "application/xml" in r.headers.get("content-type", "")
+          and r.text.lstrip().startswith("<?xml")
+          and f"<loc>{base}/</loc>" in r.text and "/pay" not in r.text,
+          f"HTTP {r.status_code}")
+
     # ------------------------------------------------------- kiosk identity
     r = client.get("/kiosk/api/me", headers=auth)
     check("the kiosk authenticates with its secret",
@@ -152,6 +168,15 @@ def main() -> int:
     r = console.get("/app/me")
     check("the account page links to the change-password form",
           r.status_code == 200 and 'href="/app/me/password"' in r.text, f"HTTP {r.status_code}")
+
+    r = console.get("/app/kiosks")
+    kiosk_link = re.search(r'href="(/app/kiosks/[A-Z0-9]{12})"', r.text)
+    if kiosk_link:
+        page = console.get(kiosk_link.group(1))
+        check("the kiosk page prints the full kiosk address",
+              page.status_code == 200 and f"{base}/kiosk" in page.text
+              and "Open this address on the kiosk" in page.text,
+              f"HTTP {page.status_code}")
 
     r = console.get("/app/me/password")
     check("the change-password form asks for the current and the new password",

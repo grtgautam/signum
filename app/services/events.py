@@ -19,6 +19,7 @@ KIOSK_AUTH_FAILED = "kiosk_auth_failed"
 KIOSK_DISABLED = "kiosk_disabled"
 KIOSK_REVOKED = "kiosk_revoked"
 RATE_LIMITED = "rate_limited"
+SECOND_DEVICE = "code_second_device"
 
 REASONS = {
     BAD_SIGNATURE: "bad-signature",
@@ -27,6 +28,7 @@ REASONS = {
     CHANGED: "changed",
     INACTIVE_KIOSK: "inactive",
     UNKNOWN_CODE: "unknown",
+    SECOND_DEVICE: "used",
 }
 
 LABELS = {
@@ -36,6 +38,7 @@ LABELS = {
     CHANGED: "Changed payload",
     INACTIVE_KIOSK: "Inactive kiosk",
     UNKNOWN_CODE: "Unknown code",
+    SECOND_DEVICE: "Second device on one code",
     KIOSK_AUTH_FAILED: "Kiosk authentication failed",
     KIOSK_DISABLED: "Disabled kiosk",
     KIOSK_REVOKED: "Revoked kiosk",

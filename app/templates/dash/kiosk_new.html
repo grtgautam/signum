@@ -14,7 +14,12 @@
       <div><dt>Kiosk ID</dt><dd><code>{{ kiosk.id }}</code></dd></div>
       <div><dt>Secret</dt><dd><code>{{ secret }}</code></dd></div>
     </dl>
-    <p class="muted small">Open <code>/kiosk</code> on the kiosk and enter both values.</p>
+    <p class="muted small">Open this address on the kiosk and enter both values.</p>
+    <p class="copy-line">
+      <code>{{ settings.app_base_url.rstrip('/') }}/kiosk</code>
+      <button class="btn btn-quiet btn-sm" type="button"
+              data-copy="{{ settings.app_base_url.rstrip('/') }}/kiosk">Copy the address</button>
+    </p>
     <button class="btn btn-secondary" type="button" data-print>Print this page</button>
     <a class="btn btn-quiet" href="/app/locations/{{ location.id }}">Back to the location</a>
   </div>
