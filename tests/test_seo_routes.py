@@ -20,6 +20,13 @@ async def test_robots_allows_the_public_pages_and_hides_the_rest(client):
     assert text.rstrip().endswith(f"Sitemap: {get_settings().app_base_url}/sitemap.xml")
 
 
+async def test_how_and_safety_pages_exist(client):
+    for path in ("/how", "/safety"):
+        page = await client.get(path)
+        assert page.status_code == 200
+        assert "Signum" in page.text
+
+
 async def test_sitemap_lists_public_pages_absolutely(client):
     response = await client.get("/sitemap.xml")
     assert response.status_code == 200
@@ -31,8 +38,8 @@ async def test_sitemap_lists_public_pages_absolutely(client):
 
     base = get_settings().app_base_url.rstrip("/")
     assert locs == [
-        f"{base}/", f"{base}/faq", f"{base}/privacy",
-        f"{base}/verify", f"{base}/signin", f"{base}/register",
+        f"{base}/", f"{base}/how", f"{base}/safety", f"{base}/faq",
+        f"{base}/privacy", f"{base}/verify", f"{base}/signin", f"{base}/register",
     ]
     assert len(locs) == len(set(locs))
     assert not any("/pay" in loc or "/app" in loc or "/kiosk" in loc for loc in locs)

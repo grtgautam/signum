@@ -52,6 +52,20 @@ async def privacy_page(request: Request):
     )
 
 
+@router.get("/how")
+async def how_page(request: Request):
+    return templates.TemplateResponse(
+        request, "public/how.html", {"settings": get_settings()}
+    )
+
+
+@router.get("/safety")
+async def safety_page(request: Request):
+    return templates.TemplateResponse(
+        request, "public/safety.html", {"settings": get_settings()}
+    )
+
+
 @router.get("/faq")
 async def faq_page(request: Request):
     return templates.TemplateResponse(
@@ -70,8 +84,9 @@ DEMO_STATES = {
 # The public pages a search engine may index. Private and payment routes are
 # never listed: a sitemap must not offer a page that only answers a customer
 # with a live code.
-PUBLIC_PAGES = (("/", 1.0), ("/faq", 0.6), ("/privacy", 0.5), ("/verify", 0.8),
-                ("/signin", 0.4), ("/register", 0.6))
+PUBLIC_PAGES = (("/", 1.0), ("/how", 0.7), ("/safety", 0.7), ("/faq", 0.6),
+                ("/privacy", 0.5), ("/verify", 0.8), ("/signin", 0.4),
+                ("/register", 0.6))
 
 ROBOTS_ALLOW = ("/", "/faq", "/privacy", "/verify", "/how", "/safety", "/signin",
                 "/register", "/static/")

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Safety · Signum{% endblock %}
+{% block body_class %}page-public{% endblock %}
+{% block body %}
+{% include "_topbar.html" %}
+<main class="shell wide">
+  <div class="legal">
+    <div class="shell-head">
+      <p class="eyebrow">Safety</p>
+      <h1 class="h2">What protects the payment</h1>
+      <p class="muted">Short facts a customer can check before paying.</p>
+    </div>
+
+    <section class="legal-section">
+      <h2>A code lasts 90 seconds</h2>
+      <p>The countdown on the screen is the life of the code. After it reaches zero the server
+        refuses the code, on every phone, and the kiosk shows that it has expired.</p>
+    </section>
+
+    <section class="legal-section">
+      <h2>One code, one phone, one payment</h2>
+      <p>The phone that scans first may reopen the page until it pays. A second phone on the same
+        code sees a refusal page, and the attempt is recorded as a security event. The payment can
+        be taken once, never twice.</p>
+    </section>
+
+    <section class="legal-section">
+      <h2>The amount cannot be changed</h2>
+      <p>The amount and the reference are inside the signature. A changed amount, a changed kiosk
+        or a changed character in the address is refused with the reason “changed” or “not
+        genuine”.</p>
+    </section>
+
+    <section class="legal-section">
+      <h2>No card data</h2>
+      <p>The pay page asks for no card number, no security code and no expiry date. This demo
+        gateway moves no money.</p>
+    </section>
+
+    <section class="legal-section">
+      <h2>If the page refuses the code</h2>
+      <p>The page says why in one line: expired, already used, not genuine, changed, no longer
+        valid or not recognised. No payment was taken. Ask the staff for a new code, and do not pay
+        on any page that is not this service.</p>
+    </section>
+
+    <section class="legal-section">
+      <h2>Check a code yourself</h2>
+      <p>Open <a href="/verify">the check page</a> and paste an address. The signature is checked on
+        your own device, and nothing is sent to the server.</p>
+    </section>
+  </div>
+</main>
+
+{% include "public/_footer.html" %}
+{% endblock %}

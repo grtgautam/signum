@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}How it works · Signum{% endblock %}
+{% block body_class %}page-public{% endblock %}
+{% block body %}
+{% include "_topbar.html" %}
+<main class="shell wide">
+  <div class="legal">
+    <div class="shell-head">
+      <p class="eyebrow">How it works</p>
+      <h1 class="h2">From the kiosk to the phone</h1>
+      <p class="muted">Four steps, and a signature that holds them together.</p>
+    </div>
+
+    <section class="legal-section">
+      <h2>1. The kiosk asks for a code</h2>
+      <p>The kiosk holds its own device secret and never a signing key. It sends the amount and
+        the service label to the server and receives a signed payment address back.</p>
+    </section>
+
+    <section class="legal-section">
+      <h2>2. The server signs the amount</h2>
+      <p>The server signs nine fields with the organisation's private key: the organisation, the
+        kiosk, the amount, the currency, the issue time, the expiry, a single-use nonce and the key
+        id. The signature is made over the exact bytes a phone will read.</p>
+    </section>
+
+    <section class="legal-section">
+      <h2>3. The phone checks before it trusts</h2>
+      <p>The code opens a page with the amount and the service label. The phone checks the
+        signature on its own device with the published public key, then the server checks it again:
+        signature, stored fields, the state of the shop, the kiosk and the location, the expiry and
+        the single use.</p>
+    </section>
+
+    <section class="legal-section">
+      <h2>4. One payment, once</h2>
+      <p>The phone that scanned first may reopen its own page until it pays. A second phone is
+        refused. The payment is claimed once, and the kiosk sees the result within a second.</p>
+    </section>
+
+    <section class="legal-section">
+      <h2>What the shop controls</h2>
+      <p>An owner or a manager chooses one fixed amount for one service, or up to six presets and a
+        maximum for an amount the customer types. The same page holds the screen picture. Every
+        change is written to the audit log.</p>
+    </section>
+  </div>
+</main>
+
+{% include "public/_footer.html" %}
+{% endblock %}

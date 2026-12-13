@@ -1,13 +1,12 @@
-/* Kiosk browser page (FR-01 to FR-04, FR-25).
+/* Kiosk browser page (FR-01 to FR-04, FR-25, FR-26).
  *
  * The credential lives in sessionStorage for this tab only: the kiosk API takes
  * an Authorization header, not a cookie, so a stray browser session cannot act
- * as a kiosk. The countdown ring is the only repeating animation, and the code
- * leaves the screen when it is paid, declined or expired.
+ * as a kiosk.
  *
- * Two modes come from the server: "fixed" (one amount, one confirm button) and
- * "customer" (presets and a keypad). The server checks both again; this file
- * only decides what the customer sees.
+ * Two phases. "choose" shows what to pay for and no code. "code" shows one live
+ * code, big and centred, and comes back to "choose" when the customer is done.
+ * The server checks every amount again; this file only decides what is shown.
  */
 (function () {
   "use strict";
@@ -91,18 +90,22 @@
   }
 
   var bgEl = document.getElementById("kiosk-bg");
+  var choicePanel = document.getElementById("choice-panel");
+  var codePanel = document.getElementById("code-panel");
   var labelEl = document.getElementById("mode-label");
-  var amountEl = document.getElementById("amount");
-  var qrBox = document.getElementById("qr-box");
+  var totalEl = document.getElementById("amount");
+  var hintEl = document.getElementById("hint");
+  var codeAmount = document.getElementById("code-amount");
+  var codeLabel = document.getElementById("code-label");
+  var codeNote = document.getElementById("code-note");
   var qrEl = document.getElementById("qr");
-  var hintEl = document.getElementById("qr-hint");
-  var scanEl = document.getElementById("scan-line");
   var refEl = document.getElementById("ref");
+  var scanEl = document.getElementById("scan-line");
   var remainingEl = document.getElementById("remaining");
   var ringEl = document.getElementById("ring");
   var statusEl = document.getElementById("status");
   var clockEl = document.getElementById("clock");
-  var newCodeBtn = document.getElementById("new-code");
+  var backBtn = document.getElementById("new-code");
   var choicesEl = document.getElementById("choices");
   var keypadWrap = document.getElementById("keypad-wrap");
   var keypadAmount = document.getElementById("keypad-amount");
@@ -127,13 +130,15 @@
 
   function setState(state, text) {
     screen.setAttribute("data-state", state);
-    statusEl.textContent = text;
+    statusEl.textContent = text || "";
   }
 
   function showTime(left) {
     left = Math.max(0, left);
     remainingEl.textContent = left;
-    ringEl.style.strokeDashoffset = (CIRCUMFERENCE * (1 - left / ttl)).toFixed(2);
+    // keep the arc between empty and full even if a clock disagrees
+    var shown = ttl > 0 ? Math.min(1, Math.max(0, 1 - left / ttl)) : 0;
+    ringEl.style.strokeDashoffset = (CIRCUMFERENCE * shown).toFixed(2);
   }
 
   function stopClock() {
@@ -146,33 +151,42 @@
     pollTimer = null;
   }
 
-  function hideCode() {
-    qrEl.hidden = true;
-    qrBox.hidden = true;
-    scanEl.hidden = true;
-    hintEl.hidden = false;
-    refEl.textContent = "";
-  }
-
+  /* Back to the amount list, and no trace of the old code: no image, no
+     reference, no countdown, no timer still running. */
   function showChoices() {
-    screen.setAttribute("data-phase", "choose");
-    current = null;
     stopPolling();
-    hideCode();
-    clockEl.hidden = true;
-    newCodeBtn.hidden = true;
-    amountEl.textContent = me && me.amount_mode === "fixed"
-      ? money(me.fixed_amount_minor) : "—";
+    current = null;
+    screen.setAttribute("data-phase", "choose");
+    screen.setAttribute("data-state", "idle");
+    codePanel.hidden = true;
+    choicePanel.hidden = false;
+    qrEl.hidden = true;
+    qrEl.removeAttribute("src");
+    refEl.textContent = "";
+    codeAmount.textContent = "—";
+    codeLabel.textContent = "";
+    codeNote.hidden = true;
+    codeNote.textContent = "";
+    statusEl.textContent = "";
+    stopClock();
+    keypadWrap.hidden = true;
+    keypadError.textContent = "";
     if (!me) return;
+    totalEl.hidden = me.amount_mode !== "fixed";
     if (me.amount_mode === "fixed") {
+      totalEl.textContent = money(me.fixed_amount_minor);
+      labelEl.textContent = me.fixed_label || "Amount to pay";
       confirmFixed.hidden = false;
       choicesEl.hidden = true;
-      keypadWrap.hidden = true;
-      hintEl.textContent = "Press the button to show your code.";
+      hintEl.textContent = "Confirm the amount to show your code.";
     } else {
+      totalEl.textContent = "";
+      labelEl.textContent = "What would you like to pay for?";
       confirmFixed.hidden = true;
       choicesEl.hidden = false;
-      hintEl.textContent = "Choose an amount to show your code.";
+      hintEl.textContent = me.presets && me.presets.length
+        ? "Tap a preset, or choose another amount."
+        : "Choose another amount to show your code.";
     }
   }
 
@@ -223,8 +237,7 @@
       if (key === "back") {
         cents = Math.floor(cents / 10);
       } else {
-        var digits = String(cents) + key;
-        var next = parseInt(digits, 10);
+        var next = parseInt(String(cents) + key, 10);
         if (!isNaN(next) && next <= 99999999) cents = next;
       }
       keypadError.textContent = "";
@@ -243,30 +256,32 @@
 
         if (status === "paid") {
           setState("paid", "✓ Payment received");
-          hideCode();
-          hintEl.textContent = "Payment received. Press “New code” for the next customer.";
-          stopClock();
-          stopPolling();
-          newCodeBtn.hidden = false;
+          finish("Payment received. Press “Next customer” for the next one.", "Next customer");
         } else if (status === "declined") {
           setState("declined", "Payment declined");
-          hideCode();
-          hintEl.textContent = "Payment declined. Press “New code” to try again.";
-          stopClock();
-          stopPolling();
-          newCodeBtn.hidden = false;
+          finish("Payment declined. Press “Next customer” to try again.", "Next customer");
         } else if (status === "expired" || left <= 0) {
           setState("expired", "Code expired");
-          hideCode();
-          hintEl.textContent = "Code expired. Press “New code” to start again.";
-          stopPolling();
-          newCodeBtn.hidden = false;
+          finish("Code expired. Press “Next customer” to start again.", "Next customer");
         } else if (status === "scanned" || status === "paying") {
           setState("scanned", "Code scanned · waiting for the payment");
         } else {
           setState("waiting", "● Waiting for payment");
         }
       });
+  }
+
+  /* A finished code leaves the screen: a customer must not scan a dead symbol. */
+  function finish(message, backLabel) {
+    stopPolling();
+    stopClock();
+    qrEl.hidden = true;
+    qrEl.removeAttribute("src");
+    scanEl.hidden = true;
+    codeNote.hidden = false;
+    codeNote.textContent = message;
+    backBtn.textContent = backLabel;
+    backBtn.hidden = false;
   }
 
   function createCode(amountMinor, description) {
@@ -277,28 +292,32 @@
       description: description || null
     }, { Authorization: authHeader() }).then(function (result) {
       if (!result.ok) {
-        if (keypadError && !keypadWrap.hidden) keypadError.textContent =
+        if (!keypadWrap.hidden) keypadError.textContent =
           result.data.error || "Could not create a code.";
         else setState("expired", result.data.error || "Could not create a code.");
         return;
       }
       current = result.data;
-      screen.setAttribute("data-phase", "code");
       ttl = Math.max(1, result.data.expires_at - Math.floor(Date.now() / 1000));
-      labelEl.textContent = result.data.description || "Amount to pay";
-      amountEl.textContent = money(result.data.amount_minor, result.data.currency);
-      choicesEl.hidden = true;
-      keypadWrap.hidden = true;
-      confirmFixed.hidden = true;
+
+      screen.setAttribute("data-phase", "code");
+      choicePanel.hidden = true;
+      codePanel.hidden = false;
+
+      codeAmount.textContent = money(result.data.amount_minor, result.data.currency);
+      codeLabel.textContent = result.data.description || "";
+      codeNote.hidden = true;
+      codeNote.textContent = "";
+      backBtn.textContent = "Back to the amounts";
+      backBtn.hidden = false;
+
       qrEl.src = result.data.qr_svg_url;
       qrEl.alt = "Payment code for " + money(result.data.amount_minor, result.data.currency);
       qrEl.hidden = false;
-      qrBox.hidden = false;
-      hintEl.hidden = true;
       scanEl.hidden = false;
       refEl.textContent = "Reference " + result.data.ref + " · one use only";
+
       clockEl.hidden = false;
-      newCodeBtn.hidden = true;
       showTime(ttl);
       setState("waiting", "● Waiting for payment");
       stopPolling();
@@ -319,17 +338,14 @@
     document.getElementById("kiosk-org").textContent = me.organisation;
     document.getElementById("kiosk-loc").textContent = me.location;
     document.getElementById("kiosk-name").textContent = me.kiosk;
-    document.getElementById("kiosk-shop").textContent = me.fixed_label || me.organisation;
+    var shop = document.getElementById("kiosk-shop");
+    shop.textContent = me.fixed_label || "";
+    shop.hidden = !me.fixed_label;
     if (me.background_url) {
       bgEl.style.backgroundImage = 'url("' + me.background_url + '")';
     }
     screen.setAttribute("data-mode", me.amount_mode);
-    if (me.amount_mode === "fixed") {
-      labelEl.textContent = me.fixed_label || "Amount to pay";
-      amountEl.textContent = money(me.fixed_amount_minor);
-    } else {
-      renderChoices();
-    }
+    if (me.amount_mode === "customer") renderChoices();
     showChoices();
   });
 
@@ -354,7 +370,5 @@
     createCode(cents, reason);
   });
 
-  newCodeBtn.addEventListener("click", function () {
-    showChoices();
-  });
+  backBtn.addEventListener("click", showChoices);
 })();
