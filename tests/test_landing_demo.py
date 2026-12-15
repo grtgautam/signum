@@ -56,6 +56,14 @@ async def test_demo_issues_a_signed_code_and_refuses_the_second_use(client):
     assert second.json()["message"] == "This code has already been used."
 
 
+async def test_demo_reuse_refuses_malformed_json_bodies(client):
+    for payload in (
+        [1, 2], "abc", 5, {"address": 123}, {"address": None}, {"address": ["x"]},
+    ):
+        response = await client.post("/api/demo/reuse", json=payload)
+        assert response.status_code == 400, response.text
+
+
 async def test_demo_reuse_refuses_a_foreign_address(client):
     await make_org()
     response = await client.post(

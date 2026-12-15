@@ -1,54 +1,70 @@
 {# What the kiosk shows and charges (FR-25). Shared by the enrol and edit forms. #}
-<div class="field-group">
+<div class="kiosk-form-section">
+  <h3 class="kiosk-form-title">Payment amount</h3>
   <label class="field"><span>What the customer pays</span>
     <select name="amount_mode" data-amount-mode>
       <option value="customer" {{ 'selected' if values.amount_mode != 'fixed' }}>The customer picks the amount</option>
       <option value="fixed" {{ 'selected' if values.amount_mode == 'fixed' }}>One fixed amount for one service</option>
     </select></label>
-</div>
 
-<div class="field-group" data-mode-block="fixed" {{ 'hidden' if values.amount_mode != 'fixed' }}>
-  <label class="field"><span>Fixed amount (EUR)</span>
-    <input type="text" name="fixed_amount" value="{{ values.fixed_amount }}" inputmode="decimal"
-           placeholder="3.50" maxlength="9"></label>
-  <label class="field"><span>Service label</span>
-    <input type="text" name="fixed_label" value="{{ values.fixed_label }}" maxlength="80"
-           placeholder="Wash and dry"></label>
-  <p class="muted small">The screen shows this amount and label, and the customer only confirms it.</p>
-</div>
-
-<div class="field-group" data-mode-block="customer" {{ 'hidden' if values.amount_mode == 'fixed' }}>
-  <label class="field"><span>Maximum the customer may enter (EUR)</span>
-    <input type="text" name="max_amount" value="{{ values.max_amount }}" inputmode="decimal"
-           placeholder="50.00" maxlength="9"></label>
-  <p class="muted small">Leave it empty for no extra limit. 0.01 to 999999.99 is the platform limit.</p>
-  <p class="label-like">Presets on the screen — up to six, each with a label and an amount</p>
-  {% for row in presets %}
-  <div class="split-row">
-    <label class="field"><span>Label {{ loop.index }}</span>
-      <input type="text" name="preset_label_{{ loop.index }}" value="{{ row.label }}" maxlength="60"
-             placeholder="{{ 'Coffee' if loop.index == 1 else '' }}"></label>
-    <label class="field"><span>Amount (EUR) {{ loop.index }}</span>
-      <input type="text" name="preset_amount_{{ loop.index }}" value="{{ row.amount }}" inputmode="decimal"
-             maxlength="9" placeholder="{{ '2.50' if loop.index == 1 else '' }}"></label>
+  <div data-mode-block="fixed" {{ 'hidden' if values.amount_mode != 'fixed' }}>
+    <div class="kiosk-two-col">
+      <label class="field"><span>Fixed amount (EUR)</span>
+        <input type="text" name="fixed_amount" value="{{ values.fixed_amount }}" inputmode="decimal"
+               placeholder="3.50" maxlength="9"></label>
+      <label class="field"><span>Service label</span>
+        <input type="text" name="fixed_label" value="{{ values.fixed_label }}" maxlength="80"
+               placeholder="Wash and dry"></label>
+    </div>
+    <p class="muted small">The screen shows this amount and label, and the customer only confirms it.</p>
   </div>
-  {% endfor %}
+
+  <div data-mode-block="customer" {{ 'hidden' if values.amount_mode == 'fixed' }}>
+    <label class="field"><span>Maximum the customer may enter (EUR)</span>
+      <input type="text" name="max_amount" value="{{ values.max_amount }}" inputmode="decimal"
+             placeholder="50.00" maxlength="9"></label>
+    <p class="muted small">Leave it empty for no extra limit. 0.01 to 999999.99 is the platform limit.</p>
+
+    <div class="kiosk-form-subsection">
+      <h3 class="kiosk-form-title">Presets on the screen</h3>
+      <p class="muted small">Up to six, each with a label and an amount.</p>
+      <div class="preset-grid">
+        {% for row in presets %}
+        <div class="preset-card">
+          <label class="field"><span>Label {{ loop.index }}</span>
+            <input type="text" name="preset_label_{{ loop.index }}" value="{{ row.label }}" maxlength="60"
+                   placeholder="{{ 'Coffee' if loop.index == 1 else '' }}"></label>
+          <label class="field"><span>Amount (EUR) {{ loop.index }}</span>
+            <input type="text" name="preset_amount_{{ loop.index }}" value="{{ row.amount }}" inputmode="decimal"
+                   maxlength="9" placeholder="{{ '2.50' if loop.index == 1 else '' }}"></label>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
 </div>
 
-<div class="field-group">
-  <label class="field"><span>Screen scene</span>
-    <select name="background_scene">
-      <option value="" {{ 'selected' if not values.background_scene }}>The default scene</option>
-      <option value="cafe" {{ 'selected' if values.background_scene == 'cafe' }}>Coffee counter</option>
-      <option value="parking" {{ 'selected' if values.background_scene == 'parking' }}>Rooftop car park</option>
-      <option value="store" {{ 'selected' if values.background_scene == 'store' }}>Small self-service shop</option>
-    </select></label>
-  <p class="muted small">A built-in scene for the screen. A picture you upload below replaces it.</p>
-</div>
-
-<div class="field-group">
-  <label class="field"><span>Screen picture (JPG, PNG or WebP, up to 5 MB)</span>
-    <input type="file" name="background" accept="image/jpeg,image/png,image/webp"></label>
-  <p class="muted small">It is shrunk to 1600 × 900 and stored in the database, so it survives a restart.
-    The QR code always sits on a white card on top of it.</p>
+<div class="kiosk-form-section">
+  <h3 class="kiosk-form-title">Screen</h3>
+  <div class="kiosk-two-col">
+    <div>
+      <label class="field"><span>Screen scene</span>
+        <select name="background_scene">
+          <option value="" {{ 'selected' if not values.background_scene }}>The default scene</option>
+          <option value="cafe" {{ 'selected' if values.background_scene == 'cafe' }}>Coffee counter</option>
+          <option value="parking" {{ 'selected' if values.background_scene == 'parking' }}>Rooftop car park</option>
+          <option value="store" {{ 'selected' if values.background_scene == 'store' }}>Small self-service shop</option>
+        </select></label>
+      <p class="muted small">A built-in scene for the screen. A picture you upload below replaces it.</p>
+    </div>
+    <div>
+      <label class="field"><span>Screen picture (JPG, PNG or WebP, up to 5 MB)</span>
+        <input type="file" name="background" accept="image/jpeg,image/png,image/webp"></label>
+      <p class="muted small">It is shrunk to 1600 × 900 and stored in the database, so it survives a restart.
+        The QR code always sits on a white card on top of it.</p>
+    </div>
+  </div>
+  {% if has_background %}
+  <img class="background-preview" src="/kiosk/{{ kiosk.id }}/background" alt="The current screen picture of this kiosk" width="360" height="203">
+  {% endif %}
 </div>

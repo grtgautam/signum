@@ -57,7 +57,6 @@ async def make_kiosks(count: int) -> list[tuple[str, str]]:
             )
         ).scalar_one()
         ctx = await access.resolve(session, owner, membership_row.organisation_id)
-        ctx.organisation.tier_limit = 200
         location = (
             await session.execute(
                 select(Location).where(Location.organisation_id == ctx.org_id)

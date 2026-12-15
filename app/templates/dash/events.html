@@ -4,84 +4,120 @@
 {% block heading %}Security events{% endblock %}
 {% block subhead %}<p class="page-sub">Refused scans, failed kiosk sign-ins and suspicious activity. A verified kiosk is kept apart from a claimed one.</p>{% endblock %}
 {% block content %}
-<form class="filters" method="get" action="/app/security-events">
-  <label class="field inline"><span>Type</span>
-    <select name="type">
-      <option value="">All event types</option>
-      {% for key, label in labels.items() %}
-        <option value="{{ key }}" {{ 'selected' if type == key }}>{{ label }}</option>
-      {% endfor %}
-    </select>
-  </label>
-  {% if selected %}<input type="hidden" name="location" value="{{ selected }}">{% endif %}
-  <button class="btn btn-secondary btn-sm" type="submit">Apply</button>
-</form>
-
 {% set verified = rows | selectattr('kiosk_id_verified') | list %}
 {% set claimed = rows | rejectattr('kiosk_id_verified') | selectattr('kiosk_id_claimed') | list %}
 {% set other = rows | rejectattr('kiosk_id_verified') | rejectattr('kiosk_id_claimed') | list %}
 
-<h2 class="h3">Verified kiosk</h2>
-<p class="muted small">The device authenticated before it reported this event. These rows can be trusted to belong to the named kiosk.</p>
-{% if verified %}
-<table class="table">
-  <thead><tr><th scope="col">Time</th><th scope="col">Kiosk</th><th scope="col">Type</th><th scope="col">Source</th></tr></thead>
-  <tbody>
-  {% for e in verified %}
-    <tr>
-      <td class="stamp">{{ e.created_at | local_time }}</td>
-      <td>{{ names.get(e.kiosk_id_verified, e.kiosk_id_verified) }}</td>
-      <td>{{ labels.get(e.type, e.type) }}</td>
-      <td class="stamp">{{ e.source_ip or '—' }}</td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% else %}
-<div class="empty-state">
-  <img src="/static/img/empty-events.webp" alt="" width="420" height="420" loading="lazy">
-  <strong>No verified-device events</strong>
-  <p>A refused scan from an enrolled kiosk appears here.</p>
-</div>
-{% endif %}
+<div class="dash-split">
+  <div class="dash-main">
+    {% if verified %}
+    <div class="card table-card">
+      <div class="table-card-head">
+        <h2 class="h3">Verified kiosk</h2>
+        <span class="muted small">{{ verified | length }}</span>
+      </div>
+      <table class="table">
+        <thead><tr><th scope="col">Time</th><th scope="col">Kiosk</th><th scope="col">Type</th><th scope="col">Source</th></tr></thead>
+        <tbody>
+        {% for e in verified %}
+          <tr>
+            <td class="stamp">{{ e.created_at | local_time }}</td>
+            <td>{{ names.get(e.kiosk_id_verified, e.kiosk_id_verified) }}</td>
+            <td>{{ labels.get(e.type, e.type) }}</td>
+            <td class="stamp">{{ e.source_ip or '—' }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <img src="/static/img/empty-events.webp" alt="" width="420" height="420" loading="lazy">
+      <strong>No verified-device events</strong>
+      <p>A refused scan from an enrolled kiosk appears here.</p>
+    </div>
+    {% endif %}
 
-<h2 class="h3">Claimed kiosk</h2>
-<p class="muted small">The name came from an untrusted payload. It may point at any device, or at no device at all. It is useful as a pattern, not as a record of that kiosk.</p>
-{% if claimed %}
-<table class="table">
-  <thead><tr><th scope="col">Time</th><th scope="col">Claimed kiosk</th><th scope="col">Type</th><th scope="col">Source</th></tr></thead>
-  <tbody>
-  {% for e in claimed %}
-    <tr>
-      <td class="stamp">{{ e.created_at | local_time }}</td>
-      <td><code>{{ e.kiosk_id_claimed }}</code> <span class="badge badge-warn">claimed</span></td>
-      <td>{{ labels.get(e.type, e.type) }}</td>
-      <td class="stamp">{{ e.source_ip or '—' }}</td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% else %}
-<div class="empty-state">
-  <img src="/static/img/empty-events.webp" alt="" width="420" height="420" loading="lazy">
-  <strong>No claimed-kiosk events</strong>
-  <p>A bad signature that names a kiosk appears here without linking to it.</p>
-</div>
-{% endif %}
+    {% if claimed %}
+    <div class="card table-card">
+      <div class="table-card-head">
+        <h2 class="h3">Claimed kiosk</h2>
+        <span class="muted small">{{ claimed | length }}</span>
+      </div>
+      <table class="table">
+        <thead><tr><th scope="col">Time</th><th scope="col">Claimed kiosk</th><th scope="col">Type</th><th scope="col">Source</th></tr></thead>
+        <tbody>
+        {% for e in claimed %}
+          <tr>
+            <td class="stamp">{{ e.created_at | local_time }}</td>
+            <td><code>{{ e.kiosk_id_claimed }}</code> <span class="badge badge-warn">claimed</span></td>
+            <td>{{ labels.get(e.type, e.type) }}</td>
+            <td class="stamp">{{ e.source_ip or '—' }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <img src="/static/img/empty-events.webp" alt="" width="420" height="420" loading="lazy">
+      <strong>No claimed-kiosk events</strong>
+      <p>A bad signature that names a kiosk appears here without linking to it.</p>
+    </div>
+    {% endif %}
 
-{% if other %}
-<h2 class="h3">No device identified</h2>
-<table class="table">
-  <thead><tr><th scope="col">Time</th><th scope="col">Type</th><th scope="col">Source</th></tr></thead>
-  <tbody>
-  {% for e in other %}
-    <tr>
-      <td class="stamp">{{ e.created_at | local_time }}</td>
-      <td>{{ labels.get(e.type, e.type) }}</td>
-      <td class="stamp">{{ e.source_ip or '—' }}</td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% endif %}
+    {% if other %}
+    <div class="card table-card">
+      <div class="table-card-head">
+        <h2 class="h3">No device identified</h2>
+        <span class="muted small">{{ other | length }}</span>
+      </div>
+      <table class="table">
+        <thead><tr><th scope="col">Time</th><th scope="col">Type</th><th scope="col">Source</th></tr></thead>
+        <tbody>
+        {% for e in other %}
+          <tr>
+            <td class="stamp">{{ e.created_at | local_time }}</td>
+            <td>{{ labels.get(e.type, e.type) }}</td>
+            <td class="stamp">{{ e.source_ip or '—' }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </div>
+
+  <aside class="dash-side">
+    <div class="card">
+      <h2 class="h3">Filter</h2>
+      <form class="filters" method="get" action="/app/security-events">
+        <label class="field inline"><span>Type</span>
+          <select name="type">
+            <option value="">All event types</option>
+            {% for key, label in labels.items() %}
+              <option value="{{ key }}" {{ 'selected' if type == key }}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        {% if selected %}<input type="hidden" name="location" value="{{ selected }}">{% endif %}
+        <button class="btn btn-secondary btn-sm" type="submit">Apply</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2 class="h3">How to read this</h2>
+      <dl class="facts">
+        <div>
+          <dt>Verified kiosk</dt>
+          <dd>The device authenticated before it reported this event. These rows can be trusted to belong to the named kiosk.</dd>
+        </div>
+        <div>
+          <dt>Claimed kiosk</dt>
+          <dd>The name came from an untrusted payload. It may point at any device, or at no device at all. It is useful as a pattern, not as a record of that kiosk.</dd>
+        </div>
+      </dl>
+    </div>
+  </aside>
+</div>
 {% endblock %}

@@ -4,24 +4,42 @@
 {% block heading %}My account{% endblock %}
 {% block subhead %}<p class="page-sub">Your role here and the organisations this account can enter.</p>{% endblock %}
 {% block content %}
-<div class="card wide">
-  <dl class="rows">
-    <div><dt>Email</dt><dd>{{ ctx.user.email }}</dd></div>
-    <div><dt>Role here</dt><dd>{{ ctx.role }}</dd></div>
-    <div><dt>Organisation</dt><dd>{{ ctx.organisation.name }}</dd></div>
-  </dl>
+<div class="dash-split">
+  <div class="dash-main">
+    <div class="card table-card">
+      <div class="table-card-head">
+        <h2 class="h3">Your organisations</h2>
+        <span class="muted small">{{ memberships | length }} in total</span>
+      </div>
+      <table class="table">
+        <thead><tr><th scope="col">Organisation</th><th scope="col">Role</th></tr></thead>
+        <tbody>
+        {% for m in memberships %}
+          <tr><td>{{ names.get(m.organisation_id, m.organisation_id) }}</td><td>{{ m.role }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <div class="table-card-foot">
+        <p class="muted small">One session works inside one organisation. Sign out and in again to switch.</p>
+      </div>
+    </div>
+  </div>
+
+  <aside class="dash-side">
+    <div class="card">
+      <h2 class="h3">Account</h2>
+      <dl class="facts">
+        <div><dt>Email</dt><dd>{{ ctx.user.email }}</dd></div>
+        <div><dt>Role here</dt><dd>{{ ctx.role }}</dd></div>
+        <div><dt>Organisation</dt><dd>{{ ctx.organisation.name }}</dd></div>
+      </dl>
+    </div>
+
+    <div class="card">
+      <h2 class="h3">Password</h2>
+      <p class="muted small">Choose a new password for this account. Your other sessions stay signed in.</p>
+      <a class="btn btn-secondary" href="/app/me/password">Change password</a>
+    </div>
+  </aside>
 </div>
-
-<p><a class="btn btn-secondary" href="/app/me/password">Change password</a></p>
-
-<h2 class="h3">Your organisations</h2>
-<table class="table">
-  <thead><tr><th scope="col">Organisation</th><th scope="col">Role</th></tr></thead>
-  <tbody>
-  {% for m in memberships %}
-    <tr><td>{{ names.get(m.organisation_id, m.organisation_id) }}</td><td>{{ m.role }}</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
-<p class="muted small">One session works inside one organisation. Sign out and in again to switch.</p>
 {% endblock %}

@@ -30,7 +30,7 @@ async def write(
     session.add(
         AuditLog(
             id=new_id(), organisation_id=organisation_id, actor_user_id=actor_user_id,
-            action=action, target=target,
+            action=action, target=target[:120] if target is not None else None,
         )
     )
 

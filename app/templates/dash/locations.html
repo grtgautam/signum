@@ -4,48 +4,70 @@
 {% block heading %}Locations{% endblock %}
 {% block subhead %}<p class="page-sub">The sites you manage, the kiosks at each one, and the state of each.</p>{% endblock %}
 {% block content %}
-{% if rows %}
-<table class="table">
-  <thead><tr><th scope="col">Name</th><th scope="col">Address</th><th scope="col">Kiosks</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
-  <tbody>
-  {% for location in rows %}
-    <tr>
-      <td><a href="/app/locations/{{ location.id }}">{{ location.name }}</a></td>
-      <td>{{ location.address or '—' }}</td>
-      <td class="num">{{ counts.get(location.id, 0) }}</td>
-      <td><span class="badge {{ 'badge-ok' if location.status == 'active' else 'badge-muted' }}">{{ location.status }}</span></td>
-      <td>
-        {% if can_manage and location.status == 'active' %}
-        <form method="post" action="/app/locations/{{ location.id }}/deactivate" class="inline-form"
-              data-confirm="Deactivate this location? Its history is kept.">
-          <input type="hidden" name="csrf" value="{{ csrf }}">
-          <button class="btn btn-quiet btn-sm" type="submit">Deactivate</button>
-        </form>
-        {% elif can_manage %}
-        <form method="post" action="/app/locations/{{ location.id }}/activate" class="inline-form">
-          <input type="hidden" name="csrf" value="{{ csrf }}">
-          <button class="btn btn-quiet btn-sm" type="submit">Reactivate</button>
-        </form>
-        {% endif %}
-      </td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% else %}
-  <p class="empty">No locations yet. Add the first site below.</p>
-{% endif %}
+{% if error is defined and error %}<div class="banner banner-danger" role="alert">{{ error }}</div>{% endif %}
+{% set active_sites = rows | selectattr('status', 'equalto', 'active') | list | length %}
+<div class="dash-split">
+  <div class="dash-main">
+    <div class="card table-card">
+      <div class="table-card-head">
+        <h2 class="h3">Sites</h2>
+        <span class="muted small">{{ rows | length }} in total</span>
+      </div>
+      {% if rows %}
+      <table class="table">
+        <thead><tr><th scope="col">Name</th><th scope="col">Address</th><th scope="col">Kiosks</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
+        <tbody>
+        {% for location in rows %}
+          <tr class="row-link" data-row-href="/app/locations/{{ location.id }}">
+            <td><a href="/app/locations/{{ location.id }}">{{ location.name }}</a></td>
+            <td>{{ location.address or '—' }}</td>
+            <td class="num">{{ counts.get(location.id, 0) }}</td>
+            <td><span class="badge {{ 'badge-ok' if location.status == 'active' else 'badge-muted' }}">{{ location.status }}</span></td>
+            <td>
+              {% if can_manage and location.status == 'active' %}
+              <form method="post" action="/app/locations/{{ location.id }}/deactivate" class="inline-form"
+                    data-confirm="Deactivate this location? Its history is kept.">
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+                <button class="btn btn-quiet btn-sm" type="submit">Deactivate</button>
+              </form>
+              {% elif can_manage %}
+              <form method="post" action="/app/locations/{{ location.id }}/activate" class="inline-form">
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+                <button class="btn btn-quiet btn-sm" type="submit">Reactivate</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="empty">No locations yet. Add the first site.</p>
+      {% endif %}
+    </div>
+  </div>
 
-{% if can_manage %}
-<div class="card wide">
-  <h2 class="h3">Add a location</h2>
-  <form method="post" action="/app/locations">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    <label class="field"><span>Name</span><input type="text" name="name" required maxlength="120"></label>
-    <label class="field"><span>Address (optional)</span><input type="text" name="address" maxlength="200"></label>
-    <button class="btn btn-primary" type="submit">Add location</button>
-  </form>
+  <aside class="dash-side">
+    {% if can_manage %}
+    <div class="card">
+      <h2 class="h3">Add a location</h2>
+      <form method="post" action="/app/locations">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label class="field"><span>Name</span><input type="text" name="name" required maxlength="120"></label>
+        <label class="field"><span>Address (optional)</span><input type="text" name="address" maxlength="200"></label>
+        <button class="btn btn-primary" type="submit">Add location</button>
+      </form>
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <h2 class="h3">Summary</h2>
+      <dl class="facts">
+        <div><dt>Locations</dt><dd>{{ rows | length }}</dd></div>
+        <div><dt>Active</dt><dd>{{ active_sites }}</dd></div>
+        <div><dt>Kiosks</dt><dd>{{ counts.values() | sum }}</dd></div>
+      </dl>
+    </div>
+  </aside>
 </div>
-{% endif %}
-<script src="/static/ui.js"></script>
 {% endblock %}

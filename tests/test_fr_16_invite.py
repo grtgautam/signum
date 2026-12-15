@@ -46,6 +46,24 @@ async def test_fr_16_invitation_flow(client, db):
     assert again.status_code == 404
 
 
+async def test_fr_16_duplicate_location_in_invite_is_one_link(client, db):
+    from app.models import InvitationLocation
+
+    await make_org()
+    await signin(client)
+    location_id = await first_location(client)
+    token = csrf((await client.get("/app/users")).text)
+
+    response = await client.post(
+        "/app/users/invite",
+        data={"email": "duplicate@example.test", "role": "viewer",
+              "location_ids": [location_id, location_id], "csrf": token},
+    )
+    assert response.status_code == 200, response.text
+    links = (await db.execute(select(InvitationLocation))).scalars().all()
+    assert [link.location_id for link in links] == [location_id]
+
+
 async def test_fr_16_manager_needs_a_location(client):
     await make_org()
     await signin(client)

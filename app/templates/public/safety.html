@@ -3,65 +3,91 @@
 {% block body_class %}page-public{% endblock %}
 {% block body %}
 {% include "_topbar.html" %}
-<main class="shell wide">
-  <div class="safety-wrap">
-    <div class="shell-head">
-      <p class="eyebrow">Safety</p>
-      <h1 class="h2">What protects the payment</h1>
-      <p class="muted">Short facts a customer can check before paying—no card terminal and no card data.</p>
+<main>
+  <section class="how-hero">
+    <div class="lp-wrap how-hero-grid">
+      <div class="how-hero-copy">
+        <p class="lp-eyebrow">Safety</p>
+        <h1 class="lp-h1">What protects the payment</h1>
+        <p class="lp-lede">Short facts a customer can check before paying—no card terminal and no card data.</p>
+      </div>
+
+      <figure class="how-hero-figure">
+        <img src="/static/img/safety-verify.webp" alt="A customer holds a smartphone showing a green Code verified badge and 22.00 EUR in front of a self-service QR kiosk, with no card terminal." width="1344" height="756" fetchpriority="high" decoding="async">
+      </figure>
     </div>
+  </section>
 
-    <div class="step-pipeline" aria-label="Protection layers">
-      <div class="pipe-step is-ok"><strong>01 · ECDSA P-256</strong><span>Signed by the shop</span></div>
-      <div class="pipe-step is-ok"><strong>02 · 90 seconds</strong><span>Short code lifetime</span></div>
-      <div class="pipe-step is-ok"><strong>03 · Single use</strong><span>Locked on first scan</span></div>
-      <div class="pipe-step is-ok"><strong>04 · Zero card data</strong><span>Nothing stored</span></div>
+  <section class="how-steps safety-steps">
+    <div class="lp-wrap">
+      <div class="how-rail" aria-label="Protection layers">
+        <span class="how-rail-step"><b>01</b> ECDSA P-256</span>
+        <span class="how-rail-step"><b>02</b> 90 seconds</span>
+        <span class="how-rail-step"><b>03</b> Single use</span>
+        <span class="how-rail-step"><b>04</b> Zero card data</span>
+      </div>
+
+      <div class="how-grid how-grid-3">
+        <article class="how-card">
+          <span class="how-num">01</span>
+          <h2>A code lasts 90 seconds</h2>
+          <p>The countdown on the screen is the life of the code. After it reaches zero the server refuses the code on every phone, and the kiosk shows that it has expired.</p>
+        </article>
+
+        <article class="how-card">
+          <span class="how-num">02</span>
+          <h2>One code, one phone, one payment</h2>
+          <p>The phone that scans first may reopen its own page until it pays. A second phone on the same code is refused, and the attempt is recorded as a security event.</p>
+        </article>
+
+        <article class="how-card">
+          <span class="how-num">03</span>
+          <h2>The amount cannot be changed</h2>
+          <p>The amount and the kiosk are inside the signature. A changed amount, a changed kiosk, or a changed character is refused before any payment page opens.</p>
+        </article>
+
+        <article class="how-card">
+          <span class="how-num">04</span>
+          <h2>No card data</h2>
+          <p>The pay page asks for no card number, no security code, and no expiry date. This demo gateway moves no money.</p>
+        </article>
+
+        <article class="how-card">
+          <span class="how-num">05</span>
+          <h2>If the page refuses the code</h2>
+          <p>The page states why in one line: expired, already used, not genuine, changed, no longer valid, or not recognised. Ask staff for a fresh code on the screen.</p>
+        </article>
+
+        <article class="how-card">
+          <span class="how-num">06</span>
+          <h2>The phone checks the code</h2>
+          <p>The code on the screen is made for that kiosk and that amount. Your phone checks the signature before it shows the amount. A scan that does not match is refused.</p>
+        </article>
+      </div>
     </div>
+  </section>
 
-    <figure class="how-photo">
-      <img src="/static/img/safety-verify.webp" alt="A customer holds a smartphone showing a green Code verified badge and 22.00 EUR in front of a self-service QR kiosk, with no card terminal." width="1344" height="756" fetchpriority="high" decoding="async">
-    </figure>
-
-    <div class="safety-grid">
-      <section class="safety-card">
-        <span class="safety-num">01</span>
-        <h2>A code lasts 90 seconds</h2>
-        <p>The countdown on the screen is the life of the code. After it reaches zero the server refuses the code on every phone, and the kiosk shows that it has expired.</p>
-      </section>
-
-      <section class="safety-card">
-        <span class="safety-num">02</span>
-        <h2>One code, one phone, one payment</h2>
-        <p>The phone that scans first may reopen its own page until it pays. A second phone on the same code is refused, and the attempt is recorded as a security event.</p>
-      </section>
-
-      <section class="safety-card">
-        <span class="safety-num">03</span>
-        <h2>The amount cannot be changed</h2>
-        <p>The amount and the kiosk are inside the signature. A changed amount, a changed kiosk, or a changed character is refused before any payment page opens.</p>
-      </section>
-
-      <section class="safety-card">
-        <span class="safety-num">04</span>
-        <h2>No card data</h2>
-        <p>The pay page asks for no card number, no security code, and no expiry date. This demo gateway moves no money.</p>
-      </section>
-
-      <section class="safety-card">
-        <span class="safety-num">05</span>
-        <h2>If the page refuses the code</h2>
-        <p>The page states why in one line: expired, already used, not genuine, changed, no longer valid, or not recognised. Ask staff for a fresh code on the screen.</p>
-      </section>
-
-      <section class="safety-card">
-        <span class="safety-num">06</span>
-        <h2>The phone checks the code</h2>
-        <p>The code on the screen is made for that kiosk and that amount. Your phone checks the signature before it shows the amount. A scan that does not match is refused.</p>
-      </section>
+  <section class="how-shop-band">
+    <div class="lp-wrap">
+      <div class="safety-limit">
+        <div>
+          <p class="lp-eyebrow lp-eyebrow-light">The one limit</p>
+          <h2 class="safety-limit-title">A QR code can be covered</h2>
+        </div>
+        <p class="safety-limit-text">A physical sticker placed over a kiosk screen that sends the phone elsewhere is a limit of any QR code. Always check that the address belongs to this service.</p>
+      </div>
     </div>
+  </section>
 
-    <p class="lp-limit">A physical sticker placed over a kiosk screen that sends the phone elsewhere is a limit of any QR code. Always check that the address belongs to this service.</p>
-  </div>
+  <section class="lp-close">
+    <div class="lp-wrap lp-close-inner">
+      <p class="lp-close-line">Open an account and make your first code.</p>
+      <a class="lp-btn lp-btn-primary" href="/register">Open an account</a>
+    </div>
+    <div class="lp-wrap">
+      <p class="lp-hero-link lp-faq-line">Want the full flow? <a href="/how">See how it works</a>.</p>
+    </div>
+  </section>
 </main>
 
 {% include "public/_footer.html" %}

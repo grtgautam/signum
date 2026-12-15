@@ -3,40 +3,93 @@
 {% block body_class %}page-public{% endblock %}
 {% block body %}
 {% include "_topbar.html" %}
-<main class="shell wide">
-  <div class="legal">
-    <div class="shell-head">
-      <p class="eyebrow">FAQ</p>
-      <h1 class="h2">Common questions</h1>
-      <p class="muted">Five answers that match how this build works.</p>
+<main>
+  <section class="doc-hero">
+    <div class="lp-wrap">
+      <p class="lp-eyebrow">FAQ</p>
+      <h1 class="lp-h1">Common questions</h1>
+      <p class="lp-lede">Five answers that match how this build works.</p>
     </div>
+  </section>
 
-    <section class="legal-section">
-      <h2>What is a signed code?</h2>
-      <p>A short text that names the format version, the organisation, the kiosk, the amount, the currency, the issue and expiry time, a one-time nonce and the key. The organisation signs it with its ECDSA P-256 key. If one field changes, the signature fails.</p>
-    </section>
+  <section class="doc-body faq-body">
+    <div class="lp-wrap doc-layout">
+      <aside class="doc-toc">
+        <p class="doc-toc-title">On this page</p>
+        <nav class="doc-toc-nav" aria-label="Questions">
+          <a href="#q1"><b>1</b> What is a signed code?</a>
+          <a href="#q2"><b>2</b> Why does the code die after 90 seconds?</a>
+          <a href="#q3"><b>3</b> What happens if the phone has no internet?</a>
+          <a href="#q4"><b>4</b> What does the shop see?</a>
+          <a href="#q5"><b>5</b> Does Signum take money today?</a>
+        </nav>
+      </aside>
 
-    <section class="legal-section">
-      <h2>Why does the code die after 90 seconds?</h2>
-      <p>A short life keeps a copied code from working later. The expiry time is inside the signed text. The server checks the clock and refuses the code after 90 seconds.</p>
-    </section>
+      <div class="faq-main">
+        <div class="faq-tools">
+          <button type="button" class="faq-toggle" data-faq-toggle aria-expanded="false">Open all</button>
+        </div>
 
-    <section class="legal-section">
-      <h2>What happens if the phone has no internet?</h2>
-      <p>The payment page cannot open and the payment cannot be made. The server must check the signature and use the code once. Ask the shop for a new code when the phone is back online.</p>
-    </section>
+        <div class="faq-list" data-faq-list>
+          <details class="faq-item" id="q1" open>
+            <summary>What is a signed code?</summary>
+            <div class="faq-answer">
+              <p>A short text that names the format version, the organisation, the kiosk, the amount, the currency, the issue and expiry time, a one-time nonce and the key. The organisation signs it with its ECDSA P-256 key. If one field changes, the signature fails.</p>
+            </div>
+          </details>
 
-    <section class="legal-section">
-      <h2>What does the shop see?</h2>
-      <p>The console lists each kiosk, each code and each payment. It shows the status of a code, from issued to scanned, paying, paid, declined or expired. It shows each payment with its reference and time. It never shows card data.</p>
-    </section>
+          <details class="faq-item" id="q2">
+            <summary>Why does the code die after 90 seconds?</summary>
+            <div class="faq-answer">
+              <p>A short life keeps a copied code from working later. The expiry time is inside the signed text. The server checks the clock and refuses the code after 90 seconds.</p>
+            </div>
+          </details>
 
-    <section class="legal-section">
-      <h2>Does Signum take money today?</h2>
-      <p>No. The payment gateway is simulated. No money moves and no card details are collected.</p>
-    </section>
-  </div>
+          <details class="faq-item" id="q3">
+            <summary>What happens if the phone has no internet?</summary>
+            <div class="faq-answer">
+              <p>The payment page cannot open and the payment cannot be made. The server must check the signature and use the code once. Ask the shop for a new code when the phone is back online.</p>
+            </div>
+          </details>
+
+          <details class="faq-item" id="q4">
+            <summary>What does the shop see?</summary>
+            <div class="faq-answer">
+              <p>The console lists each kiosk, each code and each payment. It shows the status of a code, from issued to scanned, paying, paid, declined or expired. It shows each payment with its reference and time. It never shows card data.</p>
+            </div>
+          </details>
+
+          <details class="faq-item" id="q5">
+            <summary>Does Signum take money today?</summary>
+            <div class="faq-answer">
+              <p>No. The payment gateway is simulated. No money moves and no card details are collected.</p>
+            </div>
+          </details>
+        </div>
+
+        <section class="doc-card doc-contact">
+          <h2>Still have a question?</h2>
+          <p>See how a scan works, or check what protects the payment.</p>
+          <div class="doc-contact-actions">
+            <a class="lp-btn lp-btn-outline" href="/how">How it works</a>
+            <a class="lp-btn lp-btn-outline" href="/safety">Safety</a>
+          </div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <section class="lp-close">
+    <div class="lp-wrap lp-close-inner">
+      <p class="lp-close-line">Open an account and make your first code.</p>
+      <a class="lp-btn lp-btn-primary" href="/register">Open an account</a>
+    </div>
+    <div class="lp-wrap">
+      <p class="lp-hero-link lp-faq-line">Questions? <a href="/faq">Read the FAQ</a>.</p>
+    </div>
+  </section>
 </main>
 
 {% include "public/_footer.html" %}
+<script src="/static/public-doc.js?v=1"></script>
 {% endblock %}

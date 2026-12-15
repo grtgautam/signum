@@ -11,7 +11,7 @@
   <div class="kiosk-shell">
     <header class="kiosk-top">
       <div class="kiosk-brand">
-        <img src="/static/img/signum-mark.svg" alt="" width="34" height="34">
+        <img id="kiosk-logo" src="/static/img/signum-mark.svg" alt="" width="34" height="34">
         <div>
           <p class="kiosk-org" id="kiosk-org">—</p>
           <p class="kiosk-loc" id="kiosk-loc">—</p>
@@ -20,9 +20,16 @@
       <p class="kiosk-name" id="kiosk-name">—</p>
     </header>
 
+    <ol class="kiosk-steps" aria-label="Payment steps">
+      <li class="kiosk-step" data-step="1"><span class="kiosk-step-num">1</span>Choose amount</li>
+      <li class="kiosk-step" data-step="2"><span class="kiosk-step-num">2</span>Scan &amp; pay</li>
+      <li class="kiosk-step" data-step="3"><span class="kiosk-step-num">3</span>Done</li>
+    </ol>
+
     <section class="kiosk-stage">
       {# Phase one: what to pay for. No code is drawn here. #}
       <div class="kiosk-panel" id="choice-panel">
+        <p class="kiosk-eyebrow">Pay here</p>
         <p class="kiosk-label" id="mode-label">What would you like to pay for?</p>
         <p class="kiosk-total" id="amount">—</p>
         <p class="kiosk-shop" id="kiosk-shop">—</p>
@@ -31,6 +38,10 @@
 
         <div class="kiosk-keypad-wrap" id="keypad-wrap" hidden>
           <div class="kiosk-keypad" id="keypad">
+            <button class="kiosk-keypad-back" type="button" id="keypad-back">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+              Back to the amounts
+            </button>
             <p class="kiosk-keypad-display" id="keypad-amount">0.00 EUR</p>
             <div class="kiosk-keys">
               <button type="button" data-key="1">1</button>
@@ -58,6 +69,11 @@
         </button>
 
         <p class="kiosk-hint" id="hint">Choose an amount to show your code.</p>
+
+        <p class="kiosk-trust">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 19 6v5.8c0 4.4-3 7.4-7 9-4-1.6-7-4.6-7-9V6z"/><path d="M9.2 11.8l2 2 3.8-4"/></svg>
+          Signed code · valid 90 seconds · one use only
+        </p>
       </div>
 
       {# Phase two: one live code. This panel does not exist on the screen until
@@ -94,5 +110,5 @@
     </section>
   </div>
 </main>
-<script src="/static/kiosk.js?v=4"></script>
+<script src="/static/kiosk.js?v=8"></script>
 {% endblock %}

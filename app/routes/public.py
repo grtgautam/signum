@@ -198,9 +198,13 @@ async def demo_reuse(request: Request, session: AsyncSession = Depends(get_sessi
         return JSONResponse({"error": "Too many demo attempts. Wait a minute."}, status_code=429)
     try:
         body = await request.json()
-    except ValueError:
+    except (ValueError, TypeError):
         body = {}
-    address = (body or {}).get("address", "")
+    if not isinstance(body, dict):
+        body = {}
+    address = body.get("address", "")
+    if not isinstance(address, str):
+        address = ""
     try:
         reason = await demo.reuse(session, settings, address)
     except demo.DemoError as exc:

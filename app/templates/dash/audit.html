@@ -4,25 +4,42 @@
 {% block heading %}Audit log{% endblock %}
 {% block subhead %}<p class="page-sub">Every administrative change, with the person, target and time.</p>{% endblock %}
 {% block content %}
-<div class="card wide">
-  <p class="muted small">This log is append-only. Nothing in the application can edit or delete a row.</p>
-</div>
+<div class="dash-split">
+  <div class="dash-main">
+    <div class="card table-card">
+      <div class="table-card-head">
+        <h2 class="h3">Entries</h2>
+        <span class="muted small">{{ rows | length }} in total</span>
+      </div>
+      {% if rows %}
+      <table class="table">
+        <thead><tr><th scope="col">Time</th><th scope="col">Actor</th><th scope="col">Action</th><th scope="col">Target</th></tr></thead>
+        <tbody>
+        {% for entry, email in rows %}
+          <tr>
+            <td class="stamp">{{ entry.created_at | local_time }}</td>
+            <td>{{ email or 'system' }}</td>
+            <td>{{ entry.action }}</td>
+            <td>{{ entry.target or '—' }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="empty">No entries yet. A change to a location, a kiosk or a person appears here.</p>
+      {% endif %}
+    </div>
+  </div>
 
-{% if rows %}
-<table class="table">
-  <thead><tr><th scope="col">Time</th><th scope="col">Actor</th><th scope="col">Action</th><th scope="col">Target</th></tr></thead>
-  <tbody>
-  {% for entry, email in rows %}
-    <tr>
-      <td class="stamp">{{ entry.created_at | local_time }}</td>
-      <td>{{ email or 'system' }}</td>
-      <td>{{ entry.action }}</td>
-      <td>{{ entry.target or '—' }}</td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% else %}
-  <p class="empty">No entries yet. A change to a location, a kiosk or a person appears here.</p>
-{% endif %}
+  <aside class="dash-side">
+    <div class="card">
+      <h2 class="h3">About this log</h2>
+      <p class="muted small">This log is append-only. Nothing in the application can edit or delete a row.</p>
+      <dl class="facts">
+        <div><dt>Entries</dt><dd>{{ rows | length }}</dd></div>
+        <div><dt>Editing</dt><dd>Not possible</dd></div>
+      </dl>
+    </div>
+  </aside>
+</div>
 {% endblock %}

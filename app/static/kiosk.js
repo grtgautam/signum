@@ -90,6 +90,7 @@
   }
 
   var bgEl = document.getElementById("kiosk-bg");
+  var logoEl = document.getElementById("kiosk-logo");
   var choicePanel = document.getElementById("choice-panel");
   var codePanel = document.getElementById("code-panel");
   var labelEl = document.getElementById("mode-label");
@@ -112,6 +113,7 @@
   var keypadError = document.getElementById("keypad-error");
   var reasonEl = document.getElementById("reason");
   var keypadGo = document.getElementById("keypad-go");
+  var keypadBack = document.getElementById("keypad-back");
   var confirmFixed = document.getElementById("confirm-fixed");
 
   var me = null;
@@ -126,6 +128,16 @@
     minor = Math.max(0, minor | 0);
     return Math.floor(minor / 100) + "." + String(minor % 100).padStart(2, "0") +
       " " + (currency || "EUR");
+  }
+
+  /* The amount in big ink, the currency smaller in emerald. */
+  function setMoney(el, minor, currency) {
+    var parts = money(minor, currency).split(" ");
+    el.textContent = parts[0] + " ";
+    var cur = document.createElement("span");
+    cur.className = "kiosk-currency";
+    cur.textContent = parts.slice(1).join(" ");
+    el.appendChild(cur);
   }
 
   function setState(state, text) {
@@ -174,8 +186,10 @@
     if (!me) return;
     totalEl.hidden = me.amount_mode !== "fixed";
     if (me.amount_mode === "fixed") {
-      totalEl.textContent = money(me.fixed_amount_minor);
-      labelEl.textContent = me.fixed_label || "Amount to pay";
+      setMoney(totalEl, me.fixed_amount_minor);
+      labelEl.textContent = "Amount to pay";
+      document.getElementById("kiosk-shop").textContent = me.fixed_label || "";
+      document.getElementById("kiosk-shop").hidden = !me.fixed_label;
       confirmFixed.hidden = false;
       choicesEl.hidden = true;
       hintEl.textContent = "Confirm the amount to show your code.";
@@ -199,7 +213,7 @@
       var label = document.createElement("strong");
       label.textContent = preset.label;
       var value = document.createElement("span");
-      value.textContent = money(preset.amount_minor);
+      setMoney(value, preset.amount_minor);
       button.appendChild(label);
       button.appendChild(value);
       button.addEventListener("click", function () {
@@ -210,16 +224,19 @@
     var other = document.createElement("button");
     other.type = "button";
     other.className = "kiosk-choice kiosk-choice-other";
-    other.innerHTML = "<strong>Another amount</strong><span>Enter it yourself</span>";
+    other.innerHTML = '<span class="kiosk-choice-other-text"><strong>Another amount</strong><span>Enter it yourself</span></span>' +
+      '<svg class="kiosk-choice-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h1M12 8h1M16 8h.01M8 12h1M12 12h1M16 12h.01M8 16h1M12 16h4"/></svg>';
     other.addEventListener("click", openKeypad);
     choicesEl.appendChild(other);
+    /* When the presets fill whole rows, let "Another amount" take the last row. */
+    choicesEl.classList.toggle("kiosk-choices-wide-other", (me.presets || []).length % 2 === 0);
   }
 
   function openKeypad() {
     cents = 0;
     reasonEl.value = "";
     keypadError.textContent = "";
-    keypadAmount.textContent = money(0);
+    setMoney(keypadAmount, 0);
     choicesEl.hidden = true;
     confirmFixed.hidden = true;
     keypadWrap.hidden = false;
@@ -228,7 +245,7 @@
   }
 
   function drawKeypad() {
-    keypadAmount.textContent = money(cents);
+    setMoney(keypadAmount, cents);
   }
 
   document.querySelectorAll("#keypad [data-key]").forEach(function (button) {
@@ -304,7 +321,7 @@
       choicePanel.hidden = true;
       codePanel.hidden = false;
 
-      codeAmount.textContent = money(result.data.amount_minor, result.data.currency);
+      setMoney(codeAmount, result.data.amount_minor, result.data.currency);
       codeLabel.textContent = result.data.description || "";
       codeNote.hidden = true;
       codeNote.textContent = "";
@@ -338,6 +355,11 @@
     document.getElementById("kiosk-org").textContent = me.organisation;
     document.getElementById("kiosk-loc").textContent = me.location;
     document.getElementById("kiosk-name").textContent = me.kiosk;
+    if (me.logo_url) {
+      logoEl.src = me.logo_url;
+      logoEl.alt = me.organisation + " logo";
+      logoEl.classList.add("kiosk-logo");
+    }
     var shop = document.getElementById("kiosk-shop");
     shop.textContent = me.fixed_label || "";
     shop.hidden = !me.fixed_label;
@@ -371,4 +393,5 @@
   });
 
   backBtn.addEventListener("click", showChoices);
+  keypadBack.addEventListener("click", showChoices);
 })();

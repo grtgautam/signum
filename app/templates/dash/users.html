@@ -6,75 +6,87 @@
 {% block content %}
 {% if error %}<div class="banner banner-danger" role="alert">{{ error }}</div>{% endif %}
 
-{% if invite_link %}
-<div class="card wide">
-  <h2 class="h3">Invitation link</h2>
-  <p class="muted small">Shown once. No email is sent by this system.</p>
-  <p><code class="link">{{ invite_link }}</code></p>
-  {% if invite_expires %}<p class="muted small">Valid until {{ invite_expires | local_time }}.</p>{% endif %}
-  <button class="btn btn-secondary" type="button" id="copy-link" data-link="{{ invite_link }}">Copy link</button>
-</div>
-{% endif %}
+<div class="dash-split">
+  <div class="dash-main">
+    <div class="card table-card">
+      <div class="table-card-head">
+        <h2 class="h3">Members</h2>
+        <span class="muted small">{{ rows | length }} in total</span>
+      </div>
+      <table class="table">
+        <thead><tr><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Locations</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+        <tbody>
+        {% for membership, member in rows %}
+          <tr>
+            <td>{{ member.email }}</td>
+            <td>{{ membership.role }}</td>
+            <td>
+              {% if membership.role == 'owner' %}all
+              {% else %}
+                {% for lid in scope.get(membership.id, []) %}
+                  {{ (locations_all | selectattr('id', 'equalto', lid) | list | first).name if (locations_all | selectattr('id', 'equalto', lid) | list) else lid }}{% if not loop.last %}, {% endif %}
+                {% else %}—{% endfor %}
+              {% endif %}
+            </td>
+            <td><span class="badge {{ 'badge-ok' if not membership.deactivated_at else 'badge-muted' }}">{{ 'active' if not membership.deactivated_at else 'deactivated' }}</span></td>
+            <td>
+              {% if not membership.deactivated_at and membership.user_id != ctx.user.id %}
+              <form method="post" action="/app/users/{{ membership.id }}/role" class="inline-form">
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+                <select name="role" class="select-role">
+                  {% for role in ['owner', 'manager', 'viewer'] %}
+                    <option value="{{ role }}" {{ 'selected' if membership.role == role }}>{{ role }}</option>
+                  {% endfor %}
+                </select>
+                <button class="btn btn-quiet btn-sm" type="submit">Change</button>
+              </form>
+              <form method="post" action="/app/users/{{ membership.id }}/deactivate" class="inline-form"
+                    data-confirm="Deactivate this member? Their history stays readable.">
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+                <button class="btn btn-quiet btn-sm" type="submit">Deactivate</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
 
-<table class="table">
-  <thead><tr><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Locations</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
-  <tbody>
-  {% for membership, member in rows %}
-    <tr>
-      <td>{{ member.email }}</td>
-      <td>{{ membership.role }}</td>
-      <td>
-        {% if membership.role == 'owner' %}all
-        {% else %}
-          {% for lid in scope.get(membership.id, []) %}
-            {{ (locations_all | selectattr('id', 'equalto', lid) | list | first).name if (locations_all | selectattr('id', 'equalto', lid) | list) else lid }}{% if not loop.last %}, {% endif %}
-          {% else %}—{% endfor %}
-        {% endif %}
-      </td>
-      <td><span class="badge {{ 'badge-ok' if not membership.deactivated_at else 'badge-muted' }}">{{ 'active' if not membership.deactivated_at else 'deactivated' }}</span></td>
-      <td>
-        {% if not membership.deactivated_at and membership.user_id != ctx.user.id %}
-        <form method="post" action="/app/users/{{ membership.id }}/role" class="inline-form">
-          <input type="hidden" name="csrf" value="{{ csrf }}">
+  <aside class="dash-side">
+    {% if invite_link %}
+    <div class="card">
+      <h2 class="h3">Invitation link</h2>
+      <p class="muted small">Shown once. No email is sent by this system.</p>
+      <p><code class="link">{{ invite_link }}</code></p>
+      {% if invite_expires %}<p class="muted small">Valid until {{ invite_expires | local_time }}.</p>{% endif %}
+      <button class="btn btn-secondary" type="button" id="copy-link" data-link="{{ invite_link }}">Copy link</button>
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <h2 class="h3">Invite someone</h2>
+      <form method="post" action="/app/users/invite">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label class="field"><span>Email</span><input type="email" name="email" required></label>
+        <label class="field"><span>Role</span>
           <select name="role" class="select-role">
-            {% for role in ['owner', 'manager', 'viewer'] %}
-              <option value="{{ role }}" {{ 'selected' if membership.role == role }}>{{ role }}</option>
-            {% endfor %}
+            <option value="viewer">viewer</option>
+            <option value="manager">manager</option>
+            <option value="owner">owner</option>
           </select>
-          <button class="btn btn-quiet btn-sm" type="submit">Change</button>
-        </form>
-        <form method="post" action="/app/users/{{ membership.id }}/deactivate" class="inline-form"
-              data-confirm="Deactivate this member? Their history stays readable.">
-          <input type="hidden" name="csrf" value="{{ csrf }}">
-          <button class="btn btn-quiet btn-sm" type="submit">Deactivate</button>
-        </form>
-        {% endif %}
-      </td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
-
-<div class="card wide">
-  <h2 class="h3">Invite someone</h2>
-  <form method="post" action="/app/users/invite">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    <label class="field"><span>Email</span><input type="email" name="email" required></label>
-    <label class="field"><span>Role</span>
-      <select name="role" class="select-role">
-        <option value="viewer">viewer</option>
-        <option value="manager">manager</option>
-        <option value="owner">owner</option>
-      </select>
-    </label>
-    <fieldset class="checks">
-      <legend>Locations (required for manager and viewer)</legend>
-      {% for location in locations_all %}
-        <label class="check"><input type="checkbox" name="location_ids" value="{{ location.id }}"> {{ location.name }}</label>
-      {% endfor %}
-    </fieldset>
-    <button class="btn btn-primary" type="submit">Create invitation</button>
-  </form>
+        </label>
+        <fieldset class="checks">
+          <legend>Locations (required for manager and viewer)</legend>
+          {% for location in locations_all %}
+            <label class="check"><input type="checkbox" name="location_ids" value="{{ location.id }}"> {{ location.name }}</label>
+          {% endfor %}
+        </fieldset>
+        <button class="btn btn-primary" type="submit">Create invitation</button>
+      </form>
+    </div>
+  </aside>
 </div>
 <script src="/static/ui.js"></script>
 {% endblock %}

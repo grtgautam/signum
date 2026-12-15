@@ -106,6 +106,35 @@ async def test_fr_25_image_of_the_wrong_type_is_refused(client):
     assert (await client.get(f"/kiosk/{kiosk_id}/background")).status_code == 404
 
 
+async def test_fr_25_empty_and_wrong_extension_background_are_refused(client):
+    await make_org()
+    await signin(client)
+    kiosk_id, _, _ = await enrol(client, await first_location(client))
+
+    empty = await save_settings(
+        client, kiosk_id, background=("empty.png", b"", "image/png")
+    )
+    assert empty.status_code == 400
+    assert "Choose an image file" in empty.text
+
+    wrong_name = await save_settings(
+        client, kiosk_id, background=("scene.txt", picture(), "text/plain")
+    )
+    assert wrong_name.status_code == 400
+    assert "JPEG, PNG or WebP" in wrong_name.text
+    assert (await client.get(f"/kiosk/{kiosk_id}/background")).status_code == 404
+
+    token = csrf((await client.get("/app/locations")).text)
+    location_id = await first_location(client)
+    response = await client.post(
+        f"/app/locations/{location_id}/kiosks/new",
+        data={"name": "Empty picture", "csrf": token, "amount_mode": "customer"},
+        files={"background": ("empty.png", b"", "image/png")},
+    )
+    assert response.status_code == 400
+    assert "Choose an image file" in response.text
+
+
 async def test_fr_25_image_above_five_megabytes_is_refused(client):
     await make_org()
     await signin(client)

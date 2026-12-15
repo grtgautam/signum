@@ -428,11 +428,7 @@ async def security_events(
 
 
 # ------------------------------------------------------------------ locations
-@router.get("/locations")
-async def locations(
-    request: Request, ctx: Ctx = Depends(dashboard_ctx),
-    session: AsyncSession = Depends(get_session),
-):
+async def _locations_context(session: AsyncSession, ctx: Ctx) -> dict:
     stmt = scoped(ctx, select(Location), Location.organisation_id).order_by(Location.created_at)
     if not ctx.is_owner:
         stmt = stmt.where(Location.id.in_(sorted(ctx.location_ids) or [""]))
@@ -446,9 +442,16 @@ async def locations(
             )
         ).all()
     )
+    return {"rows": rows, "counts": counts, "can_manage": ctx.is_owner}
+
+
+@router.get("/locations")
+async def locations(
+    request: Request, ctx: Ctx = Depends(dashboard_ctx),
+    session: AsyncSession = Depends(get_session),
+):
     return render(
-        request, "dash/locations.html", ctx, rows=rows, counts=counts,
-        can_manage=ctx.is_owner,
+        request, "dash/locations.html", ctx, **await _locations_context(session, ctx)
     )
 
 
@@ -462,8 +465,15 @@ async def create_location(
     access.require(ctx, "owner")
     from ..ids import new_id
 
+    name = name.strip()
+    if not 1 <= len(name) <= 120:
+        return render(
+            request, "dash/locations.html", ctx, status_code=400,
+            error="The location name must be 1 to 120 characters.",
+            **await _locations_context(session, ctx),
+        )
     location = Location(
-        id=new_id(), organisation_id=ctx.org_id, name=name.strip()[:120],
+        id=new_id(), organisation_id=ctx.org_id, name=name,
         address=address.strip()[:200] or None,
     )
     session.add(location)
@@ -539,7 +549,14 @@ async def rename_location(
     _csrf(request, csrf)
     access.require(ctx, "owner")
     location = await access.get_location(session, ctx, location_id)
-    location.name = name.strip()[:120]
+    name = name.strip()
+    if not 1 <= len(name) <= 120:
+        return render(
+            request, "dash/location.html", ctx, status_code=400,
+            name_error="The location name must be 1 to 120 characters.",
+            **await _location_context(session, ctx, location),
+        )
+    location.name = name
     await audit.write(
         session, organisation_id=ctx.org_id, actor_user_id=ctx.user.id,
         action="location.renamed", target=location.name,
@@ -665,11 +682,16 @@ def _amounts_from_form(form) -> "kiosks.AmountSettings":
     )
 
 
-async def _upload_bytes(form) -> bytes:
-    upload = form.get("background")
-    if upload is None or isinstance(upload, str):
-        return b""
-    return await upload.read()
+async def _read_upload(upload) -> tuple[bytes, str]:
+    if upload is None or isinstance(upload, str) or not hasattr(upload, "read"):
+        return b"", ""
+    raw = await upload.read()
+    filename = str(getattr(upload, "filename", "") or "")
+    return raw, filename
+
+
+async def _upload_bytes(form) -> tuple[bytes, str]:
+    return await _read_upload(form.get("background"))
 
 
 @router.get("/locations/{location_id}/kiosks/new")
@@ -714,12 +736,16 @@ async def kiosk_create(
     try:
         amounts = _amounts_from_form(form)
         scene = kiosks.parse_scene(form.get("background_scene"))
-        picture = await _upload_bytes(form)
+        picture, picture_name = await _upload_bytes(form)
+        if picture or picture_name:
+            if not picture:
+                raise kiosks.KioskError("Choose an image file.")
+            screen.check_filename(picture_name, screen.TYPE_ERROR)
         kiosk, secret = await kiosks.enrol(
             session, ctx, location_id=location.id, name=name, amounts=amounts,
             background=picture or None, scene=scene,
         )
-    except kiosks.KioskError as exc:
+    except (kiosks.KioskError, screen.ImageError) as exc:
         return failed(str(exc))
     return templates.TemplateResponse(
         request, "dash/kiosk_new.html",
@@ -780,11 +806,13 @@ async def kiosk_settings(
         scene = kiosks.parse_scene(form.get("background_scene")) if "background_scene" in form else None
     except kiosks.KioskError as exc:
         return failed(str(exc))
-    picture = await _upload_bytes(form)
+    picture, picture_name = await _upload_bytes(form)
     prepared = None
-    if picture:
+    if picture or picture_name:
+        if not picture:
+            return failed("Choose an image file.")
         try:
-            prepared = screen.prepare(picture)
+            prepared = screen.prepare(picture, filename=picture_name)
         except screen.ImageError as exc:
             return failed(str(exc))
 
@@ -899,6 +927,12 @@ async def _settings_context(session: AsyncSession, ctx: Ctx) -> dict:
         "json_url": f"{base}/.well-known/signum/{ctx.org_id}.json",
         "pem_url": f"{base}/.well-known/signum/{ctx.org_id}.pem",
         "ttl": get_settings().qr_ttl_seconds,
+        "has_logo": bool(ctx.organisation.logo_image),
+        "logo_url": (
+            f"/org/{ctx.org_id}/logo?v={int(ctx.organisation.logo_updated_at.timestamp())}"
+            if ctx.organisation.logo_image and ctx.organisation.logo_updated_at
+            else f"/org/{ctx.org_id}/logo"
+        ),
     }
 
 
@@ -964,6 +998,54 @@ async def rename_organisation(
         await audit.write(
             session, organisation_id=ctx.org_id, actor_user_id=ctx.user.id,
             action="org.renamed", target=name,
+        )
+        await session.commit()
+    return RedirectResponse("/app/settings", status_code=303)
+
+
+@router.post("/settings/logo")
+async def upload_logo(
+    request: Request, ctx: Ctx = Depends(dashboard_ctx),
+    session: AsyncSession = Depends(get_session),
+):
+    """The company logo shown on the kiosk header. Owner only."""
+    form = await request.form()
+    _csrf(request, form.get("csrf", ""))
+    access.require(ctx, "owner")
+    upload = form.get("logo")
+    raw, filename = await _read_upload(upload)
+    try:
+        prepared = screen.prepare_logo(raw, filename=filename)
+    except screen.ImageError as exc:
+        return render(
+            request, "dash/settings.html", ctx, status_code=400,
+            logo_error=str(exc), **await _settings_context(session, ctx),
+        )
+    ctx.organisation.logo_image, ctx.organisation.logo_mime = prepared
+    ctx.organisation.logo_updated_at = datetime.now(timezone.utc)
+    await audit.write(
+        session, organisation_id=ctx.org_id, actor_user_id=ctx.user.id,
+        action="org.logo_updated", target=ctx.organisation.name,
+    )
+    await session.commit()
+    return RedirectResponse("/app/settings", status_code=303)
+
+
+@router.post("/settings/logo/remove")
+async def remove_logo(
+    request: Request, csrf: str = Form(""),
+    ctx: Ctx = Depends(dashboard_ctx), session: AsyncSession = Depends(get_session),
+):
+    """Remove the company logo. The kiosk goes back to the Signum mark."""
+    _csrf(request, csrf)
+    access.require(ctx, "owner")
+    if ctx.organisation.logo_image is not None:
+        ctx.organisation.logo_image = None
+        ctx.organisation.logo_mime = None
+        ctx.organisation.logo_updated_at = None
+        await audit.write(
+            session, organisation_id=ctx.org_id, actor_user_id=ctx.user.id,
+            action="org.logo_removed", target=ctx.organisation.name,
         )
         await session.commit()
     return RedirectResponse("/app/settings", status_code=303)

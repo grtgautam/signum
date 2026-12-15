@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..db import get_session
 from ..ids import constant_time_eq, signed
-from ..models import Kiosk, PaymentRequest
+from ..models import Kiosk, Organisation, PaymentRequest
 from ..security import limits
 from ..security import payload as payload_mod
 from ..services import events, kiosks, payments
@@ -104,6 +104,7 @@ async def me(request: Request, session: AsyncSession = Depends(get_session)):
             "presets": kiosk.amount_presets or [],
             "background_scene": kiosk.background_scene,
             "background_url": kiosks.scene_url(kiosk),
+            "logo_url": _logo_url(auth.organisation),
         }
     )
 
@@ -216,6 +217,41 @@ async def background(
     return Response(
         content=kiosk.background_image,
         media_type=kiosk.background_mime or "image/webp",
+        headers=headers,
+    )
+
+
+def _logo_url(org: Organisation) -> str | None:
+    """The logo address, versioned so a new upload shows at once."""
+    if not org.logo_image:
+        return None
+    version = int(org.logo_updated_at.timestamp()) if org.logo_updated_at else 0
+    return f"/org/{org.id}/logo?v={version}"
+
+
+@router.get("/org/{organisation_id}/logo")
+async def organisation_logo(
+    request: Request, organisation_id: str, session: AsyncSession = Depends(get_session),
+):
+    """The company logo of one organisation, cached by ETag.
+
+    The kiosk header shows it in an image tag, which cannot send the kiosk
+    credential, so this route is public. A logo is not a secret.
+    """
+    org = await session.get(Organisation, organisation_id)
+    if org is None or not org.logo_image:
+        return Response(status_code=404)
+    etag = '"' + hashlib.sha256(org.logo_image).hexdigest()[:32] + '"'
+    headers = {
+        "Cache-Control": "public, max-age=600",
+        "ETag": etag,
+        "X-Content-Type-Options": "nosniff",
+    }
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=304, headers=headers)
+    return Response(
+        content=org.logo_image,
+        media_type=org.logo_mime or "image/webp",
         headers=headers,
     )
 

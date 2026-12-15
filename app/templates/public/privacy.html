@@ -3,47 +3,113 @@
 {% block body_class %}page-public{% endblock %}
 {% block body %}
 {% include "_topbar.html" %}
-<main class="shell wide">
-  <div class="legal">
-    <div class="shell-head">
-      <p class="eyebrow">Privacy</p>
-      <h1 class="h2">What Signum keeps</h1>
-      <p class="muted">Short facts about the data in this demo build.</p>
+<main>
+  <section class="doc-hero">
+    <div class="lp-wrap">
+      <p class="lp-eyebrow">Privacy</p>
+      <h1 class="lp-h1">What Signum keeps</h1>
+      <p class="lp-lede">Short facts about the data in this demo build.</p>
     </div>
+  </section>
 
-    <section class="legal-section">
-      <h2>1. What Signum keeps</h2>
-      <ul>
-        <li><strong>Organisation:</strong> name, status and the active kiosk limit.</li>
-        <li><strong>User:</strong> email address, password hash, role and assigned locations. There is no name field.</li>
-        <li><strong>Kiosk:</strong> name, location, secret hash and the last time it contacted the server.</li>
-        <li><strong>Code:</strong> amount, currency, reference, description, nonce, signature, issue time, expiry time and status.</li>
-        <li><strong>Payment:</strong> gateway reference, approved or declined status, amount and time.</li>
-        <li><strong>Security events and audit log:</strong> the event type, time, source address, and the kiosk or user involved.</li>
-      </ul>
-    </section>
+  <section class="doc-summary-band" aria-label="Privacy in short">
+    <div class="lp-wrap">
+      <div class="doc-summary">
+        <p class="doc-summary-title">In short</p>
+        <ul class="doc-summary-list">
+          <li>No name field</li>
+          <li>No card data</li>
+          <li>90-second code</li>
+          <li>Simulated gateway</li>
+        </ul>
+      </div>
+    </div>
+  </section>
 
-    <section class="legal-section">
-      <h2>2. No card data</h2>
-      <p>Signum does not ask for a card number, a security code or an expiry date. No card data is stored. The pay page has no card field.</p>
-    </section>
+  <section class="doc-body">
+    <div class="lp-wrap doc-layout">
+      <aside class="doc-toc">
+        <p class="doc-toc-title">On this page</p>
+        <nav class="doc-toc-nav" aria-label="Privacy sections">
+          <a href="#records"><b>1</b> What Signum keeps</a>
+          <a href="#card-data"><b>2</b> No card data</a>
+          <a href="#gateway"><b>3</b> The payment gateway is simulated</a>
+          <a href="#lifetime"><b>4</b> How long a code lives</a>
+          <a href="#contact"><b>5</b> Who to contact</a>
+        </nav>
+      </aside>
 
-    <section class="legal-section">
-      <h2>3. The payment gateway is simulated</h2>
-      <p>The gateway is a demo adapter. It moves no money. It records a reference and a status, and that is all.</p>
-    </section>
+      <div class="doc-sections">
+        <section class="doc-card" id="records">
+          <h2>1. What Signum keeps</h2>
+          <dl class="doc-records">
+            <div>
+              <dt>Organisation</dt>
+              <dd>Name and status.</dd>
+            </div>
+            <div>
+              <dt>User</dt>
+              <dd>Email address, password hash, role and assigned locations. There is no name field.</dd>
+            </div>
+            <div>
+              <dt>Kiosk</dt>
+              <dd>Name, location, secret hash and the last time it contacted the server.</dd>
+            </div>
+            <div>
+              <dt>Code</dt>
+              <dd>Amount, currency, reference, description, nonce, signature, issue time, expiry time and status.</dd>
+            </div>
+            <div>
+              <dt>Payment</dt>
+              <dd>Gateway reference, approved or declined status, amount and time.</dd>
+            </div>
+            <div>
+              <dt>Security events and audit log</dt>
+              <dd>The event type, time, source address, and the kiosk or user involved.</dd>
+            </div>
+          </dl>
+        </section>
 
-    <section class="legal-section">
-      <h2>4. How long a code lives</h2>
-      <p>A code lasts 90 seconds by default. It works once. After 90 seconds the server refuses it and marks it expired. The setting can change the lifetime, but production refuses a value above 300 seconds.</p>
-    </section>
+        <section class="doc-card" id="card-data">
+          <h2>2. No card data</h2>
+          <p>Signum does not ask for a card number, a security code or an expiry date. No card data is stored. The pay page has no card field.</p>
+        </section>
 
-    <section class="legal-section">
-      <h2>5. Who to contact</h2>
-      <p>Contact the organisation that showed the code. It holds the record of your payment. For a problem with the platform itself, contact the operator who runs this installation.</p>
-    </section>
-  </div>
+        <div class="doc-pair">
+          <section class="doc-card" id="gateway">
+            <h2>3. The payment gateway is simulated</h2>
+            <p>The gateway is a demo adapter. It moves no money. It records a reference and a status, and that is all.</p>
+          </section>
+
+          <section class="doc-card" id="lifetime">
+            <h2>4. How long a code lives</h2>
+            <p>A code lasts 90 seconds by default. It works once. After 90 seconds the server refuses it and marks it expired. The setting can change the lifetime, but production refuses a value above 300 seconds.</p>
+          </section>
+        </div>
+
+        <section class="doc-card doc-contact" id="contact">
+          <h2>5. Who to contact</h2>
+          <p>Contact the organisation that showed the code. It holds the record of your payment. For a problem with the platform itself, contact the operator who runs this installation.</p>
+          <div class="doc-contact-actions">
+            <a class="lp-btn lp-btn-outline" href="/how">See how it works</a>
+            <a class="lp-btn lp-btn-outline" href="/faq">Read the FAQ</a>
+          </div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <section class="lp-close">
+    <div class="lp-wrap lp-close-inner">
+      <p class="lp-close-line">Open an account and make your first code.</p>
+      <a class="lp-btn lp-btn-primary" href="/register">Open an account</a>
+    </div>
+    <div class="lp-wrap">
+      <p class="lp-hero-link lp-faq-line">Questions? <a href="/faq">Read the FAQ</a>.</p>
+    </div>
+  </section>
 </main>
 
 {% include "public/_footer.html" %}
+<script src="/static/public-doc.js?v=1"></script>
 {% endblock %}

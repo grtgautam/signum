@@ -38,72 +38,102 @@
   </div>
 </div>
 
-<div class="spark-card">
-  <div>
-    <p class="spark-title">Approved payments, 30 days</p>
-    <p class="spark-meta">{{ spark_total }} payments{% if selected %} · one location{% endif %}</p>
-    <p class="kpi-tech">query {{ tech.latency_ms }} ms</p>
-  </div>
-  <svg class="sparkline" viewBox="0 0 280 48" width="280" height="48" role="img" aria-label="Approved payments per day for the last 30 days">
-    <line class="grid-line" x1="0" y1="44" x2="280" y2="44"></line>
-    <line class="grid-line" x1="0" y1="24" x2="280" y2="24"></line>
-    <polygon class="area" points="0,48 {{ spark_line }} 280,48"></polygon>
-    <polyline class="line" points="{{ spark_line }}"></polyline>
-    <circle class="dot" cx="{{ spark[-1].x }}" cy="{{ spark[-1].y }}" r="2.4"></circle>
-  </svg>
-</div>
+<div class="dash-split">
+  <div class="dash-main">
+    {% if payments %}
+    <div class="card table-card">
+      <div class="table-card-head">
+        <h2 class="h3">Today's payments</h2>
+        <a class="inline-cta" href="/app/transactions">All transactions</a>
+      </div>
+      <table class="table">
+        <thead><tr><th scope="col">Time</th><th scope="col">Kiosk</th><th scope="col">Reference</th><th scope="col">Key</th><th scope="col" class="num">Amount</th><th scope="col">Status</th></tr></thead>
+        <tbody>
+        {% for transaction, request_row, kiosk in payments %}
+          <tr>
+            <td class="stamp">{{ transaction.created_at | clock }}</td>
+            <td>{{ kiosk.name }}</td>
+            <td><a class="mono" href="/app/transactions/{{ request_row.id }}" data-drawer>{{ transaction.reference }}</a></td>
+            <td class="mono">{{ request_row.key_id }}</td>
+            <td class="num">{{ transaction.amount_minor | money(request_row.currency) }}</td>
+            <td><span class="badge {{ 'badge-ok' if transaction.status == 'approved' else 'badge-danger' }}">{{ transaction.status }}</span></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <img src="/static/img/empty-transactions.webp" alt="" width="420" height="420" loading="lazy">
+      <strong>No payments today yet</strong>
+      <p>The first accepted code appears here with its amount, kiosk and reference.</p>
+    </div>
+    {% endif %}
 
-<div class="section-head">
-  <h2 class="h3">Today's payments</h2>
-  <a class="inline-cta" href="/app/transactions">All transactions</a>
-</div>
-{% if payments %}
-<table class="table">
-  <thead><tr><th scope="col">Time</th><th scope="col">Kiosk</th><th scope="col">Reference</th><th scope="col">Key</th><th scope="col" class="num">Amount</th><th scope="col">Status</th></tr></thead>
-  <tbody>
-  {% for transaction, request_row, kiosk in payments %}
-    <tr>
-      <td class="stamp num">{{ transaction.created_at | clock }}</td>
-      <td>{{ kiosk.name }}</td>
-      <td><a class="mono" href="/app/transactions/{{ request_row.id }}" data-drawer>{{ transaction.reference }}</a></td>
-      <td class="mono">{{ request_row.key_id }}</td>
-      <td class="num">{{ transaction.amount_minor | money(request_row.currency) }}</td>
-      <td><span class="badge {{ 'badge-ok' if transaction.status == 'approved' else 'badge-danger' }}">{{ transaction.status }}</span></td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% else %}
-  <div class="empty-state">
-    <img src="/static/img/empty-transactions.webp" alt="" width="420" height="420" loading="lazy">
-    <strong>No payments today yet</strong>
-    <p>The first accepted code appears here with its amount, kiosk and reference.</p>
+    {% if recent %}
+    <div class="card table-card">
+      <div class="table-card-head">
+        <h2 class="h3">Recent security events</h2>
+        <a class="inline-cta" href="/app/security-events">All events</a>
+      </div>
+      <table class="table">
+        <thead><tr><th scope="col">Time</th><th scope="col">Kiosk</th><th scope="col">Type</th><th scope="col">Source</th></tr></thead>
+        <tbody>
+        {% for e in recent %}
+          <tr>
+            <td class="stamp">{{ e.created_at | clock }}</td>
+            <td>{% if e.kiosk_id_verified %}{{ kiosk_names.get(e.kiosk_id_verified, e.kiosk_id_verified) }}{% elif e.kiosk_id_claimed %}<code>{{ e.kiosk_id_claimed }}</code> <span class="badge badge-warn">claimed</span>{% else %}—{% endif %}</td>
+            <td>{{ labels.get(e.type, e.type) }}</td>
+            <td class="stamp">{{ e.source_ip or '—' }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <img src="/static/img/empty-events.webp" alt="" width="420" height="420" loading="lazy">
+      <strong>No refusals today</strong>
+      <p>A refused code appears here with its type, its kiosk and its source address.</p>
+    </div>
+    {% endif %}
   </div>
-{% endif %}
 
-<div class="section-head">
-  <h2 class="h3">Recent security events</h2>
-  <a class="inline-cta" href="/app/security-events">All events</a>
+  <aside class="dash-side">
+    <div class="spark-card">
+      <div>
+        <p class="spark-title">Approved payments, 30 days</p>
+        <p class="spark-meta">{{ spark_total }} payments{% if selected %} · one location{% endif %}</p>
+        <p class="kpi-tech">query {{ tech.latency_ms }} ms</p>
+      </div>
+      <svg class="sparkline" viewBox="0 0 280 48" width="280" height="48" role="img" aria-label="Approved payments per day for the last 30 days">
+        <line class="grid-line" x1="0" y1="44" x2="280" y2="44"></line>
+        <line class="grid-line" x1="0" y1="24" x2="280" y2="24"></line>
+        <polygon class="area" points="0,48 {{ spark_line }} 280,48"></polygon>
+        <polyline class="line" points="{{ spark_line }}"></polyline>
+        <circle class="dot" cx="{{ spark[-1].x }}" cy="{{ spark[-1].y }}" r="2.4"></circle>
+      </svg>
+    </div>
+
+    <div class="card">
+      <h2 class="h3">Kiosks in scope</h2>
+      {% if kiosks %}
+      <dl class="facts">
+        {% for k in kiosks %}
+        <div>
+          <dt>{{ k.name }}</dt>
+          <dd>
+            <span class="badge {{ 'badge-ok' if k.status == 'active' else 'badge-muted' }}">{{ k.status }}</span>
+            {% if k in marked %}<span class="badge badge-warn">needs inspection</span>{% endif %}
+          </dd>
+        </div>
+        {% endfor %}
+      </dl>
+      {% else %}
+      <p class="muted small">No kiosks in this view.</p>
+      {% endif %}
+      <p><a class="btn btn-quiet btn-sm" href="/app/kiosks">All kiosks</a></p>
+    </div>
+  </aside>
 </div>
-{% if recent %}
-<table class="table">
-  <thead><tr><th scope="col">Time</th><th scope="col">Kiosk</th><th scope="col">Type</th><th scope="col">Source</th></tr></thead>
-  <tbody>
-  {% for e in recent %}
-    <tr>
-      <td class="stamp">{{ e.created_at | clock }}</td>
-      <td>{% if e.kiosk_id_verified %}{{ kiosk_names.get(e.kiosk_id_verified, e.kiosk_id_verified) }}{% elif e.kiosk_id_claimed %}<code>{{ e.kiosk_id_claimed }}</code> <span class="badge badge-warn">claimed</span>{% else %}—{% endif %}</td>
-      <td>{{ labels.get(e.type, e.type) }}</td>
-      <td class="stamp">{{ e.source_ip or '—' }}</td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% else %}
-  <div class="empty-state">
-    <img src="/static/img/empty-events.webp" alt="" width="420" height="420" loading="lazy">
-    <strong>No refusals today</strong>
-    <p>A refused code appears here with its type, its kiosk and its source address.</p>
-  </div>
-{% endif %}
 {% endblock %}

@@ -4,67 +4,92 @@
 {% block heading %}Settings{% endblock %}
 {% block subhead %}<p class="page-sub">The organisation profile, its signing key and the public addresses that let anyone check a code.</p>{% endblock %}
 {% block content %}
-<div class="card wide">
-  <h2 class="h3">Organisation</h2>
-  <dl class="rows">
-    <div><dt>Name</dt><dd>{{ ctx.organisation.name }}</dd></div>
-    <div><dt>Organisation ID</dt><dd><code>{{ ctx.organisation.id }}</code></dd></div>
-    <div><dt>Status</dt><dd><span class="badge {{ 'badge-ok' if ctx.organisation.status == 'active' else 'badge-warn' }}">{{ ctx.organisation.status }}</span></dd></div>
-    <div><dt>Active kiosk limit</dt><dd>{{ ctx.organisation.tier_limit }}</dd></div>
-    <div><dt>Locations</dt><dd>{{ locations | length }}</dd></div>
-    <div><dt>Active staff</dt><dd>{{ members }}</dd></div>
-  </dl>
-</div>
+<div class="dash-split">
+  <div class="dash-main">
+    <div class="card">
+      <h2 class="h3">Organisation</h2>
+      <dl class="facts">
+        <div><dt>Name</dt><dd>{{ ctx.organisation.name }}</dd></div>
+        <div><dt>Organisation ID</dt><dd><code>{{ ctx.organisation.id }}</code></dd></div>
+        <div><dt>Status</dt><dd><span class="badge {{ 'badge-ok' if ctx.organisation.status == 'active' else 'badge-warn' }}">{{ ctx.organisation.status }}</span></dd></div>
+        <div><dt>Locations</dt><dd>{{ locations | length }}</dd></div>
+        <div><dt>Active staff</dt><dd>{{ members }}</dd></div>
+      </dl>
+    </div>
 
-{% if ctx.is_owner %}
-<div class="card wide">
-  <h2 class="h3">Close this shop</h2>
-  <p class="muted small">A closed shop stops working. Its kiosks cannot issue codes, its payment pages refuse codes, and staff cannot sign in. No row is deleted, and you can reopen the shop from this page.</p>
-  {% if close_error %}<div class="banner banner-danger" role="alert">{{ close_error }}</div>{% endif %}
-  <form method="post" action="/app/settings/close" class="row-form">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    <label class="field"><span>Type the shop name to confirm</span>
-      <input type="text" name="confirm" required autocomplete="off" placeholder="{{ ctx.organisation.name }}"></label>
-    <button class="btn btn-danger" type="submit">Close shop</button>
-  </form>
-</div>
+    {% if ctx.is_owner %}
+    <div class="card">
+      <h2 class="h3">Change the shop name</h2>
+      <p class="muted small">The name appears on the kiosk screen and on every page of this console. Two to 120 characters.</p>
+      {% if name_error %}<div class="banner banner-danger" role="alert">{{ name_error }}</div>{% endif %}
+      <form method="post" action="/app/settings/name" class="row-form">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label class="field"><span>Organisation name</span>
+          <input type="text" name="name" value="{{ ctx.organisation.name }}" required minlength="2" maxlength="120"></label>
+        <button class="btn btn-secondary" type="submit">Save name</button>
+      </form>
+    </div>
 
-<div class="card wide">
-  <h2 class="h3">Change the shop name</h2>
-  <p class="muted small">The name appears on the kiosk screen and on every page of this console. Two to 120 characters.</p>
-  {% if name_error %}<div class="banner banner-danger" role="alert">{{ name_error }}</div>{% endif %}
-  <form method="post" action="/app/settings/name" class="row-form">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    <label class="field"><span>Organisation name</span>
-      <input type="text" name="name" value="{{ ctx.organisation.name }}" required minlength="2" maxlength="120"></label>
-    <button class="btn btn-secondary" type="submit">Save name</button>
-  </form>
-</div>
-{% endif %}
+    <div class="card">
+      <h2 class="h3">Company logo</h2>
+      <p class="muted small">This logo appears on the kiosk screen. A square or wide picture works best. JPG, PNG or WebP, up to 2 MB.</p>
+      {% if logo_error %}<div class="banner banner-danger" role="alert">{{ logo_error }}</div>{% endif %}
+      {% if has_logo %}
+      <img class="org-logo-preview" src="{{ logo_url }}" alt="{{ ctx.organisation.name }} logo" width="200" height="90">
+      <form method="post" action="/app/settings/logo/remove" class="inline-form"
+            data-confirm="Remove the company logo? The kiosk goes back to the Signum mark.">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="btn btn-quiet" type="submit">Remove the logo</button>
+      </form>
+      {% endif %}
+      <form method="post" action="/app/settings/logo" enctype="multipart/form-data" class="row-form">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label class="field"><span>Logo file (JPG, PNG or WebP, up to 2 MB)</span>
+          <input type="file" name="logo" accept="image/jpeg,image/png,image/webp" required></label>
+        <button class="btn btn-secondary" type="submit">Save logo</button>
+      </form>
+    </div>
 
-<div class="card wide">
-  <h2 class="h3">Signing and lifetime</h2>
-  <dl class="rows">
-    <div><dt>Signature</dt><dd>ECDSA P-256 with SHA-256</dd></div>
-    <div><dt>Key id</dt><dd>{% if key %}<code>{{ key.key_id }}</code>{% else %}—{% endif %}</dd></div>
-    <div><dt>Code lifetime</dt><dd>{{ ttl }} seconds</dd></div>
-    <div><dt>Private key</dt><dd>Encrypted at rest · never returned</dd></div>
-  </dl>
-</div>
+    <div class="card">
+      <h2 class="h3">Close this shop</h2>
+      <p class="muted small">A closed shop stops working. Its kiosks cannot issue codes, its payment pages refuse codes, and staff cannot sign in. No row is deleted, and you can reopen the shop from this page.</p>
+      {% if close_error %}<div class="banner banner-danger" role="alert">{{ close_error }}</div>{% endif %}
+      <form method="post" action="/app/settings/close" class="row-form">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label class="field"><span>Type the shop name to confirm</span>
+          <input type="text" name="confirm" required autocomplete="off" placeholder="{{ ctx.organisation.name }}"></label>
+        <button class="btn btn-danger" type="submit">Close shop</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
 
-<div class="card wide">
-  <h2 class="h3">Published public key</h2>
-  <p class="muted small">Both addresses are public. They carry the public half of the key only, and can be cached by any client.</p>
-  <dl class="rows">
-    <div><dt>JSON key map</dt><dd><code class="link">{{ json_url }}</code></dd></div>
-    <div><dt>PEM public key</dt><dd><code class="link">{{ pem_url }}</code></dd></div>
-  </dl>
-  <p><a class="btn btn-secondary btn-sm" href="{{ pem_url }}">Open PEM</a> <a class="btn btn-quiet btn-sm" href="/app/public-key">Key details</a></p>
-</div>
+  <aside class="dash-side">
+    <div class="card">
+      <h2 class="h3">Signing and lifetime</h2>
+      <dl class="facts">
+        <div><dt>Signature</dt><dd>ECDSA P-256 with SHA-256</dd></div>
+        <div><dt>Key id</dt><dd>{% if key %}<code>{{ key.key_id }}</code>{% else %}—{% endif %}</dd></div>
+        <div><dt>Code lifetime</dt><dd>{{ ttl }} seconds</dd></div>
+        <div><dt>Private key</dt><dd>Encrypted at rest · never returned</dd></div>
+      </dl>
+    </div>
 
-<div class="card wide">
-  <h2 class="h3">Data policy</h2>
-  <p class="muted small">No card number, expiry date or security code is collected. Staff e-mail addresses are used for sign-in and the audit log. A refused code stores a type, a time, the kiosk if identified, and the source address.</p>
-  <p class="muted small">A suspended organisation keeps its data and loses only the ability to issue codes. The operator console cannot read tenant records.</p>
+    <div class="card">
+      <h2 class="h3">Published public key</h2>
+      <p class="muted small">Both addresses are public. They carry the public half of the key only, and can be cached by any client.</p>
+      <dl class="facts">
+        <div><dt>JSON key map</dt><dd><code class="link">{{ json_url }}</code></dd></div>
+        <div><dt>PEM public key</dt><dd><code class="link">{{ pem_url }}</code></dd></div>
+      </dl>
+      <p><a class="btn btn-secondary btn-sm" href="{{ pem_url }}">Open PEM</a> <a class="btn btn-quiet btn-sm" href="/app/public-key">Key details</a></p>
+    </div>
+
+    <div class="card">
+      <h2 class="h3">Data policy</h2>
+      <p class="muted small">No card number, expiry date or security code is collected. Staff e-mail addresses are used for sign-in and the audit log. A refused code stores a type, a time, the kiosk if identified, and the source address.</p>
+      <p class="muted small">A suspended organisation keeps its data and loses only the ability to issue codes. The operator console cannot read tenant records.</p>
+    </div>
+  </aside>
 </div>
 {% endblock %}

@@ -87,6 +87,16 @@
     });
   });
 
+  /* Whole-row links: a click anywhere on the row opens the same address as the
+     link in it, except on a link, button, form or field inside the row. */
+  Array.prototype.forEach.call(document.querySelectorAll("tr[data-row-href]"), function (row) {
+    row.addEventListener("click", function (event) {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (event.target.closest("a, button, input, select, textarea, label, form")) return;
+      window.location.href = row.getAttribute("data-row-href");
+    });
+  });
+
   /* Transaction drawer. The link still works as a normal page if the fetch or
      the dialog API is unavailable, or if scripting is off. */
   var dialog = document.getElementById("drawer");

@@ -33,6 +33,28 @@ async def test_fr_15_location_lifecycle(client):
     assert "inactive" in listing.text
 
 
+async def test_fr_15_blank_location_name_is_refused(client):
+    await make_org()
+    await signin(client)
+    token = csrf((await client.get("/app/locations")).text)
+
+    created = await client.post(
+        "/app/locations", data={"name": "   ", "csrf": token}
+    )
+    assert created.status_code == 400
+    assert "must be 1 to 120 characters" in created.text
+    assert "Parking, Kaunas" in (await client.get("/app/locations")).text
+
+    location_id = await first_location(client)
+    renamed = await client.post(
+        f"/app/locations/{location_id}/rename", data={"name": "  ", "csrf": token}
+    )
+    assert renamed.status_code == 400
+    assert "must be 1 to 120 characters" in renamed.text
+    page = await client.get(f"/app/locations/{location_id}")
+    assert "Parking, Kaunas" in page.text
+
+
 async def test_fr_15_inactive_location_stops_its_kiosks(client):
     await make_org()
     await signin(client)

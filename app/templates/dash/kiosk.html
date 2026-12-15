@@ -10,108 +10,115 @@
     {{ mark.issued }} codes issued in ten minutes, {{ mark.scanned }} scanned.</div>
 {% endif %}
 
-<div class="card wide">
-  <dl class="rows">
-    <div><dt>Location</dt><dd><a href="/app/locations/{{ location.id }}">{{ location.name }}</a></dd></div>
-    <div><dt>Status</dt><dd><span class="badge {{ 'badge-ok' if kiosk.status == 'active' else 'badge-muted' }}">{{ kiosk.status }}</span></dd></div>
-    <div><dt>Kiosk ID</dt><dd><code>{{ kiosk.id }}</code></dd></div>
-    <div><dt>Kiosk address</dt><dd>
-      <p class="copy-line">
-        <code>{{ settings.app_base_url.rstrip('/') }}/kiosk</code>
-        <button class="btn btn-quiet btn-sm" type="button"
-                data-copy="{{ settings.app_base_url.rstrip('/') }}/kiosk">Copy the address</button>
-      </p>
-      <span class="muted small">Open this address on the kiosk and enter the id and the secret.</span>
-    </dd></div>
-    <div><dt>Enrolled</dt><dd>{{ kiosk.created_at | local_time }}</dd></div>
-    <div><dt>Last seen</dt><dd>{{ kiosk.last_seen_at | local_time }}</dd></div>
-    {% if kiosk.revoked_at %}<div><dt>Revoked</dt><dd>{{ kiosk.revoked_at | local_time }}</dd></div>{% endif %}
-  </dl>
-</div>
-
-<div class="card wide">
-  <h2 class="h3">What this kiosk charges</h2>
-  <dl class="rows">
-    {% if kiosk.amount_mode == 'fixed' %}
-      <div><dt>Mode</dt><dd>Fixed amount</dd></div>
-      <div><dt>Amount</dt><dd>{{ kiosk.fixed_amount_minor | money('EUR') }}</dd></div>
-      <div><dt>Service</dt><dd>{{ kiosk.fixed_label or '—' }}</dd></div>
-    {% else %}
-      <div><dt>Mode</dt><dd>The customer picks the amount</dd></div>
-      <div><dt>Maximum</dt><dd>{{ (kiosk.max_amount_minor | money('EUR')) if kiosk.max_amount_minor else 'No extra limit' }}</dd></div>
-      <div><dt>Presets</dt><dd>
-        {% if kiosk.amount_presets %}
-          {% for preset in kiosk.amount_presets %}{{ preset.label }} · {{ preset.amount_minor | money('EUR') }}{% if not loop.last %}; {% endif %}{% endfor %}
-        {% else %}None — the customer types an amount{% endif %}
-      </dd></div>
-    {% endif %}
-    <div><dt>Screen picture</dt><dd>{% if kiosk.background_image %}Set{% elif kiosk.background_scene %}{{ scene_labels.get(kiosk.background_scene, kiosk.background_scene) }} scene{% else %}The default scene{% endif %}</dd></div>
-  </dl>
-</div>
-
-{% if secret %}
-<div class="card wide">
-  <h2 class="h3">New kiosk secret</h2>
-  <div class="banner banner-warn" role="alert">Copy this secret into the kiosk now. It is shown once and cannot be shown again. The old secret stopped working the moment this page appeared.</div>
-  <dl class="rows">
-    <div><dt>Kiosk ID</dt><dd><code>{{ kiosk.id }}</code></dd></div>
-    <div><dt>Secret</dt><dd><code>{{ secret }}</code></dd></div>
-  </dl>
-  <p class="muted small">Open the kiosk address above and enter both values.</p>
-</div>
-{% endif %}
-
-{% if can_manage and kiosk.status != 'revoked' %}
-<div class="card wide">
-  <h2 class="h3">Change what the screen shows and charges</h2>
-  <p class="muted small">Every change is written to the audit log with the name of the field.</p>
-  <form method="post" action="/app/kiosks/{{ kiosk.id }}/settings" enctype="multipart/form-data">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-
-    {% if has_background %}
-    <img class="background-preview" src="/kiosk/{{ kiosk.id }}/background" alt="The current screen picture of this kiosk" width="360" height="203">
+<div class="kiosk-admin">
+  <div class="kiosk-admin-main">
+    {% if secret %}
+    <div class="card">
+      <h2 class="h3">New kiosk secret</h2>
+      <div class="banner banner-warn" role="alert">Copy this secret into the kiosk now. It is shown once and cannot be shown again. The old secret stopped working the moment this page appeared.</div>
+      <dl class="rows">
+        <div><dt>Kiosk ID</dt><dd><code>{{ kiosk.id }}</code></dd></div>
+        <div><dt>Secret</dt><dd><code>{{ secret }}</code></dd></div>
+      </dl>
+      <p class="muted small">Open the kiosk address and enter both values.</p>
+    </div>
     {% endif %}
 
-    {% include "dash/_kiosk_fields.html" %}
+    {% if can_manage and kiosk.status != 'revoked' %}
+    <div class="card">
+      <h2 class="h3">Change what the screen shows and charges</h2>
+      <p class="muted small">Every change is written to the audit log with the name of the field.</p>
+      <form method="post" action="/app/kiosks/{{ kiosk.id }}/settings" enctype="multipart/form-data">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
 
-    <button class="btn btn-primary" type="submit">Save the settings</button>
-  </form>
-  {% if has_background %}
-  <form method="post" action="/app/kiosks/{{ kiosk.id }}/background/remove" class="inline-form"
-        data-confirm="Remove the screen picture? The kiosk goes back to the default scene.">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    <button class="btn btn-quiet" type="submit">Remove the picture</button>
-  </form>
-  {% endif %}
-</div>
-{% elif kiosk.status != 'revoked' %}
-<div class="card wide">
-  <p class="muted">You can see these settings but not change them. Only an owner or a manager
-    can edit a kiosk.</p>
-</div>
-{% endif %}
+        {% include "dash/_kiosk_fields.html" %}
 
-{% if can_manage and kiosk.status != 'revoked' %}
-<div class="card">
-  <h2 class="h3">Actions</h2>
-  {% if kiosk.status == 'active' %}
-  <form method="post" action="/app/kiosks/{{ kiosk.id }}/disable" class="inline-form">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    <button class="btn btn-secondary" type="submit">Disable</button>
-  </form>
-  {% endif %}
-  <form method="post" action="/app/kiosks/{{ kiosk.id }}/rotate" class="inline-form"
-        data-confirm="Rotate the secret? The secret in the kiosk stops working at once, and the new one is shown only once.">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    <button class="btn btn-secondary" type="submit">Rotate secret</button>
-  </form>
-  <form method="post" action="/app/kiosks/{{ kiosk.id }}/revoke" class="inline-form"
-        data-confirm="Revoke this kiosk? Codes already issued stop working and this cannot be undone.">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    <button class="btn btn-danger" type="submit">Revoke</button>
-  </form>
-  <p class="muted small">A disabled kiosk can be enabled again by enrolling it; a revoked one cannot. A rotated secret keeps the kiosk, its location and its history.</p>
+        <div class="kiosk-form-actions">
+          <button class="btn btn-primary" type="submit">Save the settings</button>
+        </div>
+      </form>
+      {% if has_background %}
+      <form method="post" action="/app/kiosks/{{ kiosk.id }}/background/remove" class="kiosk-remove-picture"
+            data-confirm="Remove the screen picture? The kiosk goes back to the default scene.">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="btn btn-quiet" type="submit">Remove the picture</button>
+      </form>
+      {% endif %}
+    </div>
+    {% elif kiosk.status != 'revoked' %}
+    <div class="card">
+      <p class="muted">You can see these settings but not change them. Only an owner or a manager
+        can edit a kiosk.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <aside class="kiosk-admin-side">
+    <div class="card">
+      <h2 class="h3">Kiosk details</h2>
+      <dl class="kiosk-facts">
+        <div><dt>Location</dt><dd><a href="/app/locations/{{ location.id }}">{{ location.name }}</a></dd></div>
+        <div><dt>Status</dt><dd><span class="badge {{ 'badge-ok' if kiosk.status == 'active' else 'badge-muted' }}">{{ kiosk.status }}</span></dd></div>
+        <div><dt>Kiosk ID</dt><dd><code>{{ kiosk.id }}</code></dd></div>
+        <div><dt>Kiosk address</dt><dd>
+          <p class="copy-line">
+            <code>{{ settings.app_base_url.rstrip('/') }}/kiosk</code>
+            <button class="btn btn-quiet btn-sm" type="button"
+                    data-copy="{{ settings.app_base_url.rstrip('/') }}/kiosk">Copy the address</button>
+          </p>
+          <span class="muted small">Open this address on the kiosk and enter the id and the secret.</span>
+        </dd></div>
+        <div><dt>Enrolled</dt><dd>{{ kiosk.created_at | local_time }}</dd></div>
+        <div><dt>Last seen</dt><dd>{{ kiosk.last_seen_at | local_time }}</dd></div>
+        {% if kiosk.revoked_at %}<div><dt>Revoked</dt><dd>{{ kiosk.revoked_at | local_time }}</dd></div>{% endif %}
+      </dl>
+    </div>
+
+    <div class="card">
+      <h2 class="h3">What this kiosk charges</h2>
+      <dl class="kiosk-facts">
+        {% if kiosk.amount_mode == 'fixed' %}
+          <div><dt>Mode</dt><dd>Fixed amount</dd></div>
+          <div><dt>Amount</dt><dd>{{ kiosk.fixed_amount_minor | money('EUR') }}</dd></div>
+          <div><dt>Service</dt><dd>{{ kiosk.fixed_label or '—' }}</dd></div>
+        {% else %}
+          <div><dt>Mode</dt><dd>The customer picks the amount</dd></div>
+          <div><dt>Maximum</dt><dd>{{ (kiosk.max_amount_minor | money('EUR')) if kiosk.max_amount_minor else 'No extra limit' }}</dd></div>
+          <div><dt>Presets</dt><dd>
+            {% if kiosk.amount_presets %}
+              {% for preset in kiosk.amount_presets %}{{ preset.label }} · {{ preset.amount_minor | money('EUR') }}{% if not loop.last %}; {% endif %}{% endfor %}
+            {% else %}None — the customer types an amount{% endif %}
+          </dd></div>
+        {% endif %}
+        <div><dt>Screen picture</dt><dd>{% if kiosk.background_image %}Set{% elif kiosk.background_scene %}{{ scene_labels.get(kiosk.background_scene, kiosk.background_scene) }} scene{% else %}The default scene{% endif %}</dd></div>
+      </dl>
+    </div>
+
+    {% if can_manage and kiosk.status != 'revoked' %}
+    <div class="card">
+      <h2 class="h3">Actions</h2>
+      <div class="action-stack">
+        {% if kiosk.status == 'active' %}
+        <form method="post" action="/app/kiosks/{{ kiosk.id }}/disable">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="btn btn-secondary" type="submit">Disable</button>
+        </form>
+        {% endif %}
+        <form method="post" action="/app/kiosks/{{ kiosk.id }}/rotate"
+              data-confirm="Rotate the secret? The secret in the kiosk stops working at once, and the new one is shown only once.">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="btn btn-secondary" type="submit">Rotate secret</button>
+        </form>
+        <form method="post" action="/app/kiosks/{{ kiosk.id }}/revoke"
+              data-confirm="Revoke this kiosk? Codes already issued stop working and this cannot be undone.">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="btn btn-danger" type="submit">Revoke</button>
+        </form>
+      </div>
+      <p class="muted small">A disabled kiosk can be enabled again by enrolling it; a revoked one cannot. A rotated secret keeps the kiosk, its location and its history.</p>
+    </div>
+    {% endif %}
+  </aside>
 </div>
-{% endif %}
 <script src="/static/kiosk_settings.js?v=1"></script>
 {% endblock %}

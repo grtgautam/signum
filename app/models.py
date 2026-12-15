@@ -36,15 +36,20 @@ class Organisation(Base):
         CheckConstraint(
             "status IN ('active', 'suspended', 'closed')", name="organisations_status_ck"
         ),
-        CheckConstraint("tier_limit > 0", name="organisations_tier_ck"),
     )
 
     id: Mapped[str] = mapped_column(String(16), primary_key=True)
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     status: Mapped[str] = mapped_column(String(16), nullable=False, server_default="active")
-    tier_limit: Mapped[int] = mapped_column(Integer, nullable=False, server_default="10")
     signing_key_id: Mapped[str | None] = mapped_column(
         String(16), ForeignKey("signing_keys.key_id", name="organisations_signing_key_fk"), nullable=True
+    )
+    # The company logo shown on the kiosk header. Bytes in the row, like the
+    # kiosk screen picture, so a restart does not lose it.
+    logo_image: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    logo_mime: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    logo_updated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )
     created_at: Mapped[datetime] = _ts()
 

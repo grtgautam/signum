@@ -15,7 +15,6 @@ from ..security import keys, passwords
 from ..settings import Settings
 from . import audit
 
-TRIAL_KIOSKS = 10
 ROLES = {"owner", "manager", "viewer"}
 
 
@@ -99,7 +98,7 @@ async def register(
     if problem:
         raise RegistrationError(problem)
 
-    org = Organisation(id=new_id(), name=org_name, status="active", tier_limit=TRIAL_KIOSKS)
+    org = Organisation(id=new_id(), name=org_name, status="active")
     session.add(org)
     await session.flush()
 
@@ -145,6 +144,8 @@ async def invite(
         raise InviteError("Choose at least one location for a manager or a viewer.")
     if role == "owner":
         location_ids = []
+    # The same location sent twice is one link, not a primary-key clash.
+    location_ids = list(dict.fromkeys(location_ids))
 
     # a location id from another organisation must not be attached
     if location_ids:

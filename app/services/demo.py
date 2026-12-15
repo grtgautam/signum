@@ -199,7 +199,7 @@ async def issue(
 
 async def reuse(session: AsyncSession, settings: Settings, address: str) -> str:
     """Run a second scan of a demo code and return the refusal reason."""
-    if "/pay/" not in address:
+    if not isinstance(address, str) or "/pay/" not in address:
         raise DemoError("This is not a payment address.")
     token_part = address.split("/pay/", 1)[-1].split("?", 1)[0].split("#", 1)[0]
     if "." not in token_part:

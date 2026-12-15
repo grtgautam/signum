@@ -210,18 +210,6 @@ async def enrol(
     if clash:
         raise KioskError("A kiosk with this name already exists at this location.")
 
-    active = (
-        await session.execute(
-            select(func.count()).select_from(Kiosk).where(
-                Kiosk.organisation_id == ctx.org_id, Kiosk.status == "active"
-            )
-        )
-    ).scalar_one()
-    if active >= ctx.organisation.tier_limit:
-        raise KioskError(
-            f"This organisation has reached its limit of {ctx.organisation.tier_limit} active kiosks."
-        )
-
     secret = keys.new_kiosk_secret()
     kiosk = Kiosk(
         id=new_id(), location_id=location.id, organisation_id=ctx.org_id, name=name,
