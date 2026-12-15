@@ -4,51 +4,63 @@
 {% block body %}
 {% include "_topbar.html" %}
 <main class="shell wide">
-  <div class="legal">
+  <div class="safety-wrap">
     <div class="shell-head">
       <p class="eyebrow">Safety</p>
       <h1 class="h2">What protects the payment</h1>
-      <p class="muted">Short facts a customer can check before paying.</p>
+      <p class="muted">Short facts a customer can check before paying—no card terminal and no card data.</p>
     </div>
 
-    <section class="legal-section">
-      <h2>A code lasts 90 seconds</h2>
-      <p>The countdown on the screen is the life of the code. After it reaches zero the server
-        refuses the code, on every phone, and the kiosk shows that it has expired.</p>
-    </section>
+    <div class="step-pipeline" aria-label="Protection layers">
+      <div class="pipe-step is-ok"><strong>01 · ECDSA P-256</strong><span>Signed by the shop</span></div>
+      <div class="pipe-step is-ok"><strong>02 · 90 seconds</strong><span>Short code lifetime</span></div>
+      <div class="pipe-step is-ok"><strong>03 · Single use</strong><span>Locked on first scan</span></div>
+      <div class="pipe-step is-ok"><strong>04 · Zero card data</strong><span>Nothing stored</span></div>
+    </div>
 
-    <section class="legal-section">
-      <h2>One code, one phone, one payment</h2>
-      <p>The phone that scans first may reopen the page until it pays. A second phone on the same
-        code sees a refusal page, and the attempt is recorded as a security event. The payment can
-        be taken once, never twice.</p>
-    </section>
+    <figure class="how-photo">
+      <img src="/static/img/safety-verify.webp" alt="A customer holds a smartphone showing a green Code verified badge and 22.00 EUR in front of a self-service QR kiosk, with no card terminal." width="1344" height="756" fetchpriority="high" decoding="async">
+    </figure>
 
-    <section class="legal-section">
-      <h2>The amount cannot be changed</h2>
-      <p>The amount and the reference are inside the signature. A changed amount, a changed kiosk
-        or a changed character in the address is refused with the reason “changed” or “not
-        genuine”.</p>
-    </section>
+    <div class="safety-grid">
+      <section class="safety-card">
+        <span class="safety-num">01</span>
+        <h2>A code lasts 90 seconds</h2>
+        <p>The countdown on the screen is the life of the code. After it reaches zero the server refuses the code on every phone, and the kiosk shows that it has expired.</p>
+      </section>
 
-    <section class="legal-section">
-      <h2>No card data</h2>
-      <p>The pay page asks for no card number, no security code and no expiry date. This demo
-        gateway moves no money.</p>
-    </section>
+      <section class="safety-card">
+        <span class="safety-num">02</span>
+        <h2>One code, one phone, one payment</h2>
+        <p>The phone that scans first may reopen its own page until it pays. A second phone on the same code is refused, and the attempt is recorded as a security event.</p>
+      </section>
 
-    <section class="legal-section">
-      <h2>If the page refuses the code</h2>
-      <p>The page says why in one line: expired, already used, not genuine, changed, no longer
-        valid or not recognised. No payment was taken. Ask the staff for a new code, and do not pay
-        on any page that is not this service.</p>
-    </section>
+      <section class="safety-card">
+        <span class="safety-num">03</span>
+        <h2>The amount cannot be changed</h2>
+        <p>The amount and the kiosk are inside the signature. A changed amount, a changed kiosk, or a changed character is refused before any payment page opens.</p>
+      </section>
 
-    <section class="legal-section">
-      <h2>Check a code yourself</h2>
-      <p>Open <a href="/verify">the check page</a> and paste an address. The signature is checked on
-        your own device, and nothing is sent to the server.</p>
-    </section>
+      <section class="safety-card">
+        <span class="safety-num">04</span>
+        <h2>No card data</h2>
+        <p>The pay page asks for no card number, no security code, and no expiry date. This demo gateway moves no money.</p>
+      </section>
+
+      <section class="safety-card">
+        <span class="safety-num">05</span>
+        <h2>If the page refuses the code</h2>
+        <p>The page states why in one line: expired, already used, not genuine, changed, no longer valid, or not recognised. Ask staff for a fresh code on the screen.</p>
+      </section>
+
+      <section class="safety-card">
+        <span class="safety-num">06</span>
+        <h2>The phone checks the code</h2>
+        <p>The code on the screen is made for that kiosk and that amount. Your phone checks the signature before it shows the amount. A scan that does not match is refused.</p>
+      </section>
+    </div>
+
+    <p class="lp-limit">A physical sticker placed over a kiosk screen that sends the phone elsewhere is a limit of any QR code. Always check that the address belongs to this service.</p>
   </div>
 </main>
 

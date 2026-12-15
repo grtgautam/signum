@@ -24,6 +24,9 @@
     <a class="btn btn-quiet" href="/app/locations/{{ location.id }}">Back to the location</a>
   </div>
 {% else %}
+  <figure class="dash-photo">
+    <img src="/static/img/kiosk-enrol.webp" alt="A hand sets up a small tablet kiosk on a wooden stand on a café counter, with a card showing a QR code in its base." width="1344" height="756" loading="lazy" decoding="async">
+  </figure>
   <form class="card wide" method="post" action="/app/locations/{{ location.id }}/kiosks/new"
         enctype="multipart/form-data">
     <input type="hidden" name="csrf" value="{{ csrf }}">

@@ -16,6 +16,18 @@ from . import audit, screen
 
 MAX_AMOUNT_MINOR = 99_999_999
 MAX_PRESETS = 6
+# The built-in screen scenes that ship with the app. A scene is only a file name;
+# an uploaded picture still wins over it.
+SCENES = {
+    "cafe": "kiosk-bg-cafe.webp",
+    "parking": "kiosk-bg-parking.webp",
+    "store": "kiosk-bg-store.webp",
+}
+SCENE_LABELS = {
+    "cafe": "Coffee counter",
+    "parking": "Rooftop car park",
+    "store": "Small self-service shop",
+}
 MODES = {"fixed": "fixed", "customer": "customer"}
 _AMOUNT = re.compile(r"^\d{1,6}([.,]\d{1,2})?$")
 
@@ -118,6 +130,31 @@ def apply_amount_settings(kiosk: Kiosk, values: AmountSettings) -> list[str]:
     return changed
 
 
+def parse_scene(value: str | None) -> str | None:
+    """An empty value is the default scene; anything else must be a known scene."""
+    raw = (value or "").strip().lower()
+    if not raw:
+        return None
+    if raw not in SCENES:
+        raise KioskError("Choose one of the built-in screen scenes.")
+    return raw
+
+
+def apply_scene(kiosk: Kiosk, scene: str | None) -> list[str]:
+    if kiosk.background_scene == scene:
+        return []
+    kiosk.background_scene = scene
+    return ["screen scene"]
+
+
+def scene_url(kiosk: Kiosk) -> str | None:
+    """The picture the screen shows: an uploaded one first, then the scene."""
+    if kiosk.background_image and kiosk.background_updated_at:
+        return f"/kiosk/{kiosk.id}/background?v={int(kiosk.background_updated_at.timestamp())}"
+    name = SCENES.get(kiosk.background_scene or "")
+    return f"/static/img/{name}" if name else None
+
+
 def set_background(kiosk: Kiosk, blob: bytes, mime: str) -> None:
     """Store picture bytes that `screen.prepare` already made small."""
     kiosk.background_image = blob
@@ -153,6 +190,7 @@ class KioskAuth:
 async def enrol(
     session: AsyncSession, ctx: Ctx, *, location_id: str, name: str,
     amounts: AmountSettings | None = None, background: bytes | None = None,
+    scene: str | None = None,
 ) -> tuple[Kiosk, str]:
     # The column holds 120 characters. Refuse a long name here so a forged form
     # post is a form error and never a database error.
@@ -191,6 +229,8 @@ async def enrol(
     )
     if amounts is not None:
         apply_amount_settings(kiosk, amounts)
+    if scene:
+        apply_scene(kiosk, scene)
     if background:
         store_background(kiosk, background)
     session.add(kiosk)

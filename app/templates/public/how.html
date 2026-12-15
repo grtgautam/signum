@@ -11,6 +11,10 @@
       <p class="muted">Four steps, and a signature that holds them together.</p>
     </div>
 
+    <figure class="how-photo">
+      <img src="/static/img/hero-parking.webp" alt="A driver at a street-side smart parking payment kiosk scans the QR code on the screen with a smartphone, with no coin slot or card reader." width="1344" height="756" loading="lazy" decoding="async">
+    </figure>
+
     <section class="legal-section">
       <h2>1. The kiosk asks for a code</h2>
       <p>The kiosk holds its own device secret and never a signing key. It sends the amount and
@@ -19,9 +23,9 @@
 
     <section class="legal-section">
       <h2>2. The server signs the amount</h2>
-      <p>The server signs nine fields with the organisation's private key: the organisation, the
-        kiosk, the amount, the currency, the issue time, the expiry, a single-use nonce and the key
-        id. The signature is made over the exact bytes a phone will read.</p>
+      <p>The server signs nine fields with the organisation's private key: the format version, the
+        organisation, the kiosk, the amount, the currency, the issue time, the expiry, a single-use
+        nonce and the key id. The signature is made over the exact bytes a phone will read.</p>
     </section>
 
     <section class="legal-section">

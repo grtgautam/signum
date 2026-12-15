@@ -12,6 +12,10 @@
       in this browser; nothing is sent to the server.</p>
   </div>
 
+  <figure class="verify-photo">
+    <img src="/static/img/verify-qr.webp" alt="A customer holds a phone showing a QR code next to a card terminal that prints a receipt." width="1400" height="934" loading="lazy" decoding="async">
+  </figure>
+
   <div class="step-pipeline" aria-label="Verification sequence">
     <div class="pipe-step"><strong>01 · Decode</strong><span>Split payload &amp; sig</span></div>
     <div class="pipe-step"><strong>02 · Origin</strong><span>Match host &amp; key</span></div>
@@ -61,10 +65,6 @@
     <li>The signature is checked against the organisation's published key.</li>
     <li>The expiry and the single-use rule are enforced when the payment is made, not here.</li>
   </ol>
-
-  <figure class="verify-photo">
-    <img src="/static/img/verify-qr.webp" alt="A customer holds a phone showing a QR code next to a card terminal that prints a receipt." width="1400" height="934" loading="lazy" decoding="async">
-  </figure>
 </main>
 
 {% include "public/_footer.html" %}

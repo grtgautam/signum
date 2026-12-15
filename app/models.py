@@ -102,6 +102,10 @@ class Kiosk(Base):
         CheckConstraint(
             "max_amount_minor IS NULL OR max_amount_minor > 0", name="kiosks_max_amount_ck"
         ),
+        CheckConstraint(
+            "background_scene IS NULL OR background_scene IN ('cafe', 'parking', 'store')",
+            name="kiosks_background_scene_ck",
+        ),
         UniqueConstraint("location_id", "name", name="kiosks_loc_name_uq"),
         Index("kiosks_org_idx", "organisation_id"),
     )
@@ -136,6 +140,9 @@ class Kiosk(Base):
     background_updated_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # A built-in scene from the shipped set, used when no picture was uploaded.
+    # NULL means the plain default scene.
+    background_scene: Mapped[str | None] = mapped_column(String(16), nullable=True)
 
 
 class Membership(Base):

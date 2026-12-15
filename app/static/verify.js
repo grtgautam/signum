@@ -19,6 +19,7 @@
   var orgEl = document.getElementById("org");
   var amountEl = document.getElementById("amount");
   var validEl = document.getElementById("valid");
+  var keyEl = document.getElementById("key");
   var footnote = document.getElementById("footnote");
   var continueBtn = document.getElementById("continue");
 
@@ -54,6 +55,7 @@
     details.hidden = true;
     continueBtn.hidden = true;
     footnote.textContent = "Do not pay. Tell the staff.";
+    footnote.hidden = false;
   }
 
   /* Browsers expose crypto.subtle only on a secure origin: https, or localhost.
@@ -69,6 +71,7 @@
     continueBtn.hidden = false;
     continueBtn.setAttribute("href", address);
     footnote.textContent = "The server still checks the signature before any payment page opens.";
+    footnote.hidden = false;
   }
 
   function foreign() {
@@ -80,6 +83,7 @@
     details.hidden = true;
     continueBtn.hidden = true;
     footnote.textContent = "Do not pay. Tell the staff.";
+    footnote.hidden = false;
   }
 
   function startCountdown(exp) {
@@ -106,10 +110,12 @@
     subtitle.textContent = "Checked on this device";
     orgEl.textContent = parts[1];
     amountEl.textContent = money(parseInt(parts[3], 10), parts[4]);
+    if (keyEl) keyEl.textContent = parts[8];
     details.hidden = false;
     continueBtn.hidden = false;
     continueBtn.setAttribute("href", address);
     footnote.textContent = "No request was sent to the server. The address belongs to the payment service.";
+    footnote.hidden = false;
     startCountdown(parseInt(parts[6], 10));
   }
 

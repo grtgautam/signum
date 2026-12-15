@@ -36,6 +36,17 @@
 </div>
 
 <div class="field-group">
+  <label class="field"><span>Screen scene</span>
+    <select name="background_scene">
+      <option value="" {{ 'selected' if not values.background_scene }}>The default scene</option>
+      <option value="cafe" {{ 'selected' if values.background_scene == 'cafe' }}>Coffee counter</option>
+      <option value="parking" {{ 'selected' if values.background_scene == 'parking' }}>Rooftop car park</option>
+      <option value="store" {{ 'selected' if values.background_scene == 'store' }}>Small self-service shop</option>
+    </select></label>
+  <p class="muted small">A built-in scene for the screen. A picture you upload below replaces it.</p>
+</div>
+
+<div class="field-group">
   <label class="field"><span>Screen picture (JPG, PNG or WebP, up to 5 MB)</span>
     <input type="file" name="background" accept="image/jpeg,image/png,image/webp"></label>
   <p class="muted small">It is shrunk to 1600 × 900 and stored in the database, so it survives a restart.

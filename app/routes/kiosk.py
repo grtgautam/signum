@@ -102,10 +102,8 @@ async def me(request: Request, session: AsyncSession = Depends(get_session)):
             "fixed_label": kiosk.fixed_label,
             "max_amount_minor": kiosk.max_amount_minor,
             "presets": kiosk.amount_presets or [],
-            "background_url": (
-                f"/kiosk/{kiosk.id}/background?v={int(kiosk.background_updated_at.timestamp())}"
-                if kiosk.background_image and kiosk.background_updated_at else None
-            ),
+            "background_scene": kiosk.background_scene,
+            "background_url": kiosks.scene_url(kiosk),
         }
     )
 

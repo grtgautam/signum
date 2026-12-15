@@ -639,8 +639,10 @@ def _kiosk_form_context(session, ctx, kiosk, location, **extra) -> dict:
             "fixed_amount": _euros(kiosk.fixed_amount_minor if kiosk else None),
             "fixed_label": (kiosk.fixed_label or "") if kiosk else "",
             "max_amount": _euros(kiosk.max_amount_minor if kiosk else None),
+            "background_scene": (kiosk.background_scene or "") if kiosk else "",
         },
         "has_background": bool(kiosk and kiosk.background_image),
+        "scene_labels": kiosks.SCENE_LABELS,
     }
     base.update(extra)
     return base
@@ -681,7 +683,7 @@ async def kiosk_new(
         request, "dash/kiosk_new.html", ctx, location=location, error=None,
         kiosk=None, secret=None, presets=_preset_rows(None),
         values={"name": "", "amount_mode": "customer", "fixed_amount": "",
-                "fixed_label": "", "max_amount": ""},
+                "fixed_label": "", "max_amount": "", "background_scene": ""},
     )
 
 
@@ -704,16 +706,18 @@ async def kiosk_create(
              "location": location, "error": message, "kiosk": None, "secret": None,
              "presets": _preset_rows_from_form(form),
              "values": {key: str(form.get(key, "")) for key in
-                        ("name", "amount_mode", "fixed_amount", "fixed_label", "max_amount")}},
+                        ("name", "amount_mode", "fixed_amount", "fixed_label", "max_amount",
+                         "background_scene")}},
             status_code=400,
         )
 
     try:
         amounts = _amounts_from_form(form)
+        scene = kiosks.parse_scene(form.get("background_scene"))
         picture = await _upload_bytes(form)
         kiosk, secret = await kiosks.enrol(
             session, ctx, location_id=location.id, name=name, amounts=amounts,
-            background=picture or None,
+            background=picture or None, scene=scene,
         )
     except kiosks.KioskError as exc:
         return failed(str(exc))
@@ -772,6 +776,8 @@ async def kiosk_settings(
     # Both checks run before the row changes, so a bad form leaves it as it was.
     try:
         values = _amounts_from_form(form)
+        # A form without the field leaves the stored scene alone.
+        scene = kiosks.parse_scene(form.get("background_scene")) if "background_scene" in form else None
     except kiosks.KioskError as exc:
         return failed(str(exc))
     picture = await _upload_bytes(form)
@@ -783,6 +789,8 @@ async def kiosk_settings(
             return failed(str(exc))
 
     changed = kiosks.apply_amount_settings(kiosk, values)
+    if "background_scene" in form:
+        changed += kiosks.apply_scene(kiosk, scene)
     if prepared is not None:
         kiosks.set_background(kiosk, *prepared)
 

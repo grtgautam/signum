@@ -118,4 +118,22 @@
       if (event.target === dialog) dialog.close();
     });
   }
+
+  /* Timed redirect on the 404 page. */
+  var redirectNote = document.getElementById("redirect-note");
+  if (redirectNote) {
+    var target = redirectNote.getAttribute("data-redirect") || "/";
+    var secs = parseInt(redirectNote.getAttribute("data-seconds") || "10", 10) || 10;
+    var updateNote = function () {
+      redirectNote.textContent = "Redirecting to the home page in " + secs + " s\u2026";
+      if (secs <= 0) {
+        clearInterval(redirectTimer);
+        window.location.replace(target);
+        return;
+      }
+      secs -= 1;
+    };
+    updateNote();
+    var redirectTimer = setInterval(updateNote, 1000);
+  }
 })();

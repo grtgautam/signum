@@ -11,26 +11,30 @@
       <div class="lp-hero-copy">
         <p class="lp-eyebrow">Signed QR payments</p>
         <h1 class="lp-h1">Every payment code, signed by the business that shows it.</h1>
-        <p class="lp-lede">A customer scans the code at your counter and pays. Each code is signed with your key, lasts 90 seconds and works once.</p>
+        <p class="lp-lede">A customer scans the code at your counter. Each code is signed with your key, lasts 90 seconds and works once.</p>
         <div class="lp-actions">
           <a class="lp-btn lp-btn-primary" href="/register">Open an account</a>
           <a class="lp-btn lp-btn-outline" href="#how">See how a scan works</a>
         </div>
-        <p class="lp-hero-link"><a href="/verify">See a live code</a> in the public checker.</p>
-        <p class="lp-hero-note">Free plan. No card details are stored.</p>
       </div>
 
-      <figure class="lp-hero-figure">
-        <!-- Photo: Tom Tillhub / Pexels (free licence) -->
-        <img src="/static/img/cafe-counter-pay.webp" alt="A customer holds her phone at a café counter while the assistant holds a card reader next to a till screen that reads 298.00 EUR and asks how to pay." width="1400" height="934" fetchpriority="high" decoding="async">
-        <figcaption class="lp-receipt">
-          <span class="lp-receipt-mark" aria-hidden="true">&#10003;</span>
-          <span class="lp-receipt-body">
-            <span class="lp-receipt-title">Payment received</span>
-            <span class="lp-receipt-line">Evertas, UAB</span>
-          </span>
-          <span class="lp-receipt-amount">EUR 24.00</span>
-        </figcaption>
+      <figure class="lp-hero-figure" data-hero-slideshow>
+        <div class="lp-slides">
+          <div class="lp-slide is-active" aria-hidden="false">
+            <img src="/static/img/hero-selfservice.webp" alt="A driver at a covered EV fast-charging station scans the QR payment code on the charger's touchscreen with a smartphone, with no card reader on the pedestal." width="1344" height="756" fetchpriority="high" decoding="async">
+          </div>
+          <div class="lp-slide" aria-hidden="true">
+            <img data-src="/static/img/hero-parking.webp" alt="A driver at a street-side smart parking payment kiosk scans the QR code on the screen with a smartphone, with no coin slot or card reader." width="1344" height="756" decoding="async">
+          </div>
+          <div class="lp-slide" aria-hidden="true">
+            <img data-src="/static/img/hero-store.webp" alt="A commuter inside a modern transit station scans the QR payment code on a freestanding touchscreen ticket kiosk with a smartphone." width="1344" height="756" decoding="async">
+          </div>
+        </div>
+        <div class="lp-dots" role="group" aria-label="Hero photos">
+          <button type="button" class="lp-dot is-active" aria-label="Photo 1 of 3" aria-current="true"></button>
+          <button type="button" class="lp-dot" aria-label="Photo 2 of 3"></button>
+          <button type="button" class="lp-dot" aria-label="Photo 3 of 3"></button>
+        </div>
       </figure>
     </div>
   </section>
@@ -45,38 +49,73 @@
   </section>
 
   <section class="lp-band" id="how">
-    <div class="lp-wrap lp-band-grid">
-      <div class="lp-band-intro">
+    <div class="lp-wrap">
+      <div class="lp-band-head">
         <h2 class="lp-band-title">Three steps at the counter</h2>
         <p class="lp-band-lede">A code ties the shop, the phone and the payment together, so each side sees the same amount.</p>
       </div>
 
-      <ol class="lp-steps">
-        <li class="lp-step">
-          <span class="lp-step-num">01</span>
-          <h3>The shop makes the code</h3>
-          <p>The till asks Signum for a code for this amount.</p>
-        </li>
-        <li class="lp-step">
-          <span class="lp-step-num">02</span>
-          <h3>The phone checks it</h3>
-          <p>The phone reads the code and confirms the shop's signature before it shows the amount.</p>
-        </li>
-        <li class="lp-step">
-          <span class="lp-step-num">03</span>
-          <h3>The payment is recorded</h3>
-          <p>The console keeps the payment with its reference and its time.</p>
-        </li>
-      </ol>
+      <div class="lp-band-stage" data-stepper>
+        <div class="lp-band-slides">
+          <figure class="lp-band-slide is-active" aria-hidden="false">
+            <img src="/static/img/step-01.webp" alt="Step 1: Self-service kiosk screen displaying a freshly issued 1.20 EUR QR code with a countdown ring." width="1344" height="756" loading="lazy" decoding="async">
+          </figure>
+          <figure class="lp-band-slide" aria-hidden="true">
+            <img src="/static/img/step-02.webp" alt="Step 2: Customer payment screen showing the 4-step verification checks, Code verified banner, 1.20 EUR amount, and Signature valid on this device." width="1344" height="756" loading="lazy" decoding="async">
+          </figure>
+          <figure class="lp-band-slide" aria-hidden="true">
+            <img src="/static/img/step-03.webp" alt="Step 3: Signum merchant console overview recording the approved payment with its reference, key ID, and timestamp." width="1344" height="756" loading="lazy" decoding="async">
+          </figure>
+        </div>
+
+        <div class="lp-step-overlay" aria-live="polite">
+          <span class="lp-step-pill" data-step-badge>Step 01 of 03</span>
+          <h3 class="lp-step-overlay-title" data-step-title>The shop makes the code</h3>
+          <p class="lp-step-overlay-desc" data-step-desc>The kiosk asks Signum for a code for this amount.</p>
+          <div class="lp-step-controls">
+            <button type="button" class="lp-step-btn lp-step-prev" data-step-prev disabled>Previous</button>
+            <button type="button" class="lp-step-btn lp-step-next" data-step-next>Next step →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="lp-showcase" aria-label="Inside Signum">
+    <div class="lp-wrap">
+      <div class="lp-band-head">
+        <h2 class="lp-band-title">Inside Signum</h2>
+        <p class="lp-band-lede">One screen for the customer at the kiosk, and one console for your team to track every payment and refused scan.</p>
+      </div>
+
+      <div class="lp-showcase-grid">
+        <figure class="lp-showcase-card">
+          <div class="lp-showcase-frame">
+            <img src="/static/img/screen-kiosk.webp" alt="Signum kiosk screen showing a 1.20 EUR Parking 1 hour QR code, reference number, and 90-second countdown ring." width="1440" height="900" loading="lazy" decoding="async">
+          </div>
+          <figcaption class="lp-showcase-cap">
+            <strong>The kiosk screen</strong>
+            <span>Shows a fresh signed QR code with a 90-second countdown and live payment status—no card terminal required.</span>
+          </figcaption>
+        </figure>
+
+        <figure class="lp-showcase-card">
+          <div class="lp-showcase-frame">
+            <img src="/static/img/screen-console.webp" alt="Signum merchant console overview showing today's payments, 30-day approved payment chart, active kiosks, and transaction table." width="1440" height="900" loading="lazy" decoding="async">
+          </div>
+          <figcaption class="lp-showcase-cap">
+            <strong>The merchant console</strong>
+            <span>Tracks approved payments, refused attempts, kiosk health and the audit log, limited to your organisation and, for a manager, to the assigned locations.</span>
+          </figcaption>
+        </figure>
+      </div>
     </div>
   </section>
 
   <section class="lp-trust" id="safety">
-    <div class="lp-wrap lp-trust-grid">
-      <div class="lp-trust-intro">
-        <h2 class="lp-h2">Why the code can be trusted</h2>
-        <p class="lp-trust-lede">A signature proves which shop wrote a code. The phone checks it before it shows an amount, so a changed code fails at once.</p>
-      </div>
+    <div class="lp-wrap lp-trust-inner">
+      <h2 class="lp-h2">Why the code can be trusted</h2>
+      <p class="lp-trust-lede">A signature proves which shop wrote a code. The phone checks it before it shows an amount, so a changed code fails at once.</p>
 
       <ul class="lp-points">
         <li>
@@ -92,9 +131,7 @@
           <span>Every payment is stored with its code, its time and its reference.</span>
         </li>
       </ul>
-    </div>
 
-    <div class="lp-wrap">
       <p class="lp-limit">A sticker that sends the phone elsewhere is a limit of any QR code. A signature proves who wrote a code, not that the code on the wall is the one your shop made.</p>
     </div>
   </section>
@@ -111,4 +148,5 @@
 </main>
 
 {% include "public/_footer.html" %}
+<script src="/static/hero.js?v=1"></script>
 {% endblock %}

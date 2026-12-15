@@ -2,15 +2,14 @@
 {% block title %}Register an organisation · Signum{% endblock %}
 {% block body_class %}page-public page-auth{% endblock %}
 {% block body %}
+{% include "_topbar.html" %}
 <main class="auth-page">
   <div class="auth-split">
     <section class="auth-panel">
-      <a class="wordmark auth-home" href="/">Signum</a>
-
       {% if error %}<div class="banner banner-danger" role="alert">{{ error }}</div>{% endif %}
 
       <form class="auth-card" method="post" action="/register">
-        <img class="auth-mark" src="/static/img/signum-mark-emerald.svg" alt="Signum mark" width="44" height="44">
+        <img class="auth-mark" src="/static/img/signum-mark.svg" alt="Signum mark" width="44" height="44">
         <h1>Register an organisation</h1>
         <p class="auth-sub">One step. The account opens at once.</p>
 
@@ -30,7 +29,7 @@
     </section>
 
     <figure class="auth-photo">
-      <img src="/static/img/register-shop.webp" alt="Two shop owners stand smiling behind their counter, with a card terminal in front of them." width="1400" height="2096" loading="lazy" decoding="async">
+      <img src="/static/img/register-shop.webp" alt="A businesswoman in a tailored navy-blue blazer and pencil skirt shaking hands with a suited executive in front of a futuristic glass skyscraper." width="864" height="1152" fetchpriority="high" decoding="async">
     </figure>
   </div>
 </main>

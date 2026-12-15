@@ -83,14 +83,14 @@ DEMO_STATES = {
 
 # The public pages a search engine may index. Private and payment routes are
 # never listed: a sitemap must not offer a page that only answers a customer
-# with a live code.
-PUBLIC_PAGES = (("/", 1.0), ("/how", 0.7), ("/safety", 0.7), ("/faq", 0.6),
-                ("/privacy", 0.5), ("/verify", 0.8), ("/signin", 0.4),
-                ("/register", 0.6))
+# with a live code. /verify exists, but no page on the site links to it, so it
+# stays out of the sitemap.
+PUBLIC_PAGES = (("/", 1.0), ("/how", 0.7), ("/safety", 0.7), ("/privacy", 0.5),
+                ("/faq", 0.6))
 
-ROBOTS_ALLOW = ("/", "/faq", "/privacy", "/verify", "/how", "/safety", "/signin",
-                "/register", "/static/")
-ROBOTS_DISALLOW = ("/app", "/ops", "/kiosk", "/pay", "/p", "/api", "/healthz", "/admin")
+# Private areas that really exist. There is no /admin, /pay, /p or /healthz
+# route, so none of them is named here.
+ROBOTS_DISALLOW = ("/ops", "/app", "/kiosk", "/signin", "/register", "/api")
 
 
 def _public_url(path: str) -> str:
@@ -100,8 +100,7 @@ def _public_url(path: str) -> str:
 
 @router.get("/robots.txt", include_in_schema=False)
 async def robots():
-    lines = ["User-agent: *"]
-    lines += [f"Allow: {path}" for path in ROBOTS_ALLOW]
+    lines = ["User-agent: *", ""]
     lines += [f"Disallow: {path}" for path in ROBOTS_DISALLOW]
     lines += ["", f"Sitemap: {_public_url('/sitemap.xml')}", ""]
     return Response(

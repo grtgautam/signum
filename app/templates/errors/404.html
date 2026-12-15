@@ -4,18 +4,17 @@
 {% block body %}
 {% include "_topbar.html" %}
 <main class="error-page">
-  <div class="error-card">
-    <div class="error-copy">
-      <p class="error-code">404</p>
-      <h1>This page is not available</h1>
-      <p class="muted">The record does not exist, or it does not belong to your organisation.</p>
-      <a class="btn btn-primary" href="/">Back to the home page</a>
-    </div>
+  <div class="error-card error-card-meme">
     <figure class="error-photo">
-      <img src="/static/img/receipt-ledger.webp" alt="A handwritten restaurant bill rests in an open wooden bill folder." width="1400" height="934" loading="lazy" decoding="async">
+      <img src="/static/img/error-404.webp" alt="Editorial cartoon meme of a confused accountant with a magnifying glass checking an empty piggy bank beside an unplugged card terminal and a floating 404 receipt, captioned Where did the page go? 404 Not in the ledger." width="960" height="720" decoding="async">
     </figure>
+    <div class="error-meme-bar">
+      <a class="btn btn-primary" href="/">Back to the home page</a>
+      <p class="muted small" id="redirect-note" data-redirect="/" data-seconds="10">Redirecting to the home page in 10 s…</p>
+    </div>
   </div>
 </main>
 
 {% include "public/_footer.html" %}
+<script src="/static/ui.js"></script>
 {% endblock %}

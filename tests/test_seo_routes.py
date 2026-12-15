@@ -13,10 +13,13 @@ async def test_robots_allows_the_public_pages_and_hides_the_rest(client):
 
     text = response.text
     assert text.startswith("User-agent: *")
-    for path in ("/", "/faq", "/privacy", "/verify", "/signin", "/register", "/static/"):
-        assert f"Allow: {path}" in text
-    for path in ("/app", "/ops", "/kiosk", "/pay", "/p", "/api", "/healthz"):
-        assert f"Disallow: {path}" in text
+    assert text.count("User-agent:") == 1
+    assert text.count("Disallow:") == 6
+    for path in ("/ops", "/app", "/kiosk", "/signin", "/register", "/api"):
+        assert f"\nDisallow: {path}\n" in text
+    # no route that does not exist may be named
+    for path in ("/admin", "/pay", "/p", "/healthz"):
+        assert path not in text
     assert text.rstrip().endswith(f"Sitemap: {get_settings().app_base_url}/sitemap.xml")
 
 
@@ -38,9 +41,11 @@ async def test_sitemap_lists_public_pages_absolutely(client):
 
     base = get_settings().app_base_url.rstrip("/")
     assert locs == [
-        f"{base}/", f"{base}/how", f"{base}/safety", f"{base}/faq",
-        f"{base}/privacy", f"{base}/verify", f"{base}/signin", f"{base}/register",
+        f"{base}/", f"{base}/how", f"{base}/safety", f"{base}/privacy",
+        f"{base}/faq",
     ]
     assert len(locs) == len(set(locs))
-    assert not any("/pay" in loc or "/app" in loc or "/kiosk" in loc for loc in locs)
+    for private in ("/ops", "/app", "/kiosk", "/signin", "/register", "/api",
+                    "/verify"):
+        assert not any(private in loc for loc in locs)
     assert not any(loc.endswith("//") for loc in locs)

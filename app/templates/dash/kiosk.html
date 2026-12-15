@@ -45,7 +45,7 @@
         {% else %}None — the customer types an amount{% endif %}
       </dd></div>
     {% endif %}
-    <div><dt>Screen picture</dt><dd>{{ 'Set' if kiosk.background_image else 'The default scene' }}</dd></div>
+    <div><dt>Screen picture</dt><dd>{% if kiosk.background_image %}Set{% elif kiosk.background_scene %}{{ scene_labels.get(kiosk.background_scene, kiosk.background_scene) }} scene{% else %}The default scene{% endif %}</dd></div>
   </dl>
 </div>
 

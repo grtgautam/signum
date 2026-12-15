@@ -11,7 +11,7 @@ async def test_landing_page_has_the_required_copy(client):
     assert "Signet" not in text
     assert "Every payment code, signed by the business that shows it." in text
     assert "Open an account" in text
-    assert "See a live code" in text
+    assert "See how a scan works" in text
     assert "Signed with ECDSA P-256" in text
     assert "90-second lifetime" in text
     assert "One use only" in text
@@ -19,8 +19,9 @@ async def test_landing_page_has_the_required_copy(client):
     assert "A sticker that sends the phone elsewhere" in text
     assert "Three steps at the counter" in text
     assert "The shop makes the code" in text
-    assert "The phone checks it" in text
-    assert "The payment is recorded" in text
+    assert "Inside Signum" in text
+    assert "The kiosk screen" in text
+    assert "The merchant console" in text
     assert "Why the code can be trusted" in text
     assert "The shop holds the key" in text
     assert "Open an account and make your first code." in text

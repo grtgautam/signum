@@ -122,6 +122,7 @@ async def main(force: bool = False) -> None:
             {"label": "Wash and dry", "amount_minor": 350},
         ]
         kiosk1.max_amount_minor = 2000
+        kiosk1.background_scene = "cafe"
         await session.commit()
 
         await add_member(session, org.id, "manager@evertas.test", "manager", [parking.id])
