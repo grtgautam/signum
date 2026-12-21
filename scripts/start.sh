@@ -1,7 +1,7 @@
 #!/bin/sh
 # Boot: bring the database schema up to date, then serve.
 #
-# A fresh empty database gets all 13 tables from `alembic upgrade head`, so the
+# A fresh empty database gets all 14 tables from `alembic upgrade head`, so the
 # first boot on a new host needs no manual step. The database may still be
 # starting, or a serverless database may be waking up, so the migration is
 # tried a few times before the boot gives up.

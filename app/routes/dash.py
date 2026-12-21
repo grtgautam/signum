@@ -10,11 +10,12 @@ import hashlib
 import io
 import time
 from datetime import datetime, time as clock_time, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 import segno
-from fastapi import APIRouter, Depends, Form, Request
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
-from sqlalchemy import func, literal_column, select
+from sqlalchemy import and_, case, func, literal_column, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import access
@@ -22,12 +23,15 @@ from ..access import Ctx, location_filter, scoped
 from ..db import get_session
 from ..deps import dashboard_ctx, get_session_data, require_user
 from ..models import (
-    AuditLog, Kiosk, Location, Membership, MembershipLocation, PaymentRequest,
-    SecurityEvent, SigningKey, Transaction, User,
+    AuditLog, Invitation, InvitationLocation, Kiosk, Location,     Membership, MembershipLocation, PaymentRequest, SecurityEvent, SigningKey,
+    Transaction, TrustedDevice, User,
 )
+from ..security import limits
 from ..security import payload as payload_mod
 from ..security import sessions
-from ..services import audit, events, kiosks, orgs, risk, screen
+from ..services import (
+    audit, events, kiosk_context, kiosks, orgs, plans, risk, screen, staff_check,
+)
 from ..services.payments import address_for
 from ..settings import get_settings
 from ..templating import templates
@@ -40,6 +44,30 @@ def _csrf(request: Request, token: str) -> None:
     sessions.require_csrf(data, token)
 
 
+# Saved-flash banners: a redirect after a successful change carries only
+# one of these fixed codes, never free text from the address, so a shared
+# or edited link cannot put words on the page. Unknown codes show nothing.
+SAVED_MESSAGES = {
+    "location-added": "Saved: the location was added.",
+    "location-deactivated": "Saved: the location was deactivated. Its history is kept.",
+    "location-reactivated": "Saved: the location is active again.",
+    "location-renamed": "Saved: the location name was changed.",
+    "address-saved": "Saved: the location address was changed.",
+    "kiosk-saved": "Saved: the kiosk settings were changed. An open kiosk screen picks them up when it returns to the price list; reload it if it does not.",
+    "kiosk-picture-removed": "Saved: the screen picture was removed.",
+    "kiosk-enabled": "Saved: the kiosk is enabled again.",
+    "kiosk-disabled": "Saved: the kiosk is disabled and cannot issue codes until it is enabled again.",
+    "kiosk-revoked": "Saved: the kiosk was revoked. Revoking is final.",
+    "org-renamed": "Saved: the organisation name was changed.",
+    "logo-saved": "Saved: the company logo was changed.",
+    "logo-removed": "Saved: the company logo was removed.",
+    "org-reopened": "Saved: the organisation is open again.",
+    "role-changed": "Saved: the member role was changed.",
+    "member-deactivated": "Saved: the member was deactivated. Their history stays readable.",
+    "device-revoked": "Saved: the staff-check device was revoked. It stopped working at once.",
+}
+
+
 def render(request: Request, template: str, ctx: Ctx, *, status_code: int = 200, **extra):
     data = sessions.load(request, get_settings().session_secret)
     base = {
@@ -48,6 +76,7 @@ def render(request: Request, template: str, ctx: Ctx, *, status_code: int = 200,
         "csrf": data.csrf if data else "",
         "user": ctx.user,
         "today": datetime.now(timezone.utc),
+        "saved_message": SAVED_MESSAGES.get(request.query_params.get("saved", "")),
     }
     base.update(extra)
     return templates.TemplateResponse(request, template, base, status_code=status_code)
@@ -77,20 +106,40 @@ async def overview(
     locations = await _locations(session, ctx)
     selected = _selected(ctx, locations, location)
 
+    # Today's gateway answers. The success rate is approved over approved plus
+    # declined transactions: security events are refused scans and kiosk
+    # sign-ins, not payment attempts, so they never enter that maths. The
+    # amount is EUR only, because amounts in other currencies must not be
+    # added up and labelled as euros.
     base = (
-        select(func.count(), func.coalesce(func.sum(Transaction.amount_minor), 0))
+        select(
+            func.count().filter(Transaction.status == "approved"),
+            func.count().filter(Transaction.status == "declined"),
+            func.coalesce(
+                func.sum(
+                    case(
+                        (
+                            (Transaction.status == "approved")
+                            & (PaymentRequest.currency == "EUR"),
+                            Transaction.amount_minor,
+                        ),
+                        else_=0,
+                    )
+                ),
+                0,
+            ),
+        )
         .join(PaymentRequest, PaymentRequest.id == Transaction.payment_request_id)
         .join(Kiosk, Kiosk.id == PaymentRequest.kiosk_id)
         .where(
             PaymentRequest.organisation_id == ctx.org_id,
-            Transaction.status == "approved",
             Transaction.created_at >= start,
         )
     )
     if selected:
         base = base.where(Kiosk.location_id == selected)
     base = location_filter(ctx, base, Kiosk.location_id)
-    paid_count, paid_amount = (await session.execute(base)).one()
+    paid_count, declined_count, paid_amount = (await session.execute(base)).one()
 
     refused_stmt = (
         select(func.count())
@@ -234,49 +283,683 @@ async def overview(
         "latency_ms": round((time.perf_counter() - page_started) * 1000, 1),
     }
 
+    # Getting started, in the caller's scope but ignoring the location
+    # filter: an established shop filtering to an empty location is not a new
+    # shop. The checklist shows until there is a kiosk and a first approved
+    # (simulated) payment.
+    kiosk_count_stmt = location_filter(
+        ctx,
+        select(func.count()).select_from(Kiosk).where(
+            Kiosk.organisation_id == ctx.org_id
+        ),
+        Kiosk.location_id,
+    )
+    has_kiosk = (await session.execute(kiosk_count_stmt)).scalar_one() > 0
+    paid_ever_stmt = (
+        select(func.count())
+        .select_from(Transaction)
+        .join(PaymentRequest, PaymentRequest.id == Transaction.payment_request_id)
+        .join(Kiosk, Kiosk.id == PaymentRequest.kiosk_id)
+        .where(
+            PaymentRequest.organisation_id == ctx.org_id,
+            Transaction.status == "approved",
+        )
+    )
+    paid_ever_stmt = location_filter(ctx, paid_ever_stmt, Kiosk.location_id)
+    has_paid_payment = (await session.execute(paid_ever_stmt)).scalar_one() > 0
+
+    # Checklist v2 facts: a location, a connected kiosk (the platform
+    # has seen it connect), and whether a second person can get in. The
+    # invite step is a recommendation inside the checklist, not a reason
+    # to keep showing it to an established single-owner shop.
+    connected_stmt = location_filter(
+        ctx,
+        select(func.count()).select_from(Kiosk).where(
+            Kiosk.organisation_id == ctx.org_id,
+            Kiosk.last_seen_at.is_not(None),
+        ),
+        Kiosk.location_id,
+    )
+    kiosk_connected = (await session.execute(connected_stmt)).scalar_one() > 0
+    member_counts = dict(
+        (
+            await session.execute(
+                select(Membership.role, func.count()).where(
+                    Membership.organisation_id == ctx.org_id,
+                    Membership.deactivated_at.is_(None),
+                ).group_by(Membership.role)
+            )
+        ).all()
+    )
+    pending_stmt = select(func.count()).select_from(Invitation).where(
+        Invitation.organisation_id == ctx.org_id,
+        Invitation.used_at.is_(None),
+        Invitation.expires_at > datetime.now(timezone.utc),
+    )
+    pending_invites = (await session.execute(pending_stmt)).scalar_one()
+
     return render(
         request, "dash/overview.html", ctx,
-        paid_count=paid_count, paid_amount=paid_amount, refused=refused,
-        kiosks=kiosk_rows, marked=marked, recent=recent, kiosk_names=kiosk_names,
-        payments=payments, labels=events.LABELS,
+        paid_count=paid_count, declined_count=declined_count,
+        paid_amount=paid_amount, refused=refused,
+        kiosks=kiosk_rows,
+        active_kiosk_count=sum(1 for k in kiosk_rows if k.status == "active"),
+        marked=marked, recent=recent, kiosk_names=kiosk_names,
+        payments=payments, labels=events.LABELS, plain=events.PLAIN,
         locations=locations, selected=selected,
         spark=spark, spark_line=spark_line, spark_total=spark_total, tech=tech,
+        has_kiosk=has_kiosk, has_paid_payment=has_paid_payment,
+        has_location=bool(locations), kiosk_connected=kiosk_connected,
+        member_count=sum(member_counts.values()),
+        owner_count=member_counts.get("owner", 0),
+        pending_invites=pending_invites,
+        show_onboarding=not (has_kiosk and has_paid_payment),
+        can_manage_kiosks=ctx.role in {"owner", "manager"},
+        first_location_id=locations[0].id if locations else None,
     )
 
 
 # ------------------------------------------------------------------ transactions
-@router.get("/transactions")
-async def transactions(
-    request: Request, status: str = "", location: str = "",
-    ctx: Ctx = Depends(dashboard_ctx), session: AsyncSession = Depends(get_session),
+# The list shows the newest TRANSACTION_PAGE_SIZE rows, but every total on
+# the page is aggregated over the whole filtered set, per currency: amounts
+# in different currencies are never added together and labelled as one.
+TRANSACTION_PAGE_SIZE = 200
+PERIOD_LABELS = {
+    "all": "All time",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "7d": "Last 7 days",
+}
+
+
+def _clean_query(q: str) -> str:
+    # NUL cannot go into a Postgres text comparison; drop it, do not 500.
+    return (q or "").replace("\x00", "").strip()[:64]
+
+
+def _clean_status(status: str) -> str:
+    return status if status in {"approved", "declined"} else ""
+
+
+def _period_window(period: str) -> tuple[str, datetime | None, datetime | None]:
+    """A named local-day window as UTC bounds. Unknown names mean all time.
+
+    The bounds are local midnights, the same day the page shows times in,
+    so "today" here matches the times in the table. "Last 7 days" is today
+    and the six days before it.
+    """
+    period = period if period in PERIOD_LABELS else "all"
+    if period == "all":
+        return period, None, None
+    today = datetime.now().astimezone().date()
+    if period == "today":
+        first_day, last_day = today, today + timedelta(days=1)
+    elif period == "yesterday":
+        first_day, last_day = today - timedelta(days=1), today
+    else:  # 7d
+        first_day, last_day = today - timedelta(days=6), today + timedelta(days=1)
+    first = datetime.combine(first_day, clock_time.min).astimezone(timezone.utc)
+    last = datetime.combine(last_day, clock_time.min).astimezone(timezone.utc)
+    return period, first, last
+
+
+async def _transaction_kiosks(
+    session: AsyncSession, ctx: Ctx, selected_location: str
+) -> list[Kiosk]:
+    """Kiosks the caller may filter by: their scope, narrowed to the location."""
+    stmt = location_filter(
+        ctx, scoped(ctx, select(Kiosk), Kiosk.organisation_id), Kiosk.location_id
+    )
+    if selected_location:
+        stmt = stmt.where(Kiosk.location_id == selected_location)
+    return list((await session.execute(stmt.order_by(Kiosk.name))).scalars())
+
+
+def _selected_kiosk(kiosks: list[Kiosk], value: str) -> str:
+    """A kiosk filter is accepted only inside the caller's scope, like location."""
+    return value if value in {kiosk.id for kiosk in kiosks} else ""
+
+
+def _transaction_stmt(*columns):
+    return (
+        select(*columns)
+        .select_from(Transaction)
+        .join(PaymentRequest, PaymentRequest.id == Transaction.payment_request_id)
+        .join(Kiosk, Kiosk.id == PaymentRequest.kiosk_id)
+    )
+
+
+SEARCH_CONTEXT_TYPES = {"parking_plate", "order_number", "table", "custom"}
+
+
+def _clean_context_type(value: str) -> str:
+    return value if value in SEARCH_CONTEXT_TYPES else ""
+
+
+def _apply_transaction_filters(
+    stmt, ctx: Ctx, *, status: str = "", selected_location: str = "",
+    selected_kiosk: str = "", window: tuple = (None, None), query: str = "",
+    context_type: str = "",
+):
+    """The one filter set behind the list, the totals, duplicates and the CSV.
+
+    Organisation and location scope always apply. The search matches exactly,
+    after normalisation, on what the payment was for (plate, order, table,
+    custom) or on either reference the customer can quote: the payment
+    reference and the gateway reference shown on the receipt. A partial
+    plate, a "%"/"_" wildcard or a word from the description matches
+    nothing, so this cannot be used to browse plates. There is no public
+    equivalent of this lookup.
+    """
+    stmt = stmt.where(PaymentRequest.organisation_id == ctx.org_id)
+    if status:
+        stmt = stmt.where(Transaction.status == status)
+    if selected_location:
+        stmt = stmt.where(Kiosk.location_id == selected_location)
+    if selected_kiosk:
+        stmt = stmt.where(PaymentRequest.kiosk_id == selected_kiosk)
+    first, last = window
+    if first is not None:
+        stmt = stmt.where(Transaction.created_at >= first)
+    if last is not None:
+        stmt = stmt.where(Transaction.created_at < last)
+    if query:
+        candidates = kiosk_context.search_candidates(query)
+        context_match = func.upper(PaymentRequest.context_value).in_(candidates)
+        if context_type:
+            # Type-scoped search: a plate value must not match an
+            # order, table or custom value that happens to be equal,
+            # and references are not searched under a type scope.
+            stmt = stmt.where(
+                PaymentRequest.context_type == context_type, context_match
+            )
+        else:
+            stmt = stmt.where(
+                or_(
+                    context_match,
+                    func.upper(PaymentRequest.ref) == query.upper(),
+                    func.upper(Transaction.reference) == query.upper(),
+                )
+            )
+    return location_filter(ctx, stmt, Kiosk.location_id)
+
+
+async def _duplicate_warnings(
+    session: AsyncSession, ctx: Ctx, *, selected_location: str,
+    selected_kiosk: str, contexts: list | None,
+) -> list[dict]:
+    """Possible double payments today: same context, same amount, approved.
+
+    Grouped per location: the same plate or order paid at two locations
+    today is two real payments, not a duplicate. The window is always
+    today, whatever period the list is showing, and the
+    location/kiosk scope always applies. ``contexts`` is None when there is
+    no search (warn about every duplicate today) or the contexts the search
+    matched, so searching one gateway reference still warns about the other
+    payment for the same plate. Different amounts, different currencies,
+    declined answers and yesterday's payments never warn.
+    """
+    if contexts is not None and not contexts:
+        return []
+    _, first, last = _period_window("today")
+    scope = {
+        "status": "approved",
+        "selected_location": selected_location,
+        "selected_kiosk": selected_kiosk,
+        "window": (first, last),
+    }
+    upper_value = func.upper(PaymentRequest.context_value)
+    stmt = _transaction_stmt(
+        Kiosk.location_id,
+        PaymentRequest.context_type,
+        upper_value.label("value_key"),
+        func.max(PaymentRequest.context_value),
+        func.max(PaymentRequest.context_label),
+        Transaction.amount_minor,
+        PaymentRequest.currency,
+        func.count(),
+    ).where(
+        PaymentRequest.context_type.is_not(None),
+        PaymentRequest.context_value.is_not(None),
+    )
+    stmt = _apply_transaction_filters(stmt, ctx, **scope)
+    if contexts is not None:
+        stmt = stmt.where(
+            or_(
+                *(
+                    and_(
+                        PaymentRequest.context_type == context_type,
+                        upper_value == value_key,
+                    )
+                    for context_type, value_key in contexts
+                )
+            )
+        )
+    stmt = (
+        stmt.group_by(
+            Kiosk.location_id, PaymentRequest.context_type, upper_value,
+            Transaction.amount_minor, PaymentRequest.currency,
+        )
+        .having(func.count() >= 2)
+        .order_by(func.count().desc(), Transaction.amount_minor)
+        .limit(5)
+    )
+    location_names = {
+        row.id: row.name
+        for row in (
+            await session.execute(
+                select(Location).where(
+                    Location.organisation_id == ctx.org_id
+                )
+            )
+        ).scalars()
+    }
+    warnings = []
+    for (location_id, context_type, value_key, value, label, amount,
+         currency, count) in (await session.execute(stmt)).all():
+        time_stmt = _transaction_stmt(Transaction.created_at).where(
+            Kiosk.location_id == location_id,
+            PaymentRequest.context_type == context_type,
+            upper_value == value_key,
+            Transaction.amount_minor == amount,
+            PaymentRequest.currency == currency,
+        )
+        time_stmt = _apply_transaction_filters(time_stmt, ctx, **scope)
+        times = list(
+            (
+                await session.execute(
+                    time_stmt.order_by(Transaction.created_at).limit(6)
+                )
+            ).scalars()
+        )
+        shown_label = label or kiosk_context.DEFAULT_LABELS.get(context_type, context_type)
+        warnings.append({
+            "display": (
+                f"{shown_label}: "
+                f"{kiosk_context.display_value(context_type, value)}"
+            ),
+            "amount_minor": amount,
+            "currency": currency,
+            "count": count,
+            "location_name": location_names.get(location_id, "One location"),
+            "times": times,
+            "more": max(0, count - len(times)),
+        })
+    return warnings
+
+
+async def _transactions_page(
+    request: Request, ctx: Ctx, session: AsyncSession, *, status: str,
+    location: str, kiosk: str, period: str, query: str,
+    context_type: str = "", audit_search: bool = False,
 ):
     locations = await _locations(session, ctx)
     selected = _selected(ctx, locations, location)
+    kiosks = await _transaction_kiosks(session, ctx, selected)
+    selected_kiosk = _selected_kiosk(kiosks, kiosk)
+    status = _clean_status(status)
+    period, first, last = _period_window(period)
+    context_type = _clean_context_type(context_type)
+    filters = {
+        "status": status,
+        "selected_location": selected,
+        "selected_kiosk": selected_kiosk,
+        "window": (first, last),
+        "query": query,
+        "context_type": context_type,
+    }
 
-    stmt = (
-        select(Transaction, PaymentRequest, Kiosk)
-        .join(PaymentRequest, PaymentRequest.id == Transaction.payment_request_id)
-        .join(Kiosk, Kiosk.id == PaymentRequest.kiosk_id)
-        .where(PaymentRequest.organisation_id == ctx.org_id)
-        .order_by(Transaction.created_at.desc())
-        .limit(200)
+    rows_stmt = _apply_transaction_filters(
+        _transaction_stmt(Transaction, PaymentRequest, Kiosk), ctx, **filters
     )
-    if status in {"approved", "declined"}:
-        stmt = stmt.where(Transaction.status == status)
+    rows = (
+        await session.execute(
+            rows_stmt.order_by(
+                Transaction.created_at.desc(), Transaction.id.desc()
+            ).limit(TRANSACTION_PAGE_SIZE)
+        )
+    ).all()
+
+    # True totals over the full filtered set, not over the page above.
+    totals_stmt = _apply_transaction_filters(
+        _transaction_stmt(
+            func.count(),
+            func.count().filter(Transaction.status == "approved"),
+            func.count().filter(Transaction.status == "declined"),
+        ),
+        ctx, **filters,
+    )
+    total_count, approved_count, declined_count = (
+        await session.execute(totals_stmt)
+    ).one()
+
+    if audit_search and query:
+        # Plate/order searches are audited with the result count and
+        # the type scope, never with the value that was searched.
+        await audit.write(
+            session, organisation_id=ctx.org_id, actor_user_id=ctx.user.id,
+            action="transactions.searched",
+            target=f"exact search: {total_count} results, type={context_type or 'any'}",
+        )
+        await session.commit()
+
+    currency_stmt = _apply_transaction_filters(
+        _transaction_stmt(
+            PaymentRequest.currency, func.count(),
+            func.coalesce(func.sum(Transaction.amount_minor), 0),
+        ).where(Transaction.status == "approved"),
+        ctx, **filters,
+    )
+    approved_totals = [
+        {"currency": currency, "count": count, "total_minor": int(total)}
+        for currency, count, total in (
+            await session.execute(
+                currency_stmt.group_by(PaymentRequest.currency).order_by(
+                    PaymentRequest.currency
+                )
+            )
+        ).all()
+    ]
+
+    # A search narrows the duplicate warning to the contexts it matched,
+    # including a match by reference; no search warns about today as a whole.
+    contexts = None
+    if query:
+        context_stmt = _apply_transaction_filters(
+            _transaction_stmt(
+                PaymentRequest.context_type,
+                func.upper(PaymentRequest.context_value),
+            ).where(PaymentRequest.context_value.is_not(None)).distinct(),
+            ctx, **filters,
+        )
+        contexts = [
+            (context_type, value_key)
+            for context_type, value_key in (
+                await session.execute(context_stmt.limit(20))
+            ).all()
+            if context_type
+        ]
+    duplicate_warnings = await _duplicate_warnings(
+        session, ctx, selected_location=selected,
+        selected_kiosk=selected_kiosk, contexts=contexts,
+    )
+
+    location_names = {row.id: row.name for row in locations}
+    kiosk_names = {row.id: row.name for row in kiosks}
+    active_filters = []
+    if period != "all":
+        active_filters.append(PERIOD_LABELS[period])
+    if status:
+        active_filters.append(status.capitalize())
     if selected:
-        stmt = stmt.where(Kiosk.location_id == selected)
-    stmt = location_filter(ctx, stmt, Kiosk.location_id)
-    rows = (await session.execute(stmt)).all()
+        active_filters.append(location_names.get(selected, "One location"))
+    if selected_kiosk:
+        active_filters.append(kiosk_names.get(selected_kiosk, "One kiosk"))
+    if query:
+        # Never repeat the searched plate in the summary line.
+        active_filters.append(
+            f"exact search ({context_type})" if context_type else "exact search"
+        )
+
     today = datetime.now().astimezone().date()
+    today_ids = {
+        transaction.id
+        for transaction, _request, _kiosk in rows
+        if transaction.created_at.astimezone().date() == today
+    }
     return render(
         request, "dash/transactions.html", ctx, rows=rows, status=status,
-        locations=locations, selected=selected,
-        export_start=(today - timedelta(days=29)).isoformat(), export_end=today.isoformat(),
+        q=query, period=period, locations=locations, selected=selected,
+        kiosks=kiosks, selected_kiosk=selected_kiosk,
+        location_names=location_names, active_filters=active_filters,
+        export_start=(today - timedelta(days=29)).isoformat(),
+        export_end=today.isoformat(), export_max_rows=MAX_EXPORT_ROWS,
+        total_count=total_count, approved_count=approved_count,
+        declined_count=declined_count, approved_totals=approved_totals,
+        duplicate_warnings=duplicate_warnings, today_ids=today_ids,
+        context_type=context_type,
     )
+
+
+@router.get("/transactions")
+async def transactions(
+    request: Request, status: str = "", location: str = "", kiosk: str = "",
+    period: str = "all", ctx: Ctx = Depends(dashboard_ctx),
+    session: AsyncSession = Depends(get_session),
+):
+    # There is deliberately no q parameter here: a plate in a GET address
+    # would land in the URL, the browser history and the access log, so a
+    # q in the address is ignored and the search box stays empty. The
+    # other filters name no customer, so they may travel in the address.
+    return await _transactions_page(
+        request, ctx, session, status=status, location=location,
+        kiosk=kiosk, period=period, query="",
+    )
+
+
+@router.post("/transactions")
+async def transactions_search(
+    request: Request, status: str = Form(""), location: str = Form(""),
+    kiosk: str = Form(""), period: str = Form("all"), q: str = Form(""),
+    context_type: str = Form(""),
+    csrf: str = Form(""), ctx: Ctx = Depends(dashboard_ctx),
+    session: AsyncSession = Depends(get_session),
+):
+    """Staff search by POST so a plate never lands in the URL or access log.
+
+    Exact-value searches are rate limited per account and audited
+    with the result count and type scope, never the value itself,
+    so plate guessing is slow and visible.
+    """
+    _csrf(request, csrf)
+    query = _clean_query(q)
+    if query and not limits.allow("staff_search", f"{ctx.org_id}:{ctx.user.id}"):
+        raise HTTPException(status_code=429, detail="Too many searches. Try again later.")
+    return await _transactions_page(
+        request, ctx, session, status=status, location=location,
+        kiosk=kiosk, period=period, query=query,
+        context_type=_clean_context_type(context_type), audit_search=True,
+    )
+
+
+# ------------------------------------------------------------------ staff check
+CHECK_CONTEXT_LABELS = {
+    "parking_plate": "Vehicle plate",
+    "order_number": "Order number",
+    "table": "Table number",
+    "custom": "Custom reference",
+}
+
+
+def _check_page(request, ctx, *, locations, selected_location="",
+                options=None, context_type="", value="", result=None,
+                error=None, status_code=200, devices=None):
+    """Render the staff check page. ``locations`` is named apart so the
+    layout location switcher does not fight the check form's own
+    location select."""
+    context_options = options or []
+    if not context_type and context_options:
+        context_type = context_options[0]["value"]
+    if not context_type:
+        context_type = "parking_plate"
+    context_label = staff_check.label_from_options(context_options, context_type)
+    choice = staff_check.context_choice(context_type, context_label)
+    context_labels = {
+        option["value"]: option["label"] for option in context_options
+    }
+    context_labels.setdefault(context_type, choice["label"])
+    display_value = ""
+    if result is not None and value:
+        display_value = kiosk_context.display_value(
+            context_type,
+            kiosk_context.search_candidates(value)[-1]
+            if context_type == "parking_plate" else value.strip(),
+        )
+    return render(
+        request, "dash/check.html", ctx, status_code=status_code,
+        check_locations=locations, selected_location=selected_location,
+        context_options=context_options, context_type=context_type,
+        context_label=choice["label"], context_placeholder=choice["placeholder"],
+        context_help=choice["help"], context_example=choice["example"],
+        context_inputmode=choice["inputmode"], context_labels=context_labels,
+        value=value, display_value=display_value, result=result, error=error,
+        vilnius_time=staff_check.vilnius_time,
+        vilnius_clock=staff_check.vilnius_clock,
+        devices=devices or [], now=datetime.now(timezone.utc),
+    )
+
+
+async def _staff_devices(session, ctx):
+    """Trusted staff-check devices of this organisation, for owner/manager."""
+    if ctx.role not in ("owner", "manager"):
+        return []
+    rows = (
+        await session.execute(
+            select(TrustedDevice, User)
+            .join(User, User.id == TrustedDevice.created_by)
+            .where(TrustedDevice.organisation_id == ctx.org_id)
+            .order_by(TrustedDevice.created_at.desc())
+        )
+    ).all()
+    return [{"device": device, "enrolled_by": creator} for device, creator in rows]
+
+
+async def _check_location(session, ctx, location_id: str):
+    """Scoped locations plus the validated choice.
+
+    A supplied location outside the caller's scope (another
+    organisation's, or one a manager/viewer is not assigned to) is a
+    404, never silently widened to every location: staff who picked
+    one car park must not be shown another one's payments.
+    """
+    locations = await _locations(session, ctx)
+    selected = (location_id or "").strip()
+    if selected and selected not in {location.id for location in locations}:
+        raise access.not_found()
+    return locations, selected
+
+
+@router.get("/check")
+async def staff_check_form(
+    request: Request, location_id: str = "", location: str = "",
+    context_type: str = "",
+    ctx: Ctx = Depends(dashboard_ctx),
+    session: AsyncSession = Depends(get_session),
+):
+    """Staff check form. Every role may use it, inside its own scope.
+
+    The value itself is never taken from the address: it is posted,
+    so a plate does not land in the URL, history or access log.
+    """
+    locations, selected = await _check_location(
+        session, ctx, location_id or location
+    )
+    options = await staff_check.context_options(session, ctx, include_all=True)
+    allowed = {option["value"] for option in options}
+    kind = _clean_context_type(context_type)
+    if kind not in allowed:
+        kind = options[0]["value"]
+    return _check_page(
+        request, ctx, locations=locations, selected_location=selected,
+        options=options, context_type=kind,
+        devices=await _staff_devices(session, ctx),
+    )
+
+
+@router.post("/check")
+async def staff_check_search(
+    request: Request, context_type: str = Form("parking_plate"),
+    value: str = Form(""), location_id: str = Form(""),
+    csrf: str = Form(""), ctx: Ctx = Depends(dashboard_ctx),
+    session: AsyncSession = Depends(get_session),
+):
+    """Exact staff check by POST: CSRF, rate limited, audited.
+
+    The audit row carries the state, type and result count, never the
+    plate/order value that was checked. Demo contexts may use it: it
+    is a read-only search, allowlisted in access.py.
+    """
+    _csrf(request, csrf)
+    locations, selected = await _check_location(session, ctx, location_id)
+    devices = await _staff_devices(session, ctx)
+    options = await staff_check.context_options(session, ctx, include_all=True)
+    kind = _clean_context_type(context_type)
+    query = _clean_query(value)
+    if not limits.allow("staff_check", f"{ctx.org_id}:{ctx.user.id}"):
+        raise HTTPException(
+            status_code=429, detail="Too many checks. Try again later."
+        )
+    if not kind:
+        return _check_page(
+            request, ctx, locations=locations, selected_location=selected,
+            options=options, context_type=options[0]["value"], value=query,
+            error="Choose what you are checking from the list.",
+            status_code=400, devices=devices,
+        )
+    label = staff_check.label_from_options(options, kind)
+    try:
+        snapshot = kiosk_context.validate_value(kind, label, query)
+    except kiosk_context.ContextError as exc:
+        return _check_page(
+            request, ctx, locations=locations, selected_location=selected,
+            options=options, context_type=kind, value=query, error=str(exc),
+            status_code=400, devices=devices,
+        )
+    result = await staff_check.check(
+        session, ctx, context_type=kind,
+        value=snapshot.context_value if snapshot else query,
+        location_id=selected,
+    )
+    await audit.write(
+        session, organisation_id=ctx.org_id, actor_user_id=ctx.user.id,
+        action="check.searched",
+        target=(
+            f"exact check: state={result.state}, type={kind}, "
+            f"results={len(result.payments)}, "
+            f"scope={'one location' if selected else 'all my locations'}"
+        ),
+    )
+    await session.commit()
+    return _check_page(
+        request, ctx, locations=locations, selected_location=selected,
+        options=options, context_type=kind, value=query, result=result,
+        devices=devices,
+    )
+
+
+@router.post("/staff-devices/{device_id}/revoke")
+async def revoke_staff_device(
+    request: Request, device_id: str, csrf: str = Form(""),
+    ctx: Ctx = Depends(dashboard_ctx), session: AsyncSession = Depends(get_session),
+):
+    """Revoke one trusted staff-check device at once. Owner or manager."""
+    _csrf(request, csrf)
+    access.require(ctx, "owner", "manager")
+    if not limits.allow("staff_device_admin", f"{ctx.org_id}:{ctx.user.id}"):
+        raise HTTPException(status_code=429, detail="Too many changes. Try again later.")
+    device = (
+        await session.execute(
+            select(TrustedDevice).where(
+                TrustedDevice.id == device_id,
+                TrustedDevice.organisation_id == ctx.org_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if device is None:
+        raise access.not_found()
+    if device.revoked_at is None:
+        device.revoked_at = datetime.now(timezone.utc)
+        await audit.write(
+            session, organisation_id=ctx.org_id, actor_user_id=ctx.user.id,
+            action="check.device_revoked", target=f"{device.label} · {device.id}",
+        )
+        await session.commit()
+    return RedirectResponse("/app/check?saved=device-revoked", status_code=303)
 
 
 # ------------------------------------------------------------------ CSV export
 MAX_EXPORT_DAYS = 366
+MAX_EXPORT_ROWS = 5000
 
 
 def _export_days(start: str, end: str) -> tuple[datetime, datetime, str]:
@@ -293,18 +976,41 @@ def _export_days(start: str, end: str) -> tuple[datetime, datetime, str]:
     return first, last, f"{start_day.isoformat()}_{end_day.isoformat()}"
 
 
+def _csv_safe(text: str) -> str:
+    """Keep a staff-typed label from becoming a spreadsheet formula.
+
+    Spreadsheets skip leading spaces and control characters before deciding
+    a cell is a formula, so the check must skip them too ("  =SUM(A1)").
+    """
+    stripped = text.lstrip(" \t\r\n\x0b\x0c")
+    return "'" + text if stripped[:1] in ("=", "+", "-", "@", "\t", "\r") else text
+
+
 def _slug(text: str) -> str:
     cleaned = "".join(ch.lower() if ch.isalnum() else "-" for ch in text)
     return "-".join(part for part in cleaned.split("-") if part)[:40] or "shop"
 
 
-@router.get("/transactions/export")
-async def export_transactions(
-    request: Request, start: str = "", end: str = "", location: str = "",
-    ctx: Ctx = Depends(dashboard_ctx), session: AsyncSession = Depends(get_session),
+async def _export_transactions(
+    request: Request, ctx: Ctx, session: AsyncSession, *, start: str,
+    end: str, location: str, status: str, kiosk: str, period: str,
+    query: str, context_type: str = "",
 ):
-    """One CSV row per transaction in a date range. Owner only, one year at most."""
+    """One CSV row per transaction matching the page filters. Owner only.
+
+    The date range and a named period both apply (the file holds their
+    overlap), as do status, location, kiosk and the exact search. The
+    search only ever arrives by POST, so a plate stays out of the address.
+    At most MAX_EXPORT_ROWS rows, oldest first; one extra row is fetched so
+    a truncated export is known, flagged in a header and in the audit log
+    instead of passing as complete. Every export is audited, and the audit
+    target says only that a search was used, never what was searched.
+    """
     access.require(ctx, "owner")
+    access.require_not_demo(ctx)
+    context_type = _clean_context_type(context_type)
+    if query and not limits.allow("staff_search", f"{ctx.org_id}:{ctx.user.id}"):
+        raise HTTPException(status_code=429, detail="Too many searches. Try again later.")
     try:
         first, last, suffix = _export_days(start, end)
     except ValueError as exc:
@@ -312,47 +1018,109 @@ async def export_transactions(
             request, "errors/400.html",
             {"message": f"{exc} Use the form on the transactions page."}, status_code=400,
         )
+    period, period_first, period_last = _period_window(period)
+    if period_first is not None:
+        first, last = max(first, period_first), min(last, period_last)
 
     locations = await _locations(session, ctx)
     selected = _selected(ctx, locations, location)
-    stmt = (
-        select(Transaction, PaymentRequest, Kiosk)
-        .join(PaymentRequest, PaymentRequest.id == Transaction.payment_request_id)
-        .join(Kiosk, Kiosk.id == PaymentRequest.kiosk_id)
-        .where(
-            PaymentRequest.organisation_id == ctx.org_id,
-            Transaction.created_at >= first,
-            Transaction.created_at < last,
-        )
-        .order_by(Transaction.created_at)
+    kiosks = await _transaction_kiosks(session, ctx, selected)
+    selected_kiosk = _selected_kiosk(kiosks, kiosk)
+    status = _clean_status(status)
+    stmt = _apply_transaction_filters(
+        _transaction_stmt(Transaction, PaymentRequest, Kiosk), ctx,
+        status=status, selected_location=selected,
+        selected_kiosk=selected_kiosk, window=(first, last), query=query,
+        context_type=context_type,
     )
-    if selected:
-        stmt = stmt.where(Kiosk.location_id == selected)
-    stmt = location_filter(ctx, stmt, Kiosk.location_id)
-    rows = (await session.execute(stmt)).all()
+    rows = (
+        await session.execute(
+            stmt.order_by(Transaction.created_at, Transaction.id).limit(
+                MAX_EXPORT_ROWS + 1
+            )
+        )
+    ).all()
+    truncated = len(rows) > MAX_EXPORT_ROWS
+    rows = rows[:MAX_EXPORT_ROWS]
     names = {location.id: location.name for location in locations}
 
     buffer = io.StringIO()
     writer = csv.writer(buffer, quoting=csv.QUOTE_MINIMAL, lineterminator="\r\n")
     writer.writerow(
-        ["created_at", "amount", "currency", "status", "location", "kiosk", "request_id"]
+        ["created_at", "amount", "currency", "status", "location", "kiosk",
+         "request_id", "context_type", "context_label", "context_value",
+         "context_display", "payment_ref", "gateway_reference"]
     )
-    for transaction, request_row, kiosk in rows:
+    for transaction, request_row, kiosk_row in rows:
         writer.writerow([
-            transaction.created_at.astimezone().isoformat(sep=" ", timespec="seconds"),
+            _csv_safe(
+                transaction.created_at.astimezone().isoformat(sep=" ", timespec="seconds")
+            ),
             f"{transaction.amount_minor // 100}.{transaction.amount_minor % 100:02d}",
-            request_row.currency,
-            transaction.status,
-            names.get(kiosk.location_id, kiosk.location_id),
-            kiosk.name,
-            request_row.id,
+            _csv_safe(request_row.currency),
+            _csv_safe(transaction.status),
+            _csv_safe(names.get(kiosk_row.location_id, kiosk_row.location_id)),
+            _csv_safe(kiosk_row.name),
+            _csv_safe(request_row.id),
+            # Owner-only export. The value is the stored compact form
+            # (ABC123, 0042) for matching; the display form is grouped.
+            _csv_safe(request_row.context_type or ""),
+            _csv_safe(request_row.context_label or ""),
+            _csv_safe(request_row.context_value or ""),
+            _csv_safe(kiosk_context.row_display(request_row) or ""),
+            # Both references a customer can quote, so the file can be
+            # matched against a receipt without opening the console.
+            _csv_safe(request_row.ref),
+            _csv_safe(transaction.reference),
         ])
+
+    filtered = bool(status or selected or selected_kiosk or query or period != "all")
+    await audit.write(
+        session, organisation_id=ctx.org_id, actor_user_id=ctx.user.id,
+        action="transactions.exported",
+        target=(
+            f"{suffix}: {len(rows)} rows"
+            + (f", truncated at {MAX_EXPORT_ROWS}" if truncated else "")
+            + (", filtered" if filtered else "")
+            + (f", type={context_type}" if query and context_type else "")
+        )[:120],
+    )
+    await session.commit()
 
     filename = f"signum-{_slug(ctx.organisation.name)}-{suffix}.csv"
     return Response(
         content=buffer.getvalue().encode("utf-8"),
         media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Signum-Export-Rows": str(len(rows)),
+            "X-Signum-Export-Truncated": "true" if truncated else "false",
+        },
+    )
+
+
+@router.get("/transactions/export", include_in_schema=False)
+async def export_transactions_get():
+    """CSV export is POST-only; a GET is refused, never a download."""
+    raise HTTPException(status_code=405, detail="Use the export form.")
+
+
+@router.post("/transactions/export")
+async def export_transactions_filtered(
+    request: Request, start: str = Form(""), end: str = Form(""),
+    location: str = Form(""), status: str = Form(""), kiosk: str = Form(""),
+    period: str = Form("all"), q: str = Form(""), context_type: str = Form(""),
+    csrf: str = Form(""),
+    ctx: Ctx = Depends(dashboard_ctx), session: AsyncSession = Depends(get_session),
+):
+    """CSV export is POST-only with CSRF: no GET download link can be
+    triggered cross-site or land in history/logs, and an active
+    plate search matches the file without entering an address."""
+    _csrf(request, csrf)
+    return await _export_transactions(
+        request, ctx, session, start=start, end=end, location=location,
+        status=status, kiosk=kiosk, period=period, query=_clean_query(q),
+        context_type=_clean_context_type(context_type),
     )
 
 
@@ -370,26 +1138,103 @@ async def transaction_detail(
     kiosk = await session.get(Kiosk, request_row.kiosk_id)
     location = await session.get(Location, kiosk.location_id) if kiosk else None
 
-    # Only events that belong to the same kiosk, and only inside the caller's scope.
-    event_stmt = (
-        select(SecurityEvent)
-        .where(
-            SecurityEvent.organisation_id == ctx.org_id,
-            SecurityEvent.kiosk_id_verified == request_row.kiosk_id,
+    # The life of this one code, from the times recorded on its own rows:
+    # issued on the kiosk, scanned on the customer's phone, then the
+    # simulated gateway answer. A step that never happened says so instead
+    # of borrowing a time from somewhere else.
+    timeline = [{
+        "label": "Code issued",
+        "at": request_row.issued_at,
+        "note": f"Payment reference {request_row.ref}",
+        "state": "done",
+    }]
+    if request_row.scanned_at is not None:
+        timeline.append({
+            "label": "Scanned on the customer's phone",
+            "at": request_row.scanned_at,
+            "note": "",
+            "state": "done",
+        })
+    else:
+        timeline.append({
+            "label": "Scanned on the customer's phone",
+            "at": None,
+            "note": "No scan recorded.",
+            "state": "missing",
+        })
+    if transaction is not None:
+        timeline.append({
+            "label": (
+                "Approved" if transaction.status == "approved"
+                else "Declined"
+            ),
+            "at": transaction.created_at,
+            "note": f"Gateway reference {transaction.reference}",
+            "state": "ok" if transaction.status == "approved" else "danger",
+        })
+    elif request_row.status in {"paid", "declined"}:
+        timeline.append({
+            "label": (
+                "Approved" if request_row.status == "paid"
+                else "Declined"
+            ),
+            "at": None,
+            "note": "No gateway answer recorded.",
+            "state": "ok" if request_row.status == "paid" else "danger",
+        })
+    elif request_row.status == "expired":
+        timeline.append({
+            "label": "Expired",
+            "at": request_row.expires_at,
+            "note": "No payment was taken.",
+            "state": "missing",
+        })
+    else:
+        timeline.append({
+            "label": "Waiting for payment",
+            "at": request_row.expires_at,
+            "note": "The code stops working at this time.",
+            "state": "missing",
+        })
+
+    # Other payments for the same plate, order, table or custom value, in
+    # the caller's scope only: another organisation's payment for the same
+    # plate, and a payment at a location this person cannot see, stay out.
+    other_rows = []
+    other_count = 0
+    if request_row.context_type and request_row.context_value:
+        other_filters = (
+            PaymentRequest.organisation_id == ctx.org_id,
+            PaymentRequest.context_type == request_row.context_type,
+            func.upper(PaymentRequest.context_value)
+            == request_row.context_value.upper(),
+            PaymentRequest.id != request_row.id,
         )
-        .order_by(SecurityEvent.created_at.desc())
-        .limit(5)
-    )
-    if not ctx.is_owner:
-        event_stmt = event_stmt.join(
-            Kiosk, Kiosk.id == SecurityEvent.kiosk_id_verified
-        ).where(Kiosk.location_id.in_(sorted(ctx.location_ids) or [""]))
-    event_rows = list((await session.execute(event_stmt)).scalars())
+        count_stmt = location_filter(
+            ctx,
+            _transaction_stmt(func.count()).where(*other_filters),
+            Kiosk.location_id,
+        )
+        other_count = (await session.execute(count_stmt)).scalar_one()
+        rows_stmt = location_filter(
+            ctx,
+            _transaction_stmt(Transaction, PaymentRequest, Kiosk).where(
+                *other_filters
+            ),
+            Kiosk.location_id,
+        )
+        other_rows = (
+            await session.execute(
+                rows_stmt.order_by(
+                    Transaction.created_at.desc(), Transaction.id.desc()
+                ).limit(10)
+            )
+        ).all()
 
     return render(
         request, "dash/transaction.html", ctx, request_row=request_row,
         transaction=transaction, kiosk=kiosk, location=location,
-        events=event_rows, labels=events.LABELS,
+        timeline=timeline, other_rows=other_rows, other_count=other_count,
     )
 
 
@@ -421,9 +1266,26 @@ async def security_events(
             k.id: k.name
             for k in (await session.execute(select(Kiosk).where(Kiosk.id.in_(ids)))).scalars()
         }
+    # Summary counts for the rows in this view only (the list is capped at
+    # 300), most common first, so the numbers never claim to be all-time.
+    counts: dict[str, int] = {}
+    for event in rows:
+        counts[event.type] = counts.get(event.type, 0) + 1
+    summary = [
+        {
+            "type": event_type,
+            "label": events.LABELS.get(event_type, event_type),
+            "plain": events.PLAIN.get(event_type, event_type),
+            "count": count,
+        }
+        for event_type, count in sorted(
+            counts.items(), key=lambda item: (-item[1], item[0])
+        )
+    ]
     return render(
         request, "dash/events.html", ctx, rows=rows, names=names,
-        labels=events.LABELS, type=type, locations=locations, selected=selected,
+        labels=events.LABELS, plain=events.PLAIN, summary=summary,
+        type=type, locations=locations, selected=selected,
     )
 
 
@@ -482,7 +1344,7 @@ async def create_location(
         action="location.created", target=location.name,
     )
     await session.commit()
-    return RedirectResponse("/app/locations", status_code=303)
+    return RedirectResponse("/app/locations?saved=location-added", status_code=303)
 
 
 async def _location_context(session: AsyncSession, ctx: Ctx, location: Location) -> dict:
@@ -538,7 +1400,7 @@ async def update_location_address(
             action="location.address_changed", target=location.name,
         )
         await session.commit()
-    return RedirectResponse(f"/app/locations/{location.id}", status_code=303)
+    return RedirectResponse(f"/app/locations/{location.id}?saved=address-saved", status_code=303)
 
 
 @router.post("/locations/{location_id}/rename")
@@ -562,7 +1424,7 @@ async def rename_location(
         action="location.renamed", target=location.name,
     )
     await session.commit()
-    return RedirectResponse(f"/app/locations/{location.id}", status_code=303)
+    return RedirectResponse(f"/app/locations/{location.id}?saved=location-renamed", status_code=303)
 
 
 @router.post("/locations/{location_id}/deactivate")
@@ -579,7 +1441,7 @@ async def deactivate_location(
         action="location.deactivated", target=location.name,
     )
     await session.commit()
-    return RedirectResponse("/app/locations", status_code=303)
+    return RedirectResponse("/app/locations?saved=location-deactivated", status_code=303)
 
 
 @router.post("/locations/{location_id}/activate")
@@ -596,7 +1458,7 @@ async def activate_location(
         action="location.reactivated", target=location.name,
     )
     await session.commit()
-    return RedirectResponse("/app/locations", status_code=303)
+    return RedirectResponse("/app/locations?saved=location-reactivated", status_code=303)
 
 
 # ------------------------------------------------------------------ kiosks
@@ -640,26 +1502,147 @@ def _preset_rows(kiosk) -> list[dict]:
     """Six form rows: the stored presets, then blanks for the rest."""
     stored = (kiosk.amount_presets if kiosk is not None else None) or []
     rows = [
-        {"label": str(item.get("label", "")), "amount": _euros(item.get("amount_minor"))}
+        {
+            "label": str(item.get("label", "")),
+            "amount": _euros(item.get("amount_minor")),
+            "duration": (
+                str(item["duration_minutes"])
+                if isinstance(item.get("duration_minutes"), int)
+                and not isinstance(item.get("duration_minutes"), bool)
+                else ""
+            ),
+        }
         for item in stored if isinstance(item, dict)
     ]
-    rows += [{"label": "", "amount": ""}] * (kiosks.MAX_PRESETS - len(rows))
+    rows += [{"label": "", "amount": "", "duration": ""}] * (
+        kiosks.MAX_PRESETS - len(rows)
+    )
     return rows[: kiosks.MAX_PRESETS]
 
 
+# Kiosk settings wording is driven by the kiosk's type. A cafe kiosk shows
+# only order-number wording, a library kiosk only job-code wording, a parking
+# kiosk only plate/timed wording, and a neutral kiosk shows neutral options.
+# A brand new kiosk has no saved type yet, so its page shows every option.
+KIOSK_CONTEXT_CARDS = {
+    "none": ("Nothing extra", "Example: a fixed-price wash — the customer just pays."),
+    "parking_plate": ("Vehicle plate", "Example: parking — the customer types ABC 123."),
+    "order_number": ("Order number", "Example: cafe — the customer types order 0042 from the till."),
+    "table": ("Table number", "Example: restaurant — the customer types table 7."),
+    "custom": ("Something else",
+               "Example: library printing — a short print job code such as P-042. "
+               "You write the label."),
+}
+KIOSK_LIBRARY_CARD = (
+    "Job code",
+    "Example: library printing — a short print job code such as P-042. "
+    "You write the label.",
+)
+KIOSK_SCENE_CARDS = {
+    "": ("Plain default background", "A plain background. Safe for any place."),
+    "cafe": ("Cafe", "For a cafe."),
+    "parking": ("Parking", "For parking only."),
+    "library": ("Library", "For a library."),
+}
+KIOSK_PROFILE_CONTEXTS = {
+    "general": ["none", "parking_plate", "order_number", "table", "custom"],
+    "parking": ["parking_plate"],
+    "cafe": ["order_number"],
+    "library": ["custom"],
+    "neutral": ["none", "table", "custom"],
+}
+KIOSK_PROFILE_SCENES = {
+    "general": ["", "cafe", "parking", "library"],
+    "parking": ["", "parking"],
+    "cafe": ["", "cafe"],
+    "library": ["", "library"],
+    "neutral": [""],
+}
+KIOSK_PRESET_NOTES = {
+    "general": "“Valid for” is optional: set it for timed prices so staff check can "
+               "show paid until when. Leave it empty for untimed prices.",
+    "neutral": "“Valid for” is optional: set it for timed prices so staff check can "
+               "show paid until when. Leave it empty for untimed prices.",
+    "parking": "“Valid for” is optional: set it for timed parking prices (30, 60, 120 "
+               "minutes) so staff check can show paid until when. Leave it empty for "
+               "untimed prices.",
+    "cafe": "“Valid for” is optional. Leave it empty for cafe prices; staff check then "
+            "shows paid today.",
+    "library": "“Valid for” is optional. Leave it empty for printing jobs; staff check "
+               "then shows paid today.",
+}
+
+
+def _kiosk_profile(kiosk) -> str:
+    if kiosk is None:
+        return "general"
+    context = kiosk.context_type or "none"
+    scene = kiosk.background_scene or ""
+    if context == "parking_plate":
+        return "parking"
+    if context == "order_number":
+        return "cafe"
+    if context == "custom":
+        # Only a print-job custom context is library wording; a locker,
+        # membership or other custom reference stays neutral.
+        if kiosk_context.is_print_job(context, kiosk.context_label):
+            return "library"
+        return "neutral"
+    if scene in ("parking", "cafe", "library"):
+        return scene
+    return "neutral"
+
+
+def _kiosk_cards(profile: str, values: dict) -> dict:
+    context_values = list(KIOSK_PROFILE_CONTEXTS.get(
+        profile, KIOSK_PROFILE_CONTEXTS["general"]))
+    current_context = values.get("context_type") or "none"
+    if current_context not in context_values:
+        context_values.insert(0, current_context)
+    context_cards = []
+    for value in context_values:
+        if value == "custom" and profile == "library":
+            title, example = KIOSK_LIBRARY_CARD
+        else:
+            title, example = KIOSK_CONTEXT_CARDS.get(
+                value, KIOSK_CONTEXT_CARDS["none"])
+        context_cards.append({"value": value, "title": title, "example": example})
+    scene_values = list(KIOSK_PROFILE_SCENES.get(
+        profile, KIOSK_PROFILE_SCENES["general"]))
+    current_scene = values.get("background_scene") or ""
+    if current_scene not in scene_values:
+        scene_values.insert(0, current_scene)
+    scene_cards = []
+    for value in scene_values:
+        title, example = KIOSK_SCENE_CARDS.get(value, KIOSK_SCENE_CARDS[""])
+        scene_cards.append({"value": value, "title": title, "example": example})
+    return {
+        "kiosk_profile": profile,
+        "context_cards": context_cards,
+        "context_values": context_values,
+        "scene_cards": scene_cards,
+        "preset_note": KIOSK_PRESET_NOTES.get(
+            profile, KIOSK_PRESET_NOTES["general"]),
+    }
+
+
 def _kiosk_form_context(session, ctx, kiosk, location, **extra) -> dict:
+    values = {
+        "name": kiosk.name if kiosk else "",
+        "amount_mode": (kiosk.amount_mode if kiosk else "customer"),
+        "fixed_amount": _euros(kiosk.fixed_amount_minor if kiosk else None),
+        "fixed_label": (kiosk.fixed_label or "") if kiosk else "",
+        "max_amount": _euros(kiosk.max_amount_minor if kiosk else None),
+        "background_scene": (kiosk.background_scene or "") if kiosk else "",
+        "context_type": (kiosk.context_type or "none") if kiosk else "none",
+        "context_label": (kiosk.context_label or "") if kiosk else "",
+    }
     base = {
         "kiosk": kiosk, "location": location, "presets": _preset_rows(kiosk),
-        "values": {
-            "name": kiosk.name if kiosk else "",
-            "amount_mode": (kiosk.amount_mode if kiosk else "customer"),
-            "fixed_amount": _euros(kiosk.fixed_amount_minor if kiosk else None),
-            "fixed_label": (kiosk.fixed_label or "") if kiosk else "",
-            "max_amount": _euros(kiosk.max_amount_minor if kiosk else None),
-            "background_scene": (kiosk.background_scene or "") if kiosk else "",
-        },
+        "values": values,
         "has_background": bool(kiosk and kiosk.background_image),
         "scene_labels": kiosks.SCENE_LABELS,
+        **_kiosk_cards(_kiosk_profile(kiosk), values),
     }
     base.update(extra)
     return base
@@ -672,26 +1655,67 @@ def _amounts_from_form(form) -> "kiosks.AmountSettings":
             index = str(key).rsplit("_", 1)[-1]
             if index.isdigit() and int(index) > kiosks.MAX_PRESETS:
                 raise kiosks.KioskError(f"A kiosk can hold {kiosks.MAX_PRESETS} presets.")
+    # "Show ready-made price buttons" off means no presets, decided here
+    # and not only by the page script clearing the hidden fields: an
+    # unchecked checkbox posts nothing, so absent (or any value but the
+    # checkbox's "1") clears whatever stale preset fields ride along,
+    # without validating values the user just switched off.
+    show_presets = form.get("show_presets") == "1"
     return kiosks.parse_amount_settings(
         amount_mode=form.get("amount_mode", "customer"),
         fixed_amount=form.get("fixed_amount", ""),
         fixed_label=form.get("fixed_label", ""),
         max_amount=form.get("max_amount", ""),
-        preset_labels=[form.get(f"preset_label_{i}", "") for i in range(1, kiosks.MAX_PRESETS + 1)],
-        preset_amounts=[form.get(f"preset_amount_{i}", "") for i in range(1, kiosks.MAX_PRESETS + 1)],
+        preset_labels=(
+            [form.get(f"preset_label_{i}", "") for i in range(1, kiosks.MAX_PRESETS + 1)]
+            if show_presets else []
+        ),
+        preset_amounts=(
+            [form.get(f"preset_amount_{i}", "") for i in range(1, kiosks.MAX_PRESETS + 1)]
+            if show_presets else []
+        ),
+        preset_durations=(
+            [form.get(f"preset_duration_{i}", "") for i in range(1, kiosks.MAX_PRESETS + 1)]
+            if show_presets else []
+        ),
     )
 
 
-async def _read_upload(upload) -> tuple[bytes, str]:
+async def _read_upload(upload, max_bytes: int = screen.MAX_BYTES) -> tuple[bytes, str]:
     if upload is None or isinstance(upload, str) or not hasattr(upload, "read"):
         return b"", ""
-    raw = await upload.read()
+    # Read at most one byte past the cap: an oversized upload is
+    # refused by size without first loading all of it into memory.
+    raw = await upload.read(max_bytes + 1)
     filename = str(getattr(upload, "filename", "") or "")
     return raw, filename
 
 
 async def _upload_bytes(form) -> tuple[bytes, str]:
-    return await _read_upload(form.get("background"))
+    return await _read_upload(form.get("background"), screen.MAX_BYTES)
+
+
+def _kiosk_values_from_form(form, kiosk=None) -> dict:
+    """The values exactly as typed, for redrawing a refused kiosk form.
+
+    A failed edit must show the user's typed values, not silently revert
+    to the stored ones; a field the form did not carry falls back to the
+    stored value so a partial post cannot blank the page."""
+    stored = {
+        "name": kiosk.name if kiosk else "",
+        "amount_mode": (kiosk.amount_mode if kiosk else "customer"),
+        "fixed_amount": _euros(kiosk.fixed_amount_minor if kiosk else None),
+        "fixed_label": (kiosk.fixed_label or "") if kiosk else "",
+        "max_amount": _euros(kiosk.max_amount_minor if kiosk else None),
+        "background_scene": (kiosk.background_scene or "") if kiosk else "",
+        "context_type": (kiosk.context_type or "none") if kiosk else "none",
+        "context_label": (kiosk.context_label or "") if kiosk else "",
+    }
+    return {
+        key: (str(form.get(key)) if key in form and isinstance(form.get(key), str)
+              else stored[key])
+        for key in stored
+    }
 
 
 @router.get("/locations/{location_id}/kiosks/new")
@@ -701,11 +1725,9 @@ async def kiosk_new(
 ):
     location = await access.get_location(session, ctx, location_id)
     access.require(ctx, "owner", "manager")
+    context = _kiosk_form_context(session, ctx, None, location)
     return render(
-        request, "dash/kiosk_new.html", ctx, location=location, error=None,
-        kiosk=None, secret=None, presets=_preset_rows(None),
-        values={"name": "", "amount_mode": "customer", "fixed_amount": "",
-                "fixed_label": "", "max_amount": "", "background_scene": ""},
+        request, "dash/kiosk_new.html", ctx, error=None, secret=None, **context,
     )
 
 
@@ -722,20 +1744,21 @@ async def kiosk_create(
     name = str(form.get("name", ""))
 
     def failed(message: str):
-        return templates.TemplateResponse(
-            request, "dash/kiosk_new.html",
-            {"settings": get_settings(), "ctx": ctx, "csrf": csrf, "user": ctx.user,
-             "location": location, "error": message, "kiosk": None, "secret": None,
-             "presets": _preset_rows_from_form(form),
-             "values": {key: str(form.get(key, "")) for key in
-                        ("name", "amount_mode", "fixed_amount", "fixed_label", "max_amount",
-                         "background_scene")}},
-            status_code=400,
+        context = _kiosk_form_context(session, ctx, None, location)
+        context["values"] = _kiosk_values_from_form(form)
+        context["presets"] = _preset_rows_from_form(form)
+        context.update(_kiosk_cards(context["kiosk_profile"], context["values"]))
+        return render(
+            request, "dash/kiosk_new.html", ctx, status_code=400,
+            error=message, secret=None, **context,
         )
 
     try:
         amounts = _amounts_from_form(form)
         scene = kiosks.parse_scene(form.get("background_scene"))
+        context = kiosk_context.parse_context_settings(
+            form.get("context_type"), form.get("context_label")
+        )
         picture, picture_name = await _upload_bytes(form)
         if picture or picture_name:
             if not picture:
@@ -743,9 +1766,9 @@ async def kiosk_create(
             screen.check_filename(picture_name, screen.TYPE_ERROR)
         kiosk, secret = await kiosks.enrol(
             session, ctx, location_id=location.id, name=name, amounts=amounts,
-            background=picture or None, scene=scene,
+            background=picture or None, scene=scene, context=context,
         )
-    except (kiosks.KioskError, screen.ImageError) as exc:
+    except (kiosks.KioskError, kiosk_context.ContextError, screen.ImageError) as exc:
         return failed(str(exc))
     return templates.TemplateResponse(
         request, "dash/kiosk_new.html",
@@ -773,9 +1796,17 @@ async def kiosk_detail(
 
 
 def _preset_rows_from_form(form) -> list[dict]:
+    # Same rule as _amounts_from_form: toggle off, presets are gone, so a
+    # failed form must not redraw them as switched back on.
+    if form.get("show_presets") != "1":
+        return [
+            {"label": "", "amount": "", "duration": ""}
+            for _ in range(kiosks.MAX_PRESETS)
+        ]
     return [
         {"label": str(form.get(f"preset_label_{i}", "")),
-         "amount": str(form.get(f"preset_amount_{i}", ""))}
+         "amount": str(form.get(f"preset_amount_{i}", "")),
+         "duration": str(form.get(f"preset_duration_{i}", ""))}
         for i in range(1, kiosks.MAX_PRESETS + 1)
     ]
 
@@ -793,18 +1824,36 @@ async def kiosk_settings(
     location = await session.get(Location, kiosk.location_id)
 
     def failed(message: str):
+        # Redraw with the typed values preserved: only the stored row is
+        # unchanged by a refused form, never the user's typing.
+        context = _kiosk_form_context(session, ctx, kiosk, location)
+        context["values"] = _kiosk_values_from_form(form, kiosk)
+        context["presets"] = _preset_rows_from_form(form)
+        context.update(_kiosk_cards(context["kiosk_profile"], context["values"]))
         return render(
             request, "dash/kiosk.html", ctx, status_code=400, error=message,
-            can_manage=True, mark=None,
-            **_kiosk_form_context(session, ctx, kiosk, location),
+            can_manage=True, mark=None, **context,
         )
 
-    # Both checks run before the row changes, so a bad form leaves it as it was.
+    # The page hides the form for a revoked kiosk; a forged post must not
+    # change one either. Revocation is final (FR-18).
+    if kiosk.status == "revoked":
+        return failed("A revoked kiosk cannot be changed.")
+
+    # All checks run before the row changes, so a bad form leaves it as it was.
+    # Context is stored even when FEATURE_KIOSK_CONTEXT is off; the flag only
+    # pauses asking customers, it does not erase the configuration.
     try:
         values = _amounts_from_form(form)
         # A form without the field leaves the stored scene alone.
         scene = kiosks.parse_scene(form.get("background_scene")) if "background_scene" in form else None
-    except kiosks.KioskError as exc:
+        context = (
+            kiosk_context.parse_context_settings(
+                form.get("context_type"), form.get("context_label")
+            )
+            if "context_type" in form else None
+        )
+    except (kiosks.KioskError, kiosk_context.ContextError) as exc:
         return failed(str(exc))
     picture, picture_name = await _upload_bytes(form)
     prepared = None
@@ -817,6 +1866,8 @@ async def kiosk_settings(
             return failed(str(exc))
 
     changed = kiosks.apply_amount_settings(kiosk, values)
+    if context is not None:
+        changed += kiosk_context.apply_context_settings(kiosk, context)
     if "background_scene" in form:
         changed += kiosks.apply_scene(kiosk, scene)
     if prepared is not None:
@@ -834,7 +1885,7 @@ async def kiosk_settings(
             action="kiosk.background_updated", target=kiosk.name,
         )
     await session.commit()
-    return RedirectResponse(f"/app/kiosks/{kiosk.id}", status_code=303)
+    return RedirectResponse(f"/app/kiosks/{kiosk.id}?saved=kiosk-saved", status_code=303)
 
 
 @router.post("/kiosks/{kiosk_id}/background/remove")
@@ -845,13 +1896,16 @@ async def kiosk_background_remove(
     _csrf(request, csrf)
     access.require(ctx, "owner", "manager")
     kiosk = await access.get_kiosk(session, ctx, kiosk_id)
-    if kiosks.clear_background(kiosk):
+    removed = kiosk.status != "revoked" and kiosks.clear_background(kiosk)
+    if removed:
         await audit.write(
             session, organisation_id=ctx.org_id, actor_user_id=ctx.user.id,
             action="kiosk.background_removed", target=kiosk.name,
         )
         await session.commit()
-    return RedirectResponse(f"/app/kiosks/{kiosk.id}", status_code=303)
+    # Only claim a picture was removed when one was actually removed.
+    suffix = "?saved=kiosk-picture-removed" if removed else ""
+    return RedirectResponse(f"/app/kiosks/{kiosk.id}{suffix}", status_code=303)
 
 
 @router.post("/kiosks/{kiosk_id}/rotate")
@@ -862,6 +1916,7 @@ async def kiosk_rotate(
     """A new secret in place. The old one stops working as soon as this commits."""
     _csrf(request, csrf)
     access.require(ctx, "owner", "manager")
+    access.require_not_demo(ctx)
     try:
         kiosk, secret = await kiosks.rotate_secret(session, ctx, kiosk_id)
     except kiosks.KioskError:
@@ -882,15 +1937,20 @@ async def kiosk_action(
 ):
     _csrf(request, csrf)
     access.require(ctx, "owner", "manager")
-    if action not in {"disable", "revoke"}:
+    statuses = {"enable": "active", "disable": "disabled", "revoke": "revoked"}
+    if action not in statuses:
         raise access.not_found()
+    if action == "revoke":
+        access.require_not_demo(ctx)
     try:
-        kiosk = await kiosks.set_status(
-            session, ctx, kiosk_id, "disabled" if action == "disable" else "revoked"
-        )
+        kiosk = await kiosks.set_status(session, ctx, kiosk_id, statuses[action])
     except kiosks.KioskError:
         return RedirectResponse(f"/app/kiosks/{kiosk_id}", status_code=303)
-    return RedirectResponse(f"/app/kiosks/{kiosk.id}", status_code=303)
+    return RedirectResponse(
+        f"/app/kiosks/{kiosk.id}?saved=kiosk-"
+        + {"enable": "enabled", "disable": "disabled", "revoke": "revoked"}[action],
+        status_code=303,
+    )
 
 
 # ------------------------------------------------------------------ settings
@@ -921,9 +1981,52 @@ async def _settings_context(session: AsyncSession, ctx: Ctx) -> dict:
             )
         )
     ).scalar_one()
+    # Owner plan/usage mirror: the same plan label and estate counts the
+    # operator sees, in plain words. Pricing is a proposal and billing is
+    # simulated, so the estimate is labelled as such and the proposed
+    # limits are shown as not enforced -- never as a bill or a block.
+    plan = plans.get_plan(getattr(ctx.organisation, "plan", "free") or "free")
+    active_locations = sum(1 for row in locations if row.status == "active")
+    kiosk_counts = dict(
+        (
+            await session.execute(
+                select(Kiosk.status, func.count()).where(
+                    Kiosk.organisation_id == ctx.org_id
+                ).group_by(Kiosk.status)
+            )
+        ).all()
+    )
+    active_kiosks = kiosk_counts.get("active", 0)
+    # Same basis as /ops (ops_metrics): the Vilnius calendar month, so
+    # the owner mirror and the operator page never disagree at month end.
+    local_now = datetime.now(timezone.utc).astimezone(ZoneInfo("Europe/Vilnius"))
+    month_start = datetime.combine(
+        local_now.date().replace(day=1), clock_time.min,
+        tzinfo=ZoneInfo("Europe/Vilnius"),
+    )
+    codes_this_month = (
+        await session.execute(
+            select(func.count()).select_from(PaymentRequest).where(
+                PaymentRequest.organisation_id == ctx.org_id,
+                PaymentRequest.issued_at >= month_start,
+            )
+        )
+    ).scalar_one()
+    plan_usage = {
+        "plan": plan,
+        "active_locations": active_locations,
+        "active_kiosks": active_kiosks,
+        "members": members,
+        "codes_this_month": codes_this_month,
+        "estimated_minor": plans.estimated_monthly_minor(
+            plan.key, active_kiosks, active_locations
+        ),
+        "limit_text": plans.limit_text,
+    }
     base = get_settings().app_base_url.rstrip("/")
     return {
         "key": key, "locations": locations, "members": members,
+        "plan_usage": plan_usage,
         "json_url": f"{base}/.well-known/signum/{ctx.org_id}.json",
         "pem_url": f"{base}/.well-known/signum/{ctx.org_id}.pem",
         "ttl": get_settings().qr_ttl_seconds,
@@ -973,8 +2076,13 @@ async def reopen_shop(
         session, user, data.organisation_id if data else None, allow_closed=True
     )
     access.require(ctx, "owner")
-    await orgs.reopen_shop(session, ctx)
-    return RedirectResponse("/app/settings", status_code=303)
+    try:
+        await orgs.reopen_shop(session, ctx)
+    except orgs.ShopError as exc:
+        # Suspended shops stay suspended: only the operator resumes
+        # them. Only a closed shop can be reopened by its owner.
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    return RedirectResponse("/app/settings?saved=org-reopened", status_code=303)
 
 
 @router.post("/settings/name")
@@ -993,6 +2101,12 @@ async def rename_organisation(
             name_error=f"The organisation name must be 2 to {MAX_ORG_NAME} characters.",
             **data,
         )
+    if orgs.is_reserved_demo_name(name) and not ctx.organisation.is_demo:
+        return render(
+            request, "dash/settings.html", ctx, status_code=400,
+            name_error="That organisation name is reserved for the demo.",
+            **data,
+        )
     if name != ctx.organisation.name:
         ctx.organisation.name = name
         await audit.write(
@@ -1000,7 +2114,7 @@ async def rename_organisation(
             action="org.renamed", target=name,
         )
         await session.commit()
-    return RedirectResponse("/app/settings", status_code=303)
+    return RedirectResponse("/app/settings?saved=org-renamed", status_code=303)
 
 
 @router.post("/settings/logo")
@@ -1013,7 +2127,7 @@ async def upload_logo(
     _csrf(request, form.get("csrf", ""))
     access.require(ctx, "owner")
     upload = form.get("logo")
-    raw, filename = await _read_upload(upload)
+    raw, filename = await _read_upload(upload, screen.MAX_LOGO_BYTES)
     try:
         prepared = screen.prepare_logo(raw, filename=filename)
     except screen.ImageError as exc:
@@ -1028,7 +2142,7 @@ async def upload_logo(
         action="org.logo_updated", target=ctx.organisation.name,
     )
     await session.commit()
-    return RedirectResponse("/app/settings", status_code=303)
+    return RedirectResponse("/app/settings?saved=logo-saved", status_code=303)
 
 
 @router.post("/settings/logo/remove")
@@ -1048,7 +2162,7 @@ async def remove_logo(
             action="org.logo_removed", target=ctx.organisation.name,
         )
         await session.commit()
-    return RedirectResponse("/app/settings", status_code=303)
+    return RedirectResponse("/app/settings?saved=logo-removed", status_code=303)
 
 
 # ------------------------------------------------------------------ public key
@@ -1101,7 +2215,62 @@ async def _users_context(session: AsyncSession, ctx: Ctx) -> dict:
             )
         ).scalars()
     )
-    return {"rows": rows, "scope": scope, "locations_all": locations_all}
+    # Pending invitations, visible to the owner who sent them. The link
+    # itself is never shown again (only its hash is stored); this list
+    # says who was invited, as what, for which locations and until when.
+    # Revoking (security branch) burns used_at, so a revoked link simply
+    # leaves this list; there is no revoked_at column to read.
+    invite_rows = list(
+        (
+            await session.execute(
+                select(Invitation).where(
+                    Invitation.organisation_id == ctx.org_id,
+                    Invitation.used_at.is_(None),
+                ).order_by(Invitation.created_at.desc())
+            )
+        ).scalars()
+    )
+    invite_links = dict()
+    if invite_rows:
+        for invitation_id, location_id in (
+            await session.execute(
+                select(InvitationLocation.invitation_id, InvitationLocation.location_id)
+                .where(InvitationLocation.invitation_id.in_([row.id for row in invite_rows]))
+            )
+        ).all():
+            invite_links.setdefault(invitation_id, []).append(location_id)
+    location_names = {row.id: row.name for row in locations_all}
+    now = datetime.now(timezone.utc)
+    pending_invites = []
+    for row in invite_rows:
+        expires = row.expires_at
+        if expires is not None and expires.tzinfo is None:
+            expires = expires.replace(tzinfo=timezone.utc)
+        status = "expired" if expires is not None and expires <= now else "pending"
+        pending_invites.append({
+            "id": row.id, "email": row.email, "role": row.role,
+            "expires_at": row.expires_at, "created_at": row.created_at,
+            "status": status,
+            "locations": [
+                location_names.get(location_id, location_id)
+                for location_id in invite_links.get(row.id, [])
+            ],
+            # Wired to POST /app/users/invitations/{id}/revoke; the
+            # route/service re-check owner and demo, this only hides
+            # a button that could never succeed.
+            "can_revoke": status == "pending" and ctx.is_owner
+            and not ctx.organisation.is_demo and not ctx.user.is_demo,
+        })
+    owner_count = sum(
+        1 for membership, _member in rows
+        if membership.role == "owner" and not membership.deactivated_at
+    )
+    return {
+        "rows": rows, "scope": scope, "locations_all": locations_all,
+        "pending_invites": pending_invites, "owner_count": owner_count,
+        "devices": await _staff_devices(session, ctx),
+        "now": now,
+    }
 
 
 @router.get("/users")
@@ -1109,7 +2278,9 @@ async def users(
     request: Request, ctx: Ctx = Depends(dashboard_ctx),
     session: AsyncSession = Depends(get_session),
 ):
-    access.require(ctx, "owner")
+    # Owners manage members and invites; managers may open the Staff section
+    # read-only to find the staff-check devices and the link to /staff-check.
+    access.require(ctx, "owner", "manager")
     return render(
         request, "dash/users.html", ctx, invite_link=None, error=None,
         **await _users_context(session, ctx),
@@ -1141,6 +2312,23 @@ async def invite_user(
     )
 
 
+@router.post("/users/invitations/{invitation_id}/revoke")
+async def revoke_invitation(
+    request: Request, invitation_id: str, csrf: str = Form(""),
+    ctx: Ctx = Depends(dashboard_ctx), session: AsyncSession = Depends(get_session),
+):
+    _csrf(request, csrf)
+    access.require(ctx, "owner")
+    try:
+        await orgs.revoke_invitation(session, ctx, invitation_id)
+    except orgs.InviteError as exc:
+        return render(
+            request, "dash/users.html", ctx, status_code=400, invite_link=None,
+            error=str(exc), **await _users_context(session, ctx),
+        )
+    return RedirectResponse("/app/users", status_code=303)
+
+
 @router.post("/users/{membership_id}/role")
 async def change_role(
     request: Request, membership_id: str, role: str = Form(...), csrf: str = Form(""),
@@ -1155,7 +2343,7 @@ async def change_role(
             request, "dash/users.html", ctx, status_code=400, invite_link=None,
             error=str(exc), **await _users_context(session, ctx),
         )
-    return RedirectResponse("/app/users", status_code=303)
+    return RedirectResponse("/app/users?saved=role-changed", status_code=303)
 
 
 @router.post("/users/{membership_id}/deactivate")
@@ -1172,7 +2360,7 @@ async def deactivate_user(
             request, "dash/users.html", ctx, status_code=400, invite_link=None,
             error=str(exc), **await _users_context(session, ctx),
         )
-    return RedirectResponse("/app/users", status_code=303)
+    return RedirectResponse("/app/users?saved=member-deactivated", status_code=303)
 
 
 # ------------------------------------------------------------------ audit and profile

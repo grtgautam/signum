@@ -15,14 +15,31 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..db import get_session
-from ..models import SigningKey
+from ..deps import current_user
+from ..models import SigningKey, User
 from ..security import keys, limits
+from ..security.ip import client_address
 from ..services import demo
 from ..settings import get_settings
 from ..templating import templates
 
 router = APIRouter()
 _STATIC = Path(__file__).resolve().parents[1] / "static"
+
+# Built-in EN/LT core strings (see docs/TRANSLATOR.md). The language is a
+# plain query value, never a third-party script: a translator widget would
+# need the CSP loosened and could read payment-page text. Anything that is
+# not exactly "lt" is English, so a made-up value cannot break a page.
+SUPPORTED_LANGS = ("en", "lt")
+
+
+def _lang(request: Request) -> str:
+    value = request.query_params.get("lang", "en")
+    return value if value in SUPPORTED_LANGS else "en"
+
+
+def _public_context(request: Request) -> dict:
+    return {"settings": get_settings(), "lang": _lang(request)}
 
 
 @router.get("/favicon.ico", include_in_schema=False)
@@ -34,42 +51,48 @@ async def favicon():
     )
 
 
-def _ip(request: Request) -> str:
-    return request.client.host if request.client else "0.0.0.0"
-
 
 @router.get("/")
-async def start(request: Request):
-    return templates.TemplateResponse(
-        request, "public/landing.html", {"settings": get_settings()}
-    )
+async def start(
+    request: Request, user: User | None = Depends(current_user)
+):
+    context = _public_context(request)
+    context["user"] = user
+    return templates.TemplateResponse(request, "public/landing.html", context)
 
 
 @router.get("/privacy")
 async def privacy_page(request: Request):
     return templates.TemplateResponse(
-        request, "public/privacy.html", {"settings": get_settings()}
+        request, "public/privacy.html", _public_context(request)
     )
 
 
 @router.get("/how")
 async def how_page(request: Request):
     return templates.TemplateResponse(
-        request, "public/how.html", {"settings": get_settings()}
+        request, "public/how.html", _public_context(request)
     )
 
 
 @router.get("/safety")
 async def safety_page(request: Request):
     return templates.TemplateResponse(
-        request, "public/safety.html", {"settings": get_settings()}
+        request, "public/safety.html", _public_context(request)
+    )
+
+
+@router.get("/terms")
+async def terms_page(request: Request):
+    return templates.TemplateResponse(
+        request, "public/terms.html", _public_context(request)
     )
 
 
 @router.get("/faq")
 async def faq_page(request: Request):
     return templates.TemplateResponse(
-        request, "public/faq.html", {"settings": get_settings()}
+        request, "public/faq.html", _public_context(request)
     )
 
 
@@ -83,14 +106,19 @@ DEMO_STATES = {
 
 # The public pages a search engine may index. Private and payment routes are
 # never listed: a sitemap must not offer a page that only answers a customer
-# with a live code. /verify exists, but no page on the site links to it, so it
-# stays out of the sitemap.
+# with a live code. Every path here is a real public GET route.
 PUBLIC_PAGES = (("/", 1.0), ("/how", 0.7), ("/safety", 0.7), ("/privacy", 0.5),
-                ("/faq", 0.6))
+                ("/terms", 0.5), ("/faq", 0.6), ("/verify", 0.4))
 
-# Private areas that really exist. There is no /admin, /pay, /p or /healthz
-# route, so none of them is named here.
-ROBOTS_DISALLOW = ("/ops", "/app", "/kiosk", "/signin", "/register", "/api")
+# Private areas that really exist: operator (including the old /operator
+# redirects), dashboard, kiosk screen and API, payment pages (including the
+# old /p aliases), account pages, invitations, staff check and health check.
+# /admin and the removed /poster are not routes, so they are not named here.
+ROBOTS_DISALLOW = (
+    "/ops", "/operator", "/app", "/kiosk", "/signin", "/register",
+    "/invite", "/staff-check", "/pay", "/p", "/api", "/signout",
+    "/healthz",
+)
 
 
 def _public_url(path: str) -> str:
@@ -138,7 +166,7 @@ async def verify_page(
     settings = get_settings()
     if state and settings.debug_states and state in DEMO_STATES:
         return templates.TemplateResponse(
-            request, DEMO_STATES[state], {"settings": settings}
+            request, DEMO_STATES[state], {"settings": settings, "lang": _lang(request)}
         )
     rows = (
         await session.execute(select(SigningKey).where(SigningKey.retired_at.is_(None)))
@@ -154,7 +182,7 @@ async def verify_page(
 @router.post("/api/demo/code")
 async def demo_code(request: Request, session: AsyncSession = Depends(get_session)):
     settings = get_settings()
-    if not limits.allow("demo", _ip(request)):
+    if not limits.allow_ip("demo", client_address(request)):
         return JSONResponse({"error": "Too many demo codes. Wait a minute."}, status_code=429)
     scenario = request.query_params.get("scenario")
     try:
@@ -194,7 +222,7 @@ async def demo_code(request: Request, session: AsyncSession = Depends(get_sessio
 async def demo_reuse(request: Request, session: AsyncSession = Depends(get_session)):
     """Second scan of the same demo code. Returns the plain refusal."""
     settings = get_settings()
-    if not limits.allow("demo", _ip(request)):
+    if not limits.allow_ip("demo", client_address(request)):
         return JSONResponse({"error": "Too many demo attempts. Wait a minute."}, status_code=429)
     try:
         body = await request.json()
@@ -230,10 +258,20 @@ async def demo_reuse(request: Request, session: AsyncSession = Depends(get_sessi
 
 @router.get("/api/demo/qr/{request_id}.svg")
 async def demo_qr(request_id: str, session: AsyncSession = Depends(get_session)):
-    address = await demo.qr_address(session, request_id)
-    if address is None:
-        return Response(status_code=404)
-    qr = segno.make(address, error="m")
+    result = await demo.qr_code(session, request_id)
+    if result.state == "missing":
+        return Response(status_code=404, headers={"Cache-Control": "no-store"})
+    if result.state == "gone" or result.address is None:
+        # Expired or finished: the image is not served again.
+        return Response(
+            status_code=410,
+            headers={
+                "Cache-Control": "no-store",
+                "X-Signum-Demo-Qr-Status": result.status or "expired",
+                "X-Signum-Expires-At": str(result.expires_at or ""),
+            },
+        )
+    qr = segno.make(result.address, error="m")
     if qr.version > 15:
         return Response(status_code=500)
     buffer = __import__("io").BytesIO()
@@ -241,7 +279,11 @@ async def demo_qr(request_id: str, session: AsyncSession = Depends(get_session))
     return HTMLResponse(
         buffer.getvalue().decode(),
         media_type="image/svg+xml",
-        headers={"Cache-Control": "no-store"},
+        headers={
+            "Cache-Control": "no-store",
+            "X-Signum-Demo-Qr-Status": result.status or "",
+            "X-Signum-Expires-At": str(result.expires_at or ""),
+        },
     )
 
 

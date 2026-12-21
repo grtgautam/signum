@@ -681,6 +681,11 @@ hr { border: 0; border-top: 1px solid var(--line); margin: var(--s5) 0; }
 .card.wide { max-width: 560px; margin: 0 auto var(--s4); }
 .card > h2:first-child, .card > h3:first-child { margin-top: 0; }
 .pay-card { max-width: 460px; margin: 0 auto; }
+.payee { display: flex; align-items: center; gap: var(--s4); }
+.payee-logo { width: auto; max-width: 120px; height: 48px; object-fit: contain; flex: none; }
+.payee-label { margin: 0; color: var(--muted); font-size: .78rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.payee-name { margin: 2px 0 0; font-family: var(--font-display); font-size: 1.18rem; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.payee-place { margin: 2px 0 0; }
 .form-card { max-width: 460px; margin: 0 auto; }
 .centred-actions { margin-top: var(--s5); flex-direction: column; }
 
@@ -928,6 +933,8 @@ dialog.drawer::backdrop { background: rgba(7, 10, 18, .48); backdrop-filter: blu
 .kiosk[data-state="paid"] .kiosk-status { background: var(--ok); color: #fff; font-size: 1.12rem; padding: 12px 20px; }
 .kiosk[data-state="declined"] .kiosk-status { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger-line); }
 .kiosk[data-state="expired"] .kiosk-status { background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn-line); }
+.kiosk[data-state="cancelled"] .kiosk-status { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger-line); }
+.kiosk[data-state="session-timeout"] .kiosk-status { background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn-line); }
 .kiosk[data-state="paid"] .kiosk-ring .ring-fill { stroke: var(--ok); }
 .kiosk-foot { border-top: 1px solid var(--line); padding-top: var(--s4); }
 .kiosk-setup { display: flex; gap: var(--s3); align-items: flex-end; flex-wrap: wrap; margin-top: var(--s4); }
@@ -1036,8 +1043,10 @@ dialog.drawer::backdrop { background: rgba(7, 10, 18, .48); backdrop-filter: blu
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
 
-/* ==================================================================
+/* ===========================================================/* dashboard merge */
    Landing page v2 — calm bank / fintech presentation.
+/* merged surface */
+/* ===========================================================   Landing page v2 — calm bank / fintech presentation.
    Scoped to .page-landing so the console and kiosk stay unchanged.
    Palette: ink #0B0F14, paper #F7F7F5, emerald #0E6B4F.
    Amber and red appear only on warnings. No gradients.
@@ -1674,7 +1683,7 @@ dialog.drawer::backdrop { background: rgba(7, 10, 18, .48); backdrop-filter: blu
 .page-landing .wordmark:hover { color: #0B0F14; font-weight: 800; }
 .page-landing .wordmark::before { background-image: url("/static/img/signum-mark.svg"); }
 
-/* ==================================================================
+/* ===========================================================/* merged surface */
    Design pass v2 — sign-in, register, console, kiosk, verify, result,
    operator and error pages. Paper #F7F7F5, ink #0B0F14, emerald
    #0E6B4F. No gradients. The landing page rules above are untouched.
@@ -1739,48 +1748,11 @@ dialog.drawer::backdrop { background: rgba(7, 10, 18, .48); backdrop-filter: blu
 .demo-row span:first-child { color: var(--muted); }
 .demo-row code { font-size: .8rem; color: var(--ink); overflow-wrap: anywhere; text-align: right; }
 .demo-box .demo-note { margin: 8px 0 0; font-size: .76rem; color: var(--muted); }
-.auth-photo {
-  margin: 0;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  overflow: hidden;
-  background: #EDEBE5;
-  aspect-ratio: 3 / 4;
-  /* cap the photo so it ends with the form beside it */
-  width: 100%;
-  max-height: 640px;
-}
-.auth-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; display: block; }
-.auth-photo figcaption {
-  padding: 10px 14px;
-  font-size: .76rem;
-  color: var(--muted);
-  background: var(--surface);
-  border-top: 1px solid var(--line);
-}
 .auth-page-full {
   position: relative;
   overflow: hidden;
   align-items: center;
   padding: 48px 24px;
-}
-.auth-bg {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-}
-.auth-bg img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  display: block;
-}
-.auth-scrim {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: linear-gradient(120deg, rgba(11, 15, 20, .58) 0%, rgba(11, 15, 20, .34) 55%, rgba(11, 15, 20, .28) 100%);
 }
 .auth-overlay {
   position: relative;
@@ -1813,6 +1785,34 @@ dialog.drawer::backdrop { background: rgba(7, 10, 18, .48); backdrop-filter: blu
   border-color: rgba(255, 255, 255, .55);
   box-shadow: 0 12px 30px rgba(11, 15, 20, .22);
 }
+
+/* Registration wizard steps (progressive enhancement: without JS all
+   steps show in one form). */
+.wizard-step { border: 0; padding: 0; margin: 0 0 var(--s4); min-width: 0; }
+.wizard-step legend { font-weight: 700; margin-bottom: var(--s3); }
+.wizard-progress { text-align: center; color: var(--muted); font-size: .82rem; min-height: 1em; }
+.wizard-nav { display: none; gap: 10px; justify-content: space-between; margin-top: var(--s3); }
+.wizard-on .wizard-nav { display: flex; }
+.wizard-preset { display: grid; grid-template-columns: 1fr 110px; gap: 10px; }
+
+/* Mandatory TOTP code/setup step: a modal-style card over a plain
+   backdrop. No dashboard is rendered behind it; the server gate, not
+   this styling, is what keeps the console closed until the code or
+   setup is accepted. */
+.totp-modal-backdrop {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 18px;
+  background: rgba(11, 15, 20, .55);
+}
+.totp-modal { max-width: 440px; margin: 0 auto; }
+.totp-modal .auth-card {
+  box-shadow: 0 24px 64px rgba(11, 15, 20, .38);
+}
+.totp-modal .banner { margin-bottom: 14px; }
+
 .auth-error {
   margin: 12px 0 0;
   text-align: center;
@@ -2127,9 +2127,7 @@ dialog.drawer::backdrop { background: rgba(7, 10, 18, .48); backdrop-filter: blu
 }
 @media (max-width: 900px) {
   .auth-split { grid-template-columns: minmax(0, 1fr); max-width: 460px; gap: 24px; }
-  .auth-photo { display: none; }
   /* on a phone the wide photo is cropped to a blur, so use the plain surface */
-  .auth-bg, .auth-scrim { display: none; }
   .auth-page-full { background: var(--paper); }
   .error-card-photo { max-width: 220px; }
   .auth-page { padding: 32px 18px; align-items: flex-start; }
@@ -2180,11 +2178,12 @@ dialog.drawer::backdrop { background: rgba(7, 10, 18, .48); backdrop-filter: blu
 @media print {
   @page { margin: 18mm; }
   body, .page-receipt { background: #FFFFFF; color: #000000; }
-  .topbar, .receipt .btn, .no-print, .drawer { display: none !important; }
+  .topbar, .lp-header, .lp-footer, .demo-banner, .receipt .btn, .no-print, .drawer { display: none !important; }
   .receipt-wrap { max-width: none; margin: 0; padding: 0; }
   .receipt { border: 0; border-radius: 0; padding: 0; box-shadow: none; text-align: left; }
-  .receipt .receipt-kicker { color: #333333; }
-  .receipt .rows { margin-bottom: 18mm; }
+  .receipt h1 { color: #000000; }
+  .receipt .receipt-kicker, .receipt .receipt-foot { color: #333333; }
+  .receipt .rows { margin-bottom: 10mm; }
   .receipt .rows > div { border-top: 1px solid #CCCCCC; }
   .receipt .rows dt { color: #333333; }
   .receipt .rows dd { color: #000000; }
@@ -2194,7 +2193,7 @@ dialog.drawer::backdrop { background: rgba(7, 10, 18, .48); backdrop-filter: blu
   .receipt, .receipt .rows > div { break-inside: avoid; page-break-inside: avoid; }
 }
 
-/* ==================================================================
+/* ===========================================================/* merged surface */
    Design pass v3 — public finish: demo banner, wallet pill, legal
    pages, error screens, kiosk status lines. Paper, ink, emerald only.
    ================================================================== */
@@ -2462,7 +2461,7 @@ dialog.drawer::backdrop { background: rgba(7, 10, 18, .48); backdrop-filter: blu
 }
 
 
-/* ==================================================================
+/* ===========================================================/* merged surface */
    Kiosk customer screen — guided payment terminal.
    Full-bleed venue photo with a dark scrim, a three-step progress bar,
    and one white panel in the middle. Emerald marks actions and progress.
@@ -2795,6 +2794,104 @@ dialog.drawer::backdrop { background: rgba(7, 10, 18, .48); backdrop-filter: blu
   .kiosk-form-actions .btn { width: 100%; }
 }
 
+
+/* Kiosk settings wizard: five numbered steps, choice cards instead of
+   dropdowns, a sticky customer preview and a sticky save bar. */
+.kiosk-wizard { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
+/* Scoped to the wizard: unscoped, these rules also matched the customer
+   screen's step pills and inflated/clipped them. */
+.kiosk-wizard .kiosk-step { padding: 20px 0; border-top: 1px solid var(--line); }
+.kiosk-wizard .kiosk-step:first-child { padding-top: 4px; border-top: 0; }
+.kiosk-step-title { display: flex; align-items: center; gap: 10px; font-size: 1.05rem; margin: 0 0 8px; }
+.kiosk-wizard .kiosk-step-num {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; border-radius: 50%; flex: none;
+  background: var(--accent); color: #FFFFFF; font-size: .85rem; font-weight: 700;
+}
+/* merged surface */
+.cfg-step { padding: 20px 0; border-top: 1px solid var(--line); min-width: 0; }
+.cfg-step:first-child { padding-top: 4px; border-top: 0; }
+.cfg-step-title { display: flex; align-items: center; gap: 10px; font-size: 1.05rem; margin: 0 0 8px; color: var(--ink); }
+.cfg-step-num {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; border-radius: 50%; flex: none;
+  background: var(--accent); color: #FFFFFF; font-size: .85rem; font-weight: 700;
+}
+.kiosk-readonly { font-weight: 600; margin: 6px 0 4px; overflow-wrap: anywhere; }
+.choice-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 12px 0; }
+.choice-card {
+  display: block; padding: 12px 14px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--paper); cursor: pointer;
+}
+.choice-card:hover { border-color: var(--line-strong); }
+.choice-card:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.choice-card:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.choice-card input { accent-color: var(--accent); margin: 0 6px 0 0; }
+.choice-card-title { font-weight: 600; }
+.choice-card-example { display: block; margin-top: 4px; font-size: .85rem; color: var(--muted); }
+.kiosk-check { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0; cursor: pointer; }
+.kiosk-check input { accent-color: var(--accent); margin-top: 3px; }
+.kiosk-check .muted { display: block; margin-top: 2px; }
+.kiosk-warning {
+  padding: 10px 12px; border: 1px solid var(--warn-line, #E7C48A); border-radius: 10px;
+  background: var(--warn-soft, #FBF3E2); font-size: .9rem;
+}
+.preset-more { margin-top: 10px; }
+.preset-more summary { cursor: pointer; font-weight: 600; font-size: .9rem; padding: 6px 0; }
+.preset-more .preset-grid { margin-top: 8px; }
+.kiosk-review { margin: 0 0 8px; }
+.kiosk-review > div { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.kiosk-review dt { font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.kiosk-review dd { margin: 0; overflow-wrap: anywhere; }
+
+.kiosk-preview-wrap { position: sticky; top: 16px; }
+.kiosk-preview {
+  border: 1px solid var(--line); border-radius: 16px; padding: 18px 16px;
+  background: var(--paper); text-align: center;
+}
+.kiosk-preview[data-scene-preview="cafe"] { background: #F3E7DA; }
+.kiosk-preview[data-scene-preview="parking"] { background: #DCE6F2; }
+.kiosk-preview[data-scene-preview="library"] { background: #E8E2D4; }
+.kiosk-preview-place { margin: 0; font-size: .78rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
+.kiosk-preview-name { margin: 2px 0 12px; font-weight: 700; font-size: 1.1rem; overflow-wrap: anywhere; }
+.kiosk-preview-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.kiosk-preview-context { margin: 0 0 10px; font-size: .9rem; }
+.kiosk-preview-context [data-preview-context-label] { display: block; font-weight: 600; margin-bottom: 4px; }
+.kiosk-preview-input {
+  display: block; padding: 8px; border: 1px dashed var(--line-strong);
+  border-radius: 8px; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.kiosk-preview-button {
+  margin: 0 0 8px; padding: 10px; border: 1px solid var(--accent-line);
+  border-radius: 10px; background: var(--accent-soft); font-weight: 600; overflow-wrap: anywhere;
+}
+.kiosk-preview-qr {
+  margin: 12px auto 6px; width: 72px; height: 72px; display: flex;
+  align-items: center; justify-content: center; border: 2px solid var(--ink);
+  border-radius: 8px; font-weight: 800; letter-spacing: .1em;
+}
+.kiosk-preview-note { margin: 0; font-size: .78rem; color: var(--muted); }
+.kiosk-preview-scene { margin: 12px 0 0; font-size: .82rem; color: var(--muted); }
+
+.kiosk-save-bar {
+  position: sticky; bottom: 0; display: flex; align-items: center;
+  justify-content: space-between; gap: 16px; padding: 14px 0 4px;
+  margin-top: 8px; border-top: 1px solid var(--line); background: var(--surface);
+}
+.kiosk-save-state { margin: 0; font-size: .9rem; color: var(--muted); }
+.kiosk-save-state.is-unsaved { color: var(--warn); font-weight: 700; }
+.kiosk-save-bar .btn { min-width: 200px; }
+
+@media (max-width: 900px) {
+  .kiosk-wizard { grid-template-columns: minmax(0, 1fr); }
+  .kiosk-preview-wrap { position: static; }
+}
+@media (max-width: 720px) {
+  .kiosk-save-bar { flex-direction: column; align-items: stretch; }
+  .kiosk-save-bar .btn { width: 100%; }
+  .kiosk-review > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+
 /* ------------------------------------------------- company logo */
 .org-logo-preview {
   display: block; max-width: 200px; max-height: 90px; width: auto; height: auto;
@@ -2862,6 +2959,41 @@ dialog.drawer::backdrop { background: rgba(7, 10, 18, .48); backdrop-filter: blu
 .dash-side .filters .btn { width: 100%; }
 .dash-side .spark-card { margin: 0; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .dash-side .sparkline { max-width: 100%; }
+
+/* Transactions: true totals, active filters and the duplicate warning. */
+.txn-summary { margin: 0 0 12px; font-variant-numeric: tabular-nums; }
+.active-filters {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+  margin: 0 0 12px; font-size: .88rem; color: var(--slate);
+}
+.active-filters a { font-weight: 600; }
+.duplicate-warning { margin-bottom: 12px; }
+.ref-sub { display: block; margin-top: 2px; }
+.dash-side .filters .muted.small { margin: 0; }
+.dash-main > .card + .card { margin-top: 16px; }
+
+/* Transaction detail: issued, scanned, then the gateway answer. */
+.timeline { list-style: none; margin: 0 0 12px; padding: 0; }
+.timeline-step {
+  position: relative; display: flex; gap: 12px; padding: 0 0 18px 2px;
+}
+.timeline-step:last-child { padding-bottom: 0; }
+.timeline-step::before {
+  content: ""; position: absolute; left: 7px; top: 16px; bottom: 0;
+  width: 2px; background: var(--line);
+}
+.timeline-step:last-child::before { display: none; }
+.timeline-dot {
+  position: relative; z-index: 1; flex: none; width: 12px; height: 12px;
+  margin-top: 4px; border-radius: 50%;
+  background: var(--surface); border: 2px solid var(--line-strong);
+}
+.timeline-step.is-done .timeline-dot { background: var(--accent); border-color: var(--accent); }
+.timeline-step.is-ok .timeline-dot { background: var(--ok); border-color: var(--ok); }
+.timeline-step.is-danger .timeline-dot { background: var(--danger); border-color: var(--danger); }
+.timeline-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.timeline-body strong { font-size: .92rem; color: var(--ink); }
+.timeline-step.is-missing .timeline-body strong { color: var(--muted); font-weight: 500; }
 
 @media (max-width: 1100px) {
   .dash-split { grid-template-columns: minmax(0, 1fr); }
@@ -3218,10 +3350,9 @@ dialog.drawer::backdrop { background: rgba(7, 10, 18, .48); backdrop-filter: blu
   .doc-toc-title { padding: 0 4px; margin-bottom: 8px; }
   .doc-toc-nav {
     flex-direction: row;
+    flex-wrap: wrap;
     gap: 8px;
-    overflow-x: auto;
     padding-bottom: 2px;
-    -webkit-overflow-scrolling: touch;
   }
   .doc-toc-nav a {
     flex: none;
@@ -3385,4 +3516,2089 @@ dialog.drawer::backdrop { background: rgba(7, 10, 18, .48); backdrop-filter: blu
   .faq-item summary { padding: 17px 18px; font-size: .95rem; }
   .faq-answer { padding: 0 18px 20px; }
   .doc-contact .lp-btn { width: 100%; }
+}
+
+/* Kiosk context (FR-32): the plate/order/table entry and its large display
+ * next to the code. Orders slot the entry between the amount and the
+ * choices, so it is filled in before a code exists. */
+.kiosk-panel .kiosk-context { order: 6; width: 100%; max-width: 420px; margin: 0 auto 18px; text-align: left; }
+.kiosk-panel .kiosk-choices { order: 7; }
+.kiosk-panel .kiosk-keypad-wrap { order: 8; }
+.kiosk-panel .kiosk-confirm { order: 9; }
+.kiosk-trust { order: 10; }
+.kiosk-context .field { margin-bottom: 4px; }
+.kiosk-context .field > span { font-size: .95rem; font-weight: 600; color: var(--ink); }
+.kiosk-context input {
+  min-height: 60px; font-size: 1.6rem; font-weight: 700; text-align: center;
+  letter-spacing: .06em; text-transform: uppercase; border-radius: 14px;
+}
+.kiosk-context input::placeholder { color: #9AA5B1; font-weight: 500; }
+.kiosk-context-hint { margin: 4px 0 0; color: var(--muted); font-size: .88rem; text-align: center; }
+.kiosk-context .kiosk-warn { margin: 4px 0 0; min-height: 18px; font-size: .9rem; text-align: center; }
+.kiosk-code-context {
+  margin: 2px 0 0; padding: 10px 22px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--ink);
+  font-family: var(--font-display); font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.3rem);
+  font-weight: 700; letter-spacing: .04em; text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-height: 780px) {
+  .kiosk-context input { min-height: 50px; font-size: 1.3rem; }
+  .kiosk-panel .kiosk-context { margin-bottom: 12px; }
+  .kiosk-code-context { font-size: 1.3rem; padding: 6px 16px; }
+}
+
+/* Kiosk context, better flow: preset tap selects, one sticky confirm
+ * issues; big touch keyboard instead of the OS keyboard; scanned hides
+ * the code; paid is a big check with context + amount. */
+.kiosk-panel .kiosk-context { max-width: 560px; }
+.kiosk-context-privacy { margin: 8px 0 0; color: var(--muted); font-size: .86rem; text-align: center; }
+.kiosk-context-keys { margin-top: 12px; }
+.kiosk-plate-toggle { display: flex; gap: 0; margin: 0 auto 10px; width: fit-content; border: 1.5px solid var(--line); border-radius: 999px; overflow: hidden; }
+.kiosk-context-key.kiosk-plate-tab { border: 0; border-radius: 0; min-height: 44px; padding: 0 34px; background: var(--paper); font-size: 1rem; letter-spacing: .08em; }
+.kiosk-context-key.kiosk-plate-tab.is-on { background: var(--accent); color: #FFFFFF; }
+.kiosk-context-grid { display: grid; gap: 8px; }
+.kiosk-context-grid.is-letters { grid-template-columns: repeat(7, 1fr); }
+.kiosk-context-grid.is-digits { grid-template-columns: repeat(3, 1fr); max-width: 360px; margin: 0 auto; }
+.kiosk-context-key {
+  min-height: 56px; padding: 0 4px; border: 1.5px solid var(--line); border-radius: 14px;
+  background: var(--paper); color: var(--ink); font: inherit;
+  font-family: var(--font-display); font-size: 1.25rem; font-weight: 600; cursor: pointer;
+  transition: background .15s var(--ease), border-color .15s var(--ease), transform .1s var(--ease);
+}
+.kiosk-context-key:hover, .kiosk-context-key:focus-visible { background: var(--accent-soft); border-color: var(--accent); }
+.kiosk-context-key:active { transform: scale(.97); background: #DDEDE5; }
+.kiosk-context-key:focus-visible { outline: none; box-shadow: var(--focus); }
+.kiosk-context-key.is-wide { font-size: 1rem; }
+.kiosk-context-key:disabled, .kiosk-panel .kiosk-choice:disabled,
+.kiosk-panel .kiosk-keys button:disabled { opacity: .55; cursor: wait; transform: none; }
+.kiosk-panel .kiosk-choice.is-selected {
+  background: var(--accent-soft); border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent) inset, 0 14px 30px -18px rgba(14, 107, 79, .65);
+}
+.kiosk-panel #choice-error { order: 9; text-align: center; }
+.kiosk-show-bar {
+  order: 10; position: sticky; bottom: 0; z-index: 2; width: 100%;
+  margin-top: 14px; padding: 12px 0 2px; background: #FFFFFF;
+  border-top: 1px solid var(--line);
+}
+.kiosk-show-summary { margin: 0 0 8px; font-size: 1.05rem; font-weight: 600; color: var(--ink); text-align: center; overflow-wrap: anywhere; }
+.kiosk-show-bar .btn { min-height: 60px; font-size: 1.12rem; }
+.kiosk-trust { order: 11; }
+.kiosk-paid-check {
+  margin: 6px 0 0; width: 96px; height: 96px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--ok); color: #FFFFFF;
+  font-size: 3.4rem; font-weight: 700; line-height: 1;
+}
+.kiosk-paid-check[hidden] { display: none; }
+.kiosk-code-summary {
+  margin: 0; font-family: var(--font-display);
+  font-size: clamp(1.4rem, 1.1rem + 1.4vw, 2rem); font-weight: 700;
+  letter-spacing: -.01em; text-align: center; overflow-wrap: anywhere;
+}
+.kiosk[data-state="paid"] .kiosk-status { font-size: 1.5rem; padding: 14px 28px; }
+.kiosk[data-state="scanned"] .kiosk-code-note { font-size: 1.3rem; padding: 10px 6px; }
+.kiosk-code-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; margin-top: 6px; }
+.kiosk-code .kiosk-try-again { min-height: 52px; padding: 10px 34px; border-radius: 999px; font-size: 1.02rem; font-weight: 600; }
+.kiosk-code .kiosk-back { margin-top: 0; }
+@media (max-height: 780px) {
+  .kiosk-context-key { min-height: 46px; font-size: 1.05rem; }
+  .kiosk-context-key.kiosk-plate-tab { min-height: 38px; }
+  .kiosk-paid-check { width: 72px; height: 72px; font-size: 2.5rem; }
+  .kiosk-show-bar .btn { min-height: 52px; }
+}
+@media (max-width: 700px) {
+  .kiosk-context-grid.is-letters { grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .kiosk-context-key { min-height: 50px; }
+}
+/* ------------------------------------------------- trust pack (Part A)
+ * Never-pay-a-photo rule, EN/LT toggle and dead-end next steps.
+ * No third-party translator script: the
+ * toggle is plain ?lang= links and the strings live in the templates. */
+.lang-toggle { display: inline-flex; gap: 2px; align-items: center; }
+.lang-toggle a {
+  padding: 6px 9px; border: 1px solid var(--line); border-radius: 999px;
+  font-size: .8rem; font-weight: 700; letter-spacing: .04em; color: var(--slate);
+}
+.lang-toggle a:hover { text-decoration: none; border-color: var(--accent); color: var(--accent-text); }
+.lang-toggle a.is-active { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+.lp-header-actions { display: flex; gap: 10px; align-items: center; }
+.lang-note { color: var(--muted); font-size: .86rem; margin: 10px 0 0; }
+
+.trust-rule {
+  border: 2px solid var(--warn); background: var(--warn-soft);
+  border-radius: var(--radius-sm); padding: var(--s4); margin: 0 0 var(--s4);
+  text-align: left; color: var(--ink);
+}
+.trust-rule p { margin: 0; font-size: .95rem; line-height: 1.5; }
+.trust-rule .trust-rule-title { font-weight: 800; font-size: 1.02rem; margin-bottom: 4px; }
+.lp-trust .trust-rule, .how-hero-copy .trust-rule, .doc-hero .trust-rule { margin-top: var(--s4); }
+
+.next-step {
+  border: 1px solid var(--accent-line); background: var(--accent-soft);
+  border-radius: var(--radius-sm); padding: var(--s3) var(--s4);
+  margin: 0 0 var(--s4); text-align: left; font-size: .94rem; line-height: 1.55;
+}
+.dead-ref {
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+  justify-content: center; margin: 0 0 var(--s4); font-size: .92rem;
+}
+.dead-ref code { font-family: var(--mono); font-weight: 700; }
+.dead-copy { min-height: 40px; }
+
+/* kiosk: the toggle is for choosing, not for mid-payment */
+.kiosk-lang a { background: rgba(255, 255, 255, .92); }
+.kiosk[data-phase="code"] .kiosk-lang { display: none; }
+.kiosk-trust-rule { order: 11; font-weight: 700; color: var(--ink); text-align: center; }
+.kiosk-code-trust {
+  margin: 0; max-width: 420px; text-align: center;
+  color: var(--ink); font-size: .92rem; font-weight: 700; line-height: 1.45;
+}
+
+/* ------------------------------------------------- onboarding/config UX
+   Shown-once secret tools, grouped nav, role cards, checklist v2, plan
+   mirror, kiosk preview header and the mobile sticky save summary. */
+.secret-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.secret-block { overflow-wrap: anywhere; }
+.secret-block code { overflow-wrap: anywhere; }
+.save-tick { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0;
+  padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--paper); cursor: pointer; }
+.save-tick input { accent-color: var(--accent-text); width: 18px; height: 18px;
+  margin-top: 2px; flex: none; }
+a.is-gated { opacity: .45; pointer-events: auto; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+.connect-steps { margin: 10px 0; padding-left: 1.4em; line-height: 1.55; }
+.connect-steps li { margin-bottom: 6px; }
+.field-help { margin: 6px 0 0; font-size: .86rem; color: var(--muted); line-height: 1.5; }
+
+.side-nav-group { margin: 14px 12px 4px; font-size: .72rem; font-weight: 700;
+  letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.side-nav-group:first-child { margin-top: 2px; }
+@media (max-width: 900px) {
+  .side-nav-group { margin: 6px 4px 2px; width: 100%; }
+}
+
+.role-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px; margin-bottom: 16px; }
+.role-card { border: 1px solid var(--line); border-radius: var(--radius-sm);
+  padding: 14px; background: var(--surface); }
+.role-card h3 { margin: 0 0 6px; font-size: 1rem; text-transform: capitalize; }
+.role-card p { margin: 0 0 8px; font-size: .9rem; line-height: 1.5; }
+.role-card ul { margin: 0; padding-left: 1.2em; font-size: .88rem; line-height: 1.55; }
+
+.checklist { margin: 0; padding-left: 1.4em; line-height: 1.55; }
+.checklist li { margin-bottom: 12px; }
+.checklist .btn { margin-left: 8px; }
+.checklist-progress { font-weight: 700; }
+
+.wizard-review-list { margin: 0 0 12px; }
+.wizard-review-list > div { display: grid; grid-template-columns: 150px minmax(0, 1fr);
+  gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.wizard-review-list dt { font-weight: 600; font-size: .9rem; }
+.wizard-review-list dd { margin: 0; font-size: .92rem; overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  .wizard-review-list > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+
+.kiosk-preview-head { display: flex; justify-content: space-between;
+  align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.kiosk-preview-org { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.kiosk-preview-loc { margin: 2px 0 0; font-size: .82rem; color: var(--muted);
+  overflow-wrap: anywhere; }
+.kiosk-preview-lang { flex: none; font-size: .78rem; font-weight: 700;
+  border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px;
+  background: var(--surface); }
+.kiosk-preview-steps { margin: 0 0 10px; font-size: .78rem; color: var(--muted); }
+.kiosk-preview-eyebrow { margin: 0 0 4px; font-size: .75rem; font-weight: 700;
+  letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.kiosk-preview-question { margin: 0 0 10px; font-weight: 600; }
+.kiosk-save-summary { margin: 2px 0 0; font-size: .86rem; color: var(--muted);
+  overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  /* The save bar is already sticky; on a phone it also carries the
+     one-line summary so the price/context stay visible while scrolling
+     the long form, instead of living only in the preview far above. */
+  .kiosk-save-bar { position: sticky; bottom: 0; z-index: 5;
+    padding: 10px 0; background: var(--surface);
+    box-shadow: 0 -6px 18px rgba(0, 0, 0, .08); }
+}
+/* merged surface */
+/* (the stray close that sat here closed .kiosk-wizard .kiosk-step-num
+   above, trapping the whole config surface inside it; removed) */
+/* merged surface */
+/* ------------------------------------------------- kiosk/phone UX pass
+   48px targets, visible focus, placeholder contrast, big reference on
+   scanned/offline/finished states, a clean out-of-service screen and
+   more room for the QR code itself. Scoped to the customer surfaces. */
+.lang-toggle a {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 48px; min-height: 48px;
+}
+.dead-copy { min-height: 48px; }
+.field input::placeholder, .field textarea::placeholder {
+  color: var(--muted); opacity: 1;
+}
+.kiosk-context input::placeholder { color: var(--muted); }
+.page-kiosk-screen :focus-visible {
+  outline: 3px solid var(--accent); outline-offset: 2px;
+}
+.kiosk-top :focus-visible { outline-color: #7FD3B4; }
+.kiosk-panel .field input { min-height: 48px; }
+.kiosk-panel .kiosk-keys button { min-height: 48px; }
+.kiosk-context-key { min-height: 48px; }
+.kiosk-context-key.kiosk-plate-tab { min-height: 48px; }
+.kiosk-keypad-back {
+  display: inline-flex; align-items: center; min-height: 48px;
+}
+.kiosk-code .kiosk-back, .kiosk-code .kiosk-edit-details,
+.kiosk-code .kiosk-try-again { min-height: 48px; }
+.kiosk-edit-details { border-radius: 999px; padding: 10px 24px; }
+
+/* Loading / retry / no-phone lines on the choice panel. The panel is a
+   flex column with explicit orders, so these need orders of their own. */
+.kiosk-retry { order: 9; align-self: center; min-height: 52px; margin-top: 10px; }
+.kiosk-panel .kiosk-no-phone { order: 10; }
+.kiosk-no-phone {
+  margin: 12px 0 0; color: var(--muted); font-size: .92rem;
+  text-align: center;
+}
+.kiosk-code .kiosk-no-phone { margin: 0; }
+.kiosk-keypad-hint {
+  margin: 0 0 10px; color: var(--muted); font-size: .9rem; text-align: right;
+}
+.kiosk-panel .kiosk-keys .kiosk-key-clear {
+  grid-column: 1 / -1; font-size: 1rem; font-family: var(--font);
+}
+
+/* More room for the code: duplicate expiry/one-use text is gone from
+   the panel, so the QR itself can be bigger. */
+.kiosk-code .qr-box { width: min(32vh, 340px); padding: 12px; }
+.kiosk-code { gap: 8px; }
+@media (max-height: 780px) {
+  .kiosk-code .qr-box { width: min(28vh, 260px); }
+  .kiosk-context-key, .kiosk-context-key.kiosk-plate-tab,
+  .kiosk-panel .kiosk-keys button { min-height: 48px; }
+}
+@media (max-height: 640px) {
+  .kiosk-code .qr-box { width: min(26vh, 220px); }
+  .kiosk-panel .kiosk-keys button { min-height: 48px; }
+}
+
+/* Scanned, offline and finished: the reference is what the customer
+   shows the staff, so it is big and readable at arm's length. */
+.kiosk[data-state="scanned"] .kiosk-ref,
+.kiosk[data-state="offline"] .kiosk-ref,
+.kiosk[data-state="paid"] .kiosk-ref,
+.kiosk[data-state="declined"] .kiosk-ref,
+.kiosk[data-state="expired"] .kiosk-ref,
+.kiosk[data-state="cancelled"] .kiosk-ref,
+.kiosk[data-state="session-timeout"] .kiosk-ref,
+.kiosk[data-state="error"] .kiosk-ref {
+  padding: 10px 20px; border-radius: 999px;
+  background: var(--paper); border: 1px solid var(--line);
+  color: var(--ink); font-size: 1.25rem; font-weight: 700;
+  letter-spacing: .02em; overflow-wrap: anywhere; text-align: center;
+}
+.kiosk[data-state="offline"] .kiosk-code-note,
+.kiosk[data-state="scanned"] .kiosk-code-note {
+  max-width: 440px; line-height: 1.45;
+}
+
+/* Out of service is clean: heading, ask-the-staff line and the language
+   toggle only — no amounts, trust lines, steps or payment words. */
+.kiosk[data-state="disabled"] .kiosk-steps,
+.kiosk[data-state="disabled"] .kiosk-eyebrow,
+.kiosk[data-state="disabled"] .kiosk-trust,
+.kiosk[data-state="disabled"] .kiosk-no-phone,
+.kiosk[data-state="disabled"] .kiosk-retry {
+  display: none !important;
+}
+
+/* ===========================================================/* merged surface */
+   Kiosk step flow: one step at a time, compact card.
+   Details (plate/order/table only) -> Amount or Confirm -> Scan ->
+   Done. The heading, action bar and footer help never scroll away;
+   only the step body scrolls, and only on short screens. Every rule
+   is scoped to the customer screen so dashboard styles cannot leak
+   into the pills or card again.
+   ================================================================== */
+.page-kiosk-screen [hidden] { display: none !important; }
+.page-kiosk-screen .kiosk-shell {
+  height: 100vh; height: 100dvh; min-height: 0;
+  padding: 0 clamp(12px, 2.4vw, 40px) clamp(10px, 1.8vh, 20px);
+} /* close .page-kiosk-screen .kiosk-shell (close lost in merge) */
+/* merged surface */
+/* ui-audit terms */
+.doc-main section{margin:0 0 28px}
+.doc-main h2{margin:0 0 8px}
+.doc-main p{line-height:1.6}/* ui-auth: landing / sign-in / register / TOTP fixes.
+   Scoped overrides only; no brand change. */
+.lp-header .lp-btn, .lp-nav a, .lp-footer-col a, .lp-step-btn { min-height: 44px; }
+.lang-toggle a { min-width: 44px; min-height: 44px; padding: 6px 10px; }
+.lp-step-btn { padding: 10px 16px; }
+/* hero dots: 28px target, 9px visible dot */
+.lp-dots { gap: 2px; padding: 4px 6px; }
+.lp-dot { width: 28px; height: 28px; background: transparent; display: grid; place-items: center; }
+.lp-dot::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.55); }
+.lp-dot.is-active { background: transparent; }
+.lp-dot.is-active::after { background: #FFFFFF; }
+.page-landing :focus-visible, .page-auth :focus-visible {
+  outline: 3px solid var(--accent); outline-offset: 2px;
+}
+/* auth forms: 48px inputs, 16px text (no iOS zoom), tighter card */
+.page-auth .field input, .page-auth .field select { min-height: 48px; font-size: 16px; }
+.page-auth .field input[type="file"] { padding: 10px 12px; }
+.page-auth .check, .page-auth .save-tick { min-height: 44px; }
+.page-auth .check input, .page-auth .save-tick input { width: 20px; height: 20px; flex: none; }
+.auth-card { padding: 30px 32px 26px; }
+.auth-sub { margin-bottom: 20px; }
+.auth-home { min-height: 44px; align-items: center; font-weight: 600; }
+.auth-page-full .auth-home { color: #FFFFFF; text-shadow: 0 1px 10px rgba(11,15,20,.55); }
+.demo-box { margin-top: 14px; }
+.wizard-progress { font-weight: 600; margin: 0 0 14px; }
+.wizard-nav { gap: 12px; }
+.wizard-nav .btn { flex: 1; min-height: 48px; }
+.wizard-step legend { font-size: 1.02rem; }
+/* register: one centred column (side photo removed) */
+.auth-split { grid-template-columns: minmax(0, 560px); justify-content: center; }
+.auth-page { align-items: flex-start; padding-top: 36px; }
+.auth-page-full { align-items: center; }
+/* TOTP */
+.totp-modal .auth-card img[alt^="QR code"] { display: block; margin: 0 auto; max-width: 100%; }
+.totp-modal .secret-tools .btn { min-height: 44px; }
+.totp-modal code { overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  /* header wraps to two rows instead of pushing Sign in off-screen */
+  .lp-wrap { padding: 0 16px; }
+  .lp-header-inner { flex-wrap: wrap; min-height: 0; padding: 8px 16px 4px; gap: 4px 10px; }
+  .lp-header-actions { margin-left: auto; gap: 8px; }
+  .lp-nav { order: 3; width: 100%; margin-left: 0; gap: 20px; }
+  .lp-nav a { white-space: nowrap; font-size: .88rem; }
+  .lp-header .lp-btn { padding: 8px 14px; }
+  .auth-card { padding: 26px 20px 22px; }
+  .auth-page, .auth-page-full { padding: 20px 14px 28px; align-items: flex-start; }
+  .totp-modal-backdrop { padding: 16px 12px; align-items: flex-start; }
+  .wizard-preset { grid-template-columns: minmax(0, 1fr) 104px; }
+  .lp-hero { padding: 40px 0 40px; }
+}
+.auth-split { grid-template-columns: minmax(0, 520px); }
+.auth-split .auth-card { width: 100%; }
+@media (max-width: 900px) {
+  .auth-page-full .auth-home { color: var(--accent-text); text-shadow: none; }
+}
+/* ui-ops-phone */
+/* Ops: 10-column organisation table overflowed the 1100px shell even on
+   desktop (Action column clipped). Let the table scroll inside the shell
+   at every width instead of pushing the page sideways. */
+.page-ops .ops-shell { max-width: 1240px; }
+.page-ops .table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.page-ops .table td { min-width: 110px; }
+.page-ops .table td:first-child { min-width: 190px; overflow-wrap: anywhere; }
+.page-ops .health-item strong { overflow-wrap: anywhere; }
+.page-ops .inline-form { flex-wrap: wrap; row-gap: 6px; }
+@media (max-width: 640px) {
+  .page-ops .ops-shell { padding: var(--s5) var(--s4) var(--s8); }
+  .health-grid { grid-template-columns: 1fr; }
+  .page-ops .table td { white-space: normal; }
+}
+.page-kiosk-screen .kiosk-top {
+  flex: none; gap: 12px; padding: 10px 0 2px; min-width: 0;
+}
+.page-kiosk-screen .kiosk-brand { min-width: 0; gap: 10px; }
+.page-kiosk-screen .kiosk-brand img { width: 40px; height: 40px; padding: 6px; border-radius: 12px; }
+.page-kiosk-screen .kiosk-brand-text { min-width: 0; }
+.page-kiosk-screen .kiosk-org,
+.page-kiosk-screen .kiosk-loc {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.page-kiosk-screen .kiosk-name { flex: none; padding: 6px 12px; }
+.page-kiosk-screen .kiosk-lang { flex: none; }
+
+/* Step pills: one compact nowrap row, labels always fit. */
+.page-kiosk-screen .kiosk-steps {
+  flex: none; display: flex; flex-wrap: nowrap; justify-content: center;
+  gap: 6px; margin: 8px 0 10px; padding: 0; max-width: 100%;
+}
+.page-kiosk-screen .kiosk-steps .kiosk-step {
+  display: inline-flex; align-items: center; gap: 6px;
+  flex: 0 1 auto; min-width: 0; margin: 0;
+  padding: 6px 12px 6px 6px; border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: 999px; background: rgba(255, 255, 255, .10);
+  color: rgba(255, 255, 255, .66);
+  font-size: .82rem; font-weight: 550; line-height: 1.15; white-space: nowrap;
+}
+.page-kiosk-screen .kiosk-steps .kiosk-step-label {
+  overflow: hidden; text-overflow: ellipsis;
+}
+.page-kiosk-screen .kiosk-steps .kiosk-step-num {
+  width: 22px; height: 22px; flex: none; display: grid; place-items: center;
+  border-radius: 50%; background: rgba(255, 255, 255, .16);
+  color: rgba(255, 255, 255, .8); font-size: .72rem; font-weight: 700;
+}
+.page-kiosk-screen .kiosk-steps .kiosk-step.is-current {
+  background: #FFFFFF; border-color: transparent; color: var(--ink);
+  box-shadow: 0 10px 24px -12px rgba(0, 0, 0, .5);
+}
+.page-kiosk-screen .kiosk-steps .kiosk-step.is-current .kiosk-step-num {
+  background: var(--accent); color: #FFFFFF;
+}
+.page-kiosk-screen .kiosk-steps .kiosk-step.is-done {
+  background: rgba(255, 255, 255, .2); color: rgba(255, 255, 255, .95);
+}
+.page-kiosk-screen .kiosk-steps .kiosk-step.is-done .kiosk-step-num {
+  background: rgba(255, 255, 255, .92); color: var(--accent);
+}
+.page-kiosk-screen .kiosk[data-flow-step="loading"] .kiosk-steps {
+  visibility: hidden;
+}
+
+.page-kiosk-screen .kiosk-stage {
+  flex: 1; min-height: 0; align-items: center; justify-items: center;
+}
+.page-kiosk-screen .kiosk-panel {
+  display: flex; flex-direction: column;
+  width: min(640px, 100%); min-height: 0; max-height: 100%;
+  padding: clamp(16px, 2.2vh, 24px) clamp(16px, 3vw, 28px);
+  overflow: hidden; border-radius: 24px; text-align: center;
+}
+.page-kiosk-screen .kiosk-panel > * { order: 0; flex: none; }
+.page-kiosk-screen .kiosk-panel .kiosk-label {
+  margin: 0; font-size: clamp(1.35rem, 1.1rem + 1.2vw, 1.9rem);
+  line-height: 1.15;
+}
+.page-kiosk-screen .kiosk-panel .kiosk-hint {
+  margin: 4px 0 10px; padding: 0; font-size: .92rem; line-height: 1.4;
+  text-align: center;
+}
+.page-kiosk-screen .kiosk-step-scroll {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  overscroll-behavior: contain; scrollbar-width: thin;
+  padding: 4px; margin: 0 -4px;
+}
+
+/* Step 2 summary of step 1, with Edit back to the keyboard. */
+.page-kiosk-screen .kiosk-context-summary {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; margin: 0 0 12px; padding: 6px 6px 6px 16px;
+  background: var(--accent-soft); border: 1px solid var(--accent-line);
+  border-radius: 14px; text-align: left;
+}
+.page-kiosk-screen .kiosk-context-summary-text {
+  margin: 0; min-width: 0; overflow-wrap: anywhere;
+  font-size: 1.05rem; font-weight: 650; color: var(--ink);
+}
+.page-kiosk-screen .kiosk-panel .kiosk-context-edit {
+  width: auto; flex: none; min-height: 48px; padding: 8px 20px;
+  border-radius: 999px; box-shadow: none;
+}
+
+/* Step 1: value display, touch keyboard, privacy line. */
+.page-kiosk-screen .kiosk-panel .kiosk-context {
+  width: 100%; max-width: 560px; margin: 0 auto; text-align: left;
+}
+.page-kiosk-screen .kiosk-context input {
+  min-height: 54px; font-size: 1.5rem; border-radius: 14px;
+}
+.page-kiosk-screen .kiosk-context-keys { margin-top: 10px; }
+.page-kiosk-screen .kiosk-plate-toggle { margin: 0 auto 8px; }
+.page-kiosk-screen .kiosk-context-key.kiosk-plate-tab {
+  min-height: 48px; padding: 0 30px;
+}
+.page-kiosk-screen .kiosk-context-grid { gap: 7px; }
+.page-kiosk-screen .kiosk-context-grid.is-letters {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.page-kiosk-screen .kiosk-context-grid.is-custom {
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+}
+.page-kiosk-screen .kiosk-context-grid.is-digits {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 360px; margin: 0 auto;
+}
+.page-kiosk-screen .kiosk-context-key {
+  min-height: 52px; padding: 0 2px; border-radius: 12px; font-size: 1.15rem;
+}
+.page-kiosk-screen .kiosk-context-privacy {
+  margin: 8px 0 0; font-size: .84rem; text-align: center;
+}
+.page-kiosk-screen .kiosk-context-hint,
+.page-kiosk-screen .kiosk-panel .kiosk-warn {
+  margin: 6px 0 0; min-height: 0; text-align: center;
+}
+.page-kiosk-screen .kiosk-context-hint:empty,
+.page-kiosk-screen .kiosk-panel .kiosk-warn:empty { display: none; }
+
+/* Confirm step and amount choices. */
+.page-kiosk-screen .kiosk-panel .kiosk-total {
+  margin: 6px 0 2px; text-align: center;
+  font-size: clamp(2.2rem, 1.6rem + 2vw, 3.2rem);
+}
+.page-kiosk-screen .kiosk-panel .kiosk-shop {
+  margin: 0 0 8px; text-align: center; font-size: 1rem;
+}
+.page-kiosk-screen .kiosk-panel .kiosk-choices {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px; margin: 0;
+}
+.page-kiosk-screen .kiosk-panel .kiosk-choice {
+  min-height: 84px; padding: 12px; gap: 4px; border-radius: 16px;
+}
+.page-kiosk-screen .kiosk-panel .kiosk-choice span { font-size: 1.55rem; }
+.page-kiosk-screen .kiosk-panel .kiosk-choice-other {
+  min-height: 64px; padding: 12px 16px;
+}
+.page-kiosk-screen .kiosk-panel .kiosk-keypad-wrap {
+  width: min(460px, 100%); margin: 0 auto; text-align: left;
+}
+.page-kiosk-screen .kiosk-keypad-back { min-height: 48px; }
+.page-kiosk-screen .kiosk-panel .kiosk-keypad-display {
+  margin: 0 0 6px; padding: 8px 14px; font-size: 1.55rem;
+}
+.page-kiosk-screen .kiosk-keypad-hint { margin: 0 0 8px; font-size: .85rem; }
+.page-kiosk-screen .kiosk-panel .kiosk-keys { gap: 7px; margin-bottom: 10px; }
+.page-kiosk-screen .kiosk-panel .kiosk-keys button {
+  min-height: 52px; border-radius: 12px; font-size: 1.2rem;
+}
+.page-kiosk-screen .kiosk-panel .field { margin-bottom: 8px; }
+.page-kiosk-screen .kiosk-panel .field input { min-height: 48px; }
+
+/* Sticky action bars: outside the scrolling step body, always visible.
+   Disabled means the step is not valid yet (no plate, no amount). */
+.page-kiosk-screen .kiosk-action-bar {
+  position: sticky; bottom: 0; z-index: 2; width: 100%;
+  margin-top: 12px; padding-top: 12px;
+  background: #FFFFFF; border-top: 1px solid var(--line);
+}
+.page-kiosk-screen .kiosk-show-bar { margin-top: 12px; padding: 12px 0 0; }
+.page-kiosk-screen .kiosk-show-summary {
+  margin: 0 0 8px; font-size: 1rem; overflow-wrap: anywhere;
+}
+.page-kiosk-screen .kiosk-panel .kiosk-action-bar .btn {
+  width: 100%; min-height: 56px; border-radius: 14px;
+  font-size: 1.08rem; font-weight: 650;
+}
+.page-kiosk-screen .kiosk-panel .kiosk-action-bar .btn:disabled {
+  opacity: .45; cursor: not-allowed; box-shadow: none;
+}
+.page-kiosk-screen .kiosk-panel .kiosk-retry {
+  align-self: center; width: auto; min-height: 48px;
+  margin-top: 10px; padding: 8px 22px; border-radius: 999px;
+  box-shadow: none;
+}
+
+/* Footer: one short necessary line plus a small Safety & privacy
+   link. No repeated disclaimer blocks anywhere on the kiosk. */
+.page-kiosk-screen .kiosk-choice-footer {
+  margin-top: 10px; padding-top: 8px;
+  border-top: 1px solid var(--line); text-align: center;
+}
+.page-kiosk-screen .kiosk-choice-footer .kiosk-trust-rule {
+  margin: 0; padding: 0; border-top: 0;
+  font-size: .8rem; font-weight: 600; line-height: 1.4;
+  color: var(--slate); text-align: center;
+}
+.page-kiosk-screen .kiosk-safety-link {
+  color: var(--accent-text); font-weight: 650; white-space: nowrap;
+}
+
+/* Scan/Done card: same compact frame, code gets the space. */
+.page-kiosk-screen .kiosk-code {
+  width: min(600px, 100%); min-height: 0; max-height: 100%;
+  overflow-y: auto; gap: 7px;
+  padding: clamp(16px, 2.2vh, 24px) clamp(16px, 3vw, 28px);
+  border-radius: 24px;
+}
+.page-kiosk-screen .kiosk-code-amount {
+  font-size: clamp(1.8rem, 1.3rem + 1.6vw, 2.6rem);
+}
+.page-kiosk-screen .kiosk-code-context {
+  padding: 7px 18px; font-size: clamp(1.25rem, 1rem + 1.2vw, 1.9rem);
+}
+.page-kiosk-screen .kiosk-code .qr-box {
+  width: min(32vh, 320px, 78vw); padding: 12px;
+}
+.page-kiosk-screen .kiosk-code .kiosk-ring { width: 84px; height: 84px; }
+.page-kiosk-screen .kiosk-code-actions { margin-top: 4px; }
+
+@media (max-height: 820px) {
+  .page-kiosk-screen .kiosk-top { padding: 6px 0 0; }
+  .page-kiosk-screen .kiosk-brand img { width: 36px; height: 36px; }
+  .page-kiosk-screen .kiosk-steps { margin: 6px 0 8px; }
+  .page-kiosk-screen .kiosk-panel,
+  .page-kiosk-screen .kiosk-code { padding: 14px 20px; border-radius: 20px; }
+  .page-kiosk-screen .kiosk-panel .kiosk-label { font-size: 1.35rem; }
+  .page-kiosk-screen .kiosk-panel .kiosk-hint { margin-bottom: 8px; }
+  .page-kiosk-screen .kiosk-context input { min-height: 50px; font-size: 1.35rem; }
+  .page-kiosk-screen .kiosk-context-key,
+  .page-kiosk-screen .kiosk-panel .kiosk-keys button { min-height: 48px; }
+  .page-kiosk-screen .kiosk-panel .kiosk-choice { min-height: 72px; }
+  .page-kiosk-screen .kiosk-panel .kiosk-action-bar .btn { min-height: 52px; }
+  .page-kiosk-screen .kiosk-code .qr-box { width: min(28vh, 260px, 78vw); }
+  .page-kiosk-screen .kiosk-code .kiosk-ring { width: 72px; height: 72px; }
+}
+@media (max-height: 680px) {
+  .page-kiosk-screen .kiosk-panel .kiosk-label { font-size: 1.25rem; }
+}
+@media (max-width: 700px) {
+  .page-kiosk-screen .kiosk-shell { padding-inline: 12px; }
+  .page-kiosk-screen .kiosk-name { display: none; }
+  .page-kiosk-screen .kiosk-org { font-size: .95rem; }
+  .page-kiosk-screen .kiosk-loc { font-size: .78rem; }
+  .page-kiosk-screen .kiosk-steps { gap: 4px; }
+  .page-kiosk-screen .kiosk-steps .kiosk-step {
+    gap: 5px; padding: 5px 9px 5px 5px; font-size: .72rem;
+  }
+  .page-kiosk-screen .kiosk-steps .kiosk-step-num {
+    width: 20px; height: 20px; font-size: .66rem;
+  }
+  .page-kiosk-screen .kiosk-panel,
+  .page-kiosk-screen .kiosk-code { padding: 16px 14px; border-radius: 20px; }
+  .page-kiosk-screen .kiosk-panel .kiosk-choices { gap: 8px; }
+  .page-kiosk-screen .kiosk-panel .kiosk-choice { min-height: 76px; padding: 10px; }
+  .page-kiosk-screen .kiosk-panel .kiosk-choice span { font-size: 1.35rem; }
+  .page-kiosk-screen .kiosk-context-grid.is-custom {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  .page-kiosk-screen .kiosk-context-grid.is-digits { max-width: none; }
+  .page-kiosk-screen .kiosk-context-summary { padding-left: 12px; }
+  .page-kiosk-screen .kiosk-context-summary-text { font-size: .98rem; }
+  .page-kiosk-screen .kiosk-panel .kiosk-context-edit { padding: 8px 14px; }
+}
+@media (max-width: 380px) {
+  .page-kiosk-screen .kiosk-steps .kiosk-step {
+    padding: 4px 7px 4px 4px; font-size: .68rem;
+  }
+}
+.page-kiosk-screen .kiosk[data-state="disabled"] .kiosk-choice-footer {
+  display: none !important;
+}
+
+/* ===========================================================/* merged surface */
+   Kiosk fit pass: every step fits the screen, no scrolling.
+   Verified by screenshot + overflow metrics at 1920x1080, 1024x768,
+   1180x820, 844x390 (landscape) and 390x844 (portrait), worst cases:
+   plate letters/digits, custom keyboard, six presets + Another
+   amount, keypad with and without a plate summary, fixed confirm,
+   scan, declined (Try again) and paid.
+   Three tiers: compact under 900px tall (tablets, portrait phones),
+   tighter padding on narrow screens, and a left-rail layout on short
+   landscape screens where the card uses the width instead of
+   stacking everything into a tall column. Touch keys stay >= 40px
+   (46px except short landscape), primary actions >= 48px.
+   ================================================================== */
+/* Once the code image hides (scanned, declined, paid) its square box
+   must go too, or an empty 320px box pushes the actions off screen. */
+.page-kiosk-screen .kiosk-code .qr-box:has(#qr[hidden]) { display: none; }
+.page-kiosk-screen .kiosk-paid-check { flex: none; }
+@media (max-height: 900px) {
+  .page-kiosk-screen .kiosk-shell { padding-bottom: 8px; }
+  .page-kiosk-screen .kiosk-top { padding: 6px 0 0; }
+  .page-kiosk-screen .kiosk-brand img { width: 34px; height: 34px; padding: 5px; border-radius: 10px; }
+  .page-kiosk-screen .kiosk-org { font-size: .98rem; line-height: 1.15; }
+  .page-kiosk-screen .kiosk-loc { font-size: .78rem; line-height: 1.15; }
+  .page-kiosk-screen .kiosk-lang a { min-width: 44px; min-height: 44px; }
+  .page-kiosk-screen .kiosk-steps { margin: 5px 0 6px; }
+  .page-kiosk-screen .kiosk-steps .kiosk-step { padding: 4px 10px 4px 4px; font-size: .78rem; }
+  .page-kiosk-screen .kiosk-steps .kiosk-step-num { width: 20px; height: 20px; font-size: .68rem; }
+
+  .page-kiosk-screen .kiosk-panel { padding: 14px 20px; border-radius: 20px; }
+  .page-kiosk-screen .kiosk-panel .kiosk-label { font-size: 1.32rem; }
+  .page-kiosk-screen .kiosk-panel .kiosk-hint { margin: 2px 0 7px; font-size: .87rem; line-height: 1.35; }
+  .page-kiosk-screen .kiosk-step-scroll { padding: 2px 4px; }
+
+  .page-kiosk-screen .kiosk-context-summary { margin: 0 0 8px; padding: 4px 4px 4px 14px; }
+  .page-kiosk-screen .kiosk-context-summary-text {
+    font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .page-kiosk-screen .kiosk-panel .kiosk-context-edit { min-height: 44px; padding: 6px 16px; }
+
+  .page-kiosk-screen .kiosk-context .field > span { font-size: .85rem; }
+  .page-kiosk-screen .kiosk-context input { min-height: 48px; font-size: 1.35rem; }
+  .page-kiosk-screen .kiosk-context-keys { margin-top: 8px; }
+  .page-kiosk-screen .kiosk-plate-toggle { margin: 0 auto 6px; }
+  .page-kiosk-screen .kiosk-context-key.kiosk-plate-tab { min-height: 42px; padding: 0 26px; }
+  .page-kiosk-screen .kiosk-context-grid { gap: 6px; }
+  .page-kiosk-screen .kiosk-context-key { min-height: 46px; border-radius: 11px; font-size: 1.08rem; }
+  .page-kiosk-screen .kiosk-context-privacy { margin: 6px 0 0; font-size: .8rem; }
+
+  .page-kiosk-screen .kiosk-panel .kiosk-total { margin: 2px 0 0; font-size: clamp(2rem, 1.5rem + 1.6vw, 2.7rem); }
+  .page-kiosk-screen .kiosk-panel .kiosk-shop { margin: 0 0 4px; font-size: .92rem; }
+  .page-kiosk-screen .kiosk-panel .kiosk-choices { gap: 8px; }
+  .page-kiosk-screen .kiosk-panel .kiosk-choice { min-height: 64px; padding: 9px 12px; }
+  .page-kiosk-screen .kiosk-panel .kiosk-choice strong {
+    font-size: .92rem; display: -webkit-box; -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .page-kiosk-screen .kiosk-panel .kiosk-choice span { font-size: 1.35rem; }
+  .page-kiosk-screen .kiosk-panel .kiosk-choice-other { min-height: 54px; }
+
+  .page-kiosk-screen .kiosk-panel .kiosk-keypad-wrap { width: min(440px, 100%); }
+  .page-kiosk-screen .kiosk-keypad-back { min-height: 42px; font-size: .9rem; }
+  .page-kiosk-screen .kiosk-panel .kiosk-keypad-display { margin: 0 0 4px; padding: 6px 12px; font-size: 1.4rem; }
+  .page-kiosk-screen .kiosk-keypad-hint { margin: 0 0 6px; font-size: .8rem; }
+  .page-kiosk-screen .kiosk-panel .kiosk-keys { gap: 6px; margin-bottom: 8px; }
+  .page-kiosk-screen .kiosk-panel .kiosk-keys button { min-height: 46px; font-size: 1.12rem; }
+  .page-kiosk-screen .kiosk-panel .field { margin-bottom: 4px; }
+  .page-kiosk-screen .kiosk-panel .field > span { font-size: .82rem; }
+  .page-kiosk-screen .kiosk-panel .field input { min-height: 44px; }
+
+  /* Summary beside the button, not above it: one row, always visible. */
+  .page-kiosk-screen .kiosk-action-bar { margin-top: 8px; padding-top: 8px; }
+  .page-kiosk-screen .kiosk-show-bar {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .page-kiosk-screen .kiosk-show-summary {
+    flex: 1; min-width: 0; margin: 0; font-size: .95rem; text-align: left;
+  }
+  .page-kiosk-screen .kiosk-panel .kiosk-action-bar .btn { min-height: 50px; font-size: 1.02rem; }
+  .page-kiosk-screen .kiosk-panel .kiosk-show-bar .btn {
+    width: auto; flex: none; min-width: 230px; padding: 0 22px;
+  }
+  .page-kiosk-screen .kiosk-panel .kiosk-retry { min-height: 44px; margin-top: 8px; }
+  .page-kiosk-screen .kiosk-choice-footer { margin-top: 7px; padding-top: 6px; }
+  .page-kiosk-screen .kiosk-choice-footer .kiosk-trust-rule { font-size: .76rem; line-height: 1.35; }
+
+  .page-kiosk-screen .kiosk-code { padding: 14px 20px; gap: 5px; border-radius: 20px; }
+  .page-kiosk-screen .kiosk-code-amount { font-size: 1.85rem; }
+  .page-kiosk-screen .kiosk-code-label { font-size: .92rem; }
+  .page-kiosk-screen .kiosk-code-context { padding: 5px 16px; font-size: 1.35rem; }
+  .page-kiosk-screen .kiosk-code .qr-box { width: min(30vh, 280px, 78vw); padding: 10px; }
+  .page-kiosk-screen .kiosk-code-scan { font-size: .92rem; }
+  .page-kiosk-screen .kiosk-code .kiosk-ref { font-size: .74rem; }
+  .page-kiosk-screen .kiosk-code .kiosk-clock { margin: 0; }
+  .page-kiosk-screen .kiosk-code .kiosk-ring { width: 68px; height: 68px; }
+  .page-kiosk-screen .kiosk-code-note { font-size: .95rem; }
+  .page-kiosk-screen .kiosk[data-state="scanned"] .kiosk-code-note { font-size: 1.05rem; }
+  .page-kiosk-screen .kiosk-code .kiosk-status { padding: 7px 16px; font-size: .92rem; }
+  .page-kiosk-screen .kiosk[data-state="paid"] .kiosk-status { font-size: 1.25rem; padding: 10px 22px; }
+  .page-kiosk-screen .kiosk-paid-check { width: 72px; height: 72px; font-size: 2.5rem; }
+  .page-kiosk-screen .kiosk-code-summary { font-size: 1.35rem; }
+  .page-kiosk-screen .kiosk[data-state="declined"] .kiosk-ref,
+  .page-kiosk-screen .kiosk[data-state="expired"] .kiosk-ref,
+  .page-kiosk-screen .kiosk[data-state="paid"] .kiosk-ref {
+    padding: 7px 16px; font-size: 1.05rem;
+  }
+  .page-kiosk-screen .kiosk-code-actions { gap: 8px; margin-top: 2px; }
+  .page-kiosk-screen .kiosk-code .kiosk-try-again,
+  .page-kiosk-screen .kiosk-code .kiosk-edit-details,
+  .page-kiosk-screen .kiosk-code .kiosk-back { min-height: 46px; padding: 8px 20px; }
+}
+
+@media (max-width: 700px) {
+  .page-kiosk-screen .kiosk-shell { padding-inline: 10px; }
+  .page-kiosk-screen .kiosk-panel,
+  .page-kiosk-screen .kiosk-code { padding: 12px 14px; border-radius: 18px; }
+  .page-kiosk-screen .kiosk-panel .kiosk-label { font-size: 1.24rem; }
+  .page-kiosk-screen .kiosk-panel .kiosk-hint { font-size: .84rem; }
+  .page-kiosk-screen .kiosk-panel .kiosk-choices { gap: 7px; }
+  .page-kiosk-screen .kiosk-panel .kiosk-choice { min-height: 62px; padding: 8px 10px; }
+  .page-kiosk-screen .kiosk-panel .kiosk-choice strong { font-size: .88rem; }
+  .page-kiosk-screen .kiosk-panel .kiosk-choice span { font-size: 1.28rem; }
+  .page-kiosk-screen .kiosk-context-grid { gap: 5px; }
+  .page-kiosk-screen .kiosk-context-summary-text { font-size: .95rem; }
+  .page-kiosk-screen .kiosk-show-bar { gap: 8px; }
+  .page-kiosk-screen .kiosk-show-summary { font-size: .88rem; }
+  .page-kiosk-screen .kiosk-panel .kiosk-show-bar .btn {
+    min-width: 0; padding: 0 14px; font-size: .95rem;
+  }
+  .page-kiosk-screen .kiosk-choice-footer .kiosk-trust-rule { font-size: .74rem; }
+  .page-kiosk-screen .kiosk-code-amount { font-size: 1.7rem; }
+  .page-kiosk-screen .kiosk-code-context { font-size: 1.25rem; }
+  .page-kiosk-screen .kiosk-code .qr-box { width: min(30vh, 250px, 76vw); }
+}
+
+/* Short landscape (phone on its side, small kiosk panel): the card
+   becomes a left rail — heading, hint, primary action and the safety
+   line — with the step itself using the full width on the right.
+   Keyboards go wide (13 letters across) instead of tall. */
+@media (min-width: 700px) and (max-height: 560px) {
+  .page-kiosk-screen .kiosk-shell { padding: 0 14px 8px; }
+  .page-kiosk-screen .kiosk-top { padding: 4px 0 0; }
+  .page-kiosk-screen .kiosk-brand img { width: 30px; height: 30px; padding: 4px; border-radius: 9px; }
+  .page-kiosk-screen .kiosk-org { font-size: .92rem; }
+  .page-kiosk-screen .kiosk-loc { font-size: .74rem; }
+  .page-kiosk-screen .kiosk-name { padding: 4px 10px; font-size: .66rem; }
+  .page-kiosk-screen .kiosk-lang a { min-width: 40px; min-height: 36px; font-size: .74rem; }
+  .page-kiosk-screen .kiosk-steps { margin: 4px 0 6px; }
+  .page-kiosk-screen .kiosk-steps .kiosk-step { padding: 3px 9px 3px 3px; font-size: .74rem; }
+  .page-kiosk-screen .kiosk-steps .kiosk-step-num { width: 18px; height: 18px; font-size: .66rem; }
+  .page-kiosk-screen .kiosk-stage { align-items: center; }
+
+  .page-kiosk-screen .kiosk-panel {
+    display: grid; width: min(980px, 100%); height: 100%;
+    grid-template-columns: 228px minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-areas:
+      "label scroll" "hint scroll" "action scroll"
+      "retry scroll" "footer scroll";
+    column-gap: 18px; row-gap: 6px;
+    padding: 10px 16px; text-align: left;
+  }
+  .page-kiosk-screen .kiosk-panel .kiosk-label {
+    grid-area: label; align-self: end; font-size: 1.22rem;
+  }
+  .page-kiosk-screen .kiosk-panel .kiosk-hint {
+    grid-area: hint; margin: 0; font-size: .84rem; text-align: left;
+  }
+  .page-kiosk-screen .kiosk-step-scroll {
+    grid-area: scroll; min-height: 0; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 2px 4px;
+  }
+  .page-kiosk-screen .kiosk-action-bar {
+    grid-area: action; margin: 0; padding-top: 10px;
+  }
+  .page-kiosk-screen .kiosk-show-bar {
+    flex-direction: column; align-items: stretch; gap: 6px;
+  }
+  .page-kiosk-screen .kiosk-show-summary { flex: none; }
+  .page-kiosk-screen .kiosk-panel .kiosk-action-bar .btn,
+  .page-kiosk-screen .kiosk-panel .kiosk-show-bar .btn {
+    width: 100%; min-width: 0; min-height: 48px; padding: 0 12px;
+  }
+  .page-kiosk-screen .kiosk-panel .kiosk-retry {
+    grid-area: retry; justify-self: start; margin: 0; min-height: 40px;
+  }
+  .page-kiosk-screen .kiosk-choice-footer {
+    grid-area: footer; align-self: end; margin: 0; padding-top: 8px;
+    text-align: left;
+  }
+  .page-kiosk-screen .kiosk-choice-footer .kiosk-trust-rule {
+    font-size: .72rem; text-align: left;
+  }
+
+  .page-kiosk-screen .kiosk-panel .kiosk-context { max-width: none; }
+  .page-kiosk-screen .kiosk-context .field > span { font-size: .8rem; }
+  .page-kiosk-screen .kiosk-context input { min-height: 42px; font-size: 1.3rem; }
+  .page-kiosk-screen .kiosk-context-keys { margin-top: 5px; }
+  .page-kiosk-screen .kiosk-plate-toggle { margin: 0 auto 5px; }
+  .page-kiosk-screen .kiosk-context-key.kiosk-plate-tab { min-height: 34px; }
+  .page-kiosk-screen .kiosk-context-grid { gap: 4px; }
+  .page-kiosk-screen .kiosk-context-grid.is-letters,
+  .page-kiosk-screen .kiosk-context-grid.is-custom {
+    grid-template-columns: repeat(13, minmax(0, 1fr));
+  }
+  .page-kiosk-screen .kiosk-context-grid.is-digits {
+    grid-template-columns: repeat(6, minmax(0, 1fr)); max-width: none;
+  }
+  .page-kiosk-screen .kiosk-context-key { min-height: 40px; font-size: 1.02rem; border-radius: 10px; }
+  .page-kiosk-screen .kiosk-context-privacy { margin: 4px 0 0; font-size: .74rem; }
+
+  .page-kiosk-screen .kiosk-context-summary { margin: 0 0 6px; padding: 3px 3px 3px 12px; }
+  .page-kiosk-screen .kiosk-panel .kiosk-context-edit { min-height: 40px; }
+  .page-kiosk-screen .kiosk-panel .kiosk-choices {
+    grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px;
+  }
+  .page-kiosk-screen .kiosk-panel .kiosk-choice { min-height: 56px; padding: 8px 10px; }
+  .page-kiosk-screen .kiosk-panel .kiosk-choice strong { font-size: .86rem; }
+  .page-kiosk-screen .kiosk-panel .kiosk-choice span { font-size: 1.22rem; }
+  .page-kiosk-screen .kiosk-panel .kiosk-choice-other {
+    grid-column: auto; min-height: 56px;
+  }
+  .page-kiosk-screen .kiosk-panel .kiosk-total { font-size: 2.4rem; text-align: left; }
+  .page-kiosk-screen .kiosk-panel .kiosk-shop { text-align: left; }
+
+  /* Keypad: amount, hint and reason on the left, keys on the right. */
+  .page-kiosk-screen .kiosk-panel .kiosk-keypad-wrap { width: 100%; }
+  .page-kiosk-screen .kiosk-keypad {
+    display: grid; align-items: start; column-gap: 16px;
+    grid-template-columns: minmax(210px, 260px) minmax(0, 1fr);
+    grid-template-areas:
+      "back keys" "display keys" "hint keys" "reason keys" "error keys";
+  }
+  .page-kiosk-screen .kiosk-keypad-back { grid-area: back; justify-self: start; min-height: 38px; }
+  .page-kiosk-screen .kiosk-panel .kiosk-keypad-display { grid-area: display; margin: 0; }
+  .page-kiosk-screen .kiosk-keypad-hint { grid-area: hint; margin: 4px 0; text-align: left; }
+  .page-kiosk-screen .kiosk-panel .kiosk-keys { grid-area: keys; gap: 5px; margin: 0; }
+  .page-kiosk-screen .kiosk-panel .kiosk-keys button { min-height: 40px; }
+  .page-kiosk-screen #reason-wrap { grid-area: reason; margin: 0; }
+  .page-kiosk-screen #keypad-error { grid-area: error; }
+
+  /* Scan/Done: code on the left, amount and actions on the right.
+     The phase selector is needed to outrank the older code width. */
+  .page-kiosk-screen .kiosk[data-phase="code"] .kiosk-code {
+    display: grid; width: min(880px, 100%); height: 100%;
+    grid-template-columns: 232px minmax(0, 1fr);
+    grid-template-areas:
+      "qr amount" "qr summary" "qr label" "qr context" "qr scan"
+      "qr ref" "clock note" "clock status" "clock actions";
+    column-gap: 18px; row-gap: 1px; align-content: center;
+    justify-items: center; padding: 6px 18px; overflow: hidden;
+  }
+  .page-kiosk-screen .kiosk-code .qr-box {
+    grid-area: qr; align-self: center; width: min(46vh, 200px); padding: 9px;
+  }
+  .page-kiosk-screen .kiosk-code .qr-box:has(#qr[hidden]) { display: none; }
+  .page-kiosk-screen .kiosk-paid-check { grid-area: qr; align-self: center; width: 64px; height: 64px; font-size: 2.2rem; }
+  .page-kiosk-screen .kiosk-code-amount { grid-area: amount; font-size: 1.55rem; }
+  .page-kiosk-screen .kiosk-code-summary { grid-area: summary; font-size: 1.2rem; }
+  .page-kiosk-screen .kiosk-code-label { grid-area: label; font-size: .86rem; }
+  .page-kiosk-screen .kiosk-code-context { grid-area: context; font-size: 1.15rem; padding: 2px 14px; }
+  .page-kiosk-screen .kiosk-code-scan { grid-area: scan; }
+  .page-kiosk-screen .kiosk-code .kiosk-ref { grid-area: ref; }
+  .page-kiosk-screen .kiosk-code .kiosk-clock { grid-area: clock; }
+  .page-kiosk-screen .kiosk-code .kiosk-ring { width: 50px; height: 50px; }
+  .page-kiosk-screen .kiosk-code .kiosk-ring-text strong { font-size: 1.05rem; }
+  .page-kiosk-screen .kiosk-code-note { grid-area: note; font-size: .88rem; line-height: 1.35; max-width: 560px; }
+  .page-kiosk-screen .kiosk[data-state="scanned"] .kiosk-code-note { font-size: .88rem; }
+  .page-kiosk-screen .kiosk[data-state="scanned"] .kiosk-ref {
+    padding: 5px 14px; font-size: 1rem;
+  }
+  .page-kiosk-screen .kiosk-code .kiosk-status { grid-area: status; padding: 3px 14px; font-size: .88rem; }
+  .page-kiosk-screen .kiosk-code-actions { grid-area: actions; margin: 0; flex-wrap: nowrap; }
+  .page-kiosk-screen .kiosk-code .kiosk-try-again,
+  .page-kiosk-screen .kiosk-code .kiosk-edit-details,
+  .page-kiosk-screen .kiosk-code .kiosk-back {
+    min-height: 42px; padding: 7px 16px; white-space: nowrap;
+  }
+  .page-kiosk-screen .kiosk[data-state="declined"] .kiosk-ref,
+  .page-kiosk-screen .kiosk[data-state="expired"] .kiosk-ref,
+  .page-kiosk-screen .kiosk[data-state="paid"] .kiosk-ref {
+    padding: 5px 14px; font-size: 1rem;
+  }
+  .page-kiosk-screen .kiosk[data-state="paid"] .kiosk-status {
+    font-size: 1.1rem; padding: 7px 20px;
+  }
+}
+/* ===========================================================/* merged surface */
+   Auth polish — sign-in, register wizard, TOTP popup, kiosk secret.
+   One card system, short copy, Safety/Privacy/FAQ line in the card,
+   compact footer, no sticky-header overlap on small screens.
+   ================================================================== */
+.page-auth .auth-card {
+  border-radius: 16px;
+  padding: 34px 32px 28px;
+  box-shadow: 0 12px 36px rgba(11, 15, 20, .07);
+}
+.page-auth .auth-mark { width: 40px; height: 40px; margin-bottom: 14px; }
+.page-auth .auth-card h1 { font-size: 1.5rem; line-height: 1.2; }
+.page-auth .auth-sub {
+  max-width: 36ch; margin: 0 auto 22px; line-height: 1.5;
+}
+.page-auth .auth-card .field { margin-bottom: 16px; }
+.page-auth .auth-card .field input,
+.page-auth .auth-card .field select {
+  min-block-size: 48px; font-size: 1rem; border-radius: 10px;
+}
+.page-auth .auth-card .btn.wide { min-block-size: 48px; border-radius: 10px; }
+.auth-note {
+  margin: 10px 0 0; font-size: .8rem; line-height: 1.5; color: var(--muted);
+}
+.auth-legal {
+  margin: 16px 0 0; text-align: center;
+  font-size: .8rem; color: var(--muted);
+}
+.auth-legal a { color: var(--muted); text-underline-offset: 3px; }
+.auth-legal a:hover { color: var(--ink); }
+.page-auth .auth-alt { margin-top: 16px; }
+.page-auth .banner { font-size: .88rem; line-height: 1.5; border-radius: 10px; }
+.page-auth .auth-warn { padding: 12px 14px; margin-bottom: 0; }
+
+/* Compact footer on auth pages: the card carries Safety/Privacy/FAQ,
+   so only the one-line simulated-payments note stays below. */
+.page-auth .lp-footer { padding-top: 0; }
+.page-auth .lp-footer-grid { display: none; }
+.page-auth .lp-footer-bottom { margin-top: 0; }
+
+/* Register wizard: segmented progress, equal nav buttons. */
+.wizard-progress {
+  display: flex; flex-direction: column; gap: 8px;
+  margin: 0 0 20px; text-align: left;
+}
+.wizard-progress-label {
+  font-size: .74rem; font-weight: 700; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--muted);
+}
+.wizard-bar { display: flex; gap: 6px; }
+.wizard-bar span {
+  flex: 1; height: 4px; border-radius: 999px; background: var(--line);
+}
+.wizard-bar span.is-done { background: var(--accent); }
+.wizard-step { margin: 0; }
+.wizard-step legend {
+  font-size: 1.02rem; font-weight: 700; margin-bottom: 14px; padding: 0;
+}
+.wizard-nav { margin-top: 20px; gap: 10px; }
+.wizard-nav .btn { flex: 1; min-block-size: 48px; border-radius: 10px; }
+.wizard-preset { grid-template-columns: minmax(0, 1fr) 104px; }
+.wizard-step .check {
+  border: 1px solid var(--line); border-radius: 10px;
+  padding: 12px 14px; background: var(--paper); font-weight: 600;
+}
+.wizard-step .check input { width: 18px; height: 18px; flex: none; }
+.wizard-step .auth-note { margin: 8px 0 14px; }
+#wizard-review .auth-note { margin-top: 12px; }
+
+/* TOTP popup: centred code entry, framed QR, tidy secret tools. */
+.totp-modal-backdrop { min-height: 100dvh; padding: 24px 16px; }
+.totp-modal { margin: auto; width: 100%; }
+.code-field input {
+  text-align: center; font-size: 1.3rem !important; font-weight: 600;
+  letter-spacing: .16em;
+  font-family: "JetBrains Mono Variable", ui-monospace, monospace;
+}
+.code-field input::placeholder { letter-spacing: .04em; font-size: 1rem; }
+.totp-qr {
+  margin: 0 auto 16px; width: fit-content; padding: 14px;
+  border: 1px solid var(--line); border-radius: 14px; background: #fff;
+}
+.totp-qr img { display: block; width: min(220px, 62vw); height: auto; }
+.totp-key { margin: 0 0 4px; font-size: .84rem; color: var(--muted); }
+.totp-key code {
+  display: block; margin-top: 6px; padding: 10px 12px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--paper);
+  font-family: "JetBrains Mono Variable", ui-monospace, monospace;
+  font-size: .92rem; letter-spacing: .06em; color: var(--ink);
+  overflow-wrap: anywhere; text-align: center;
+}
+.page-auth .secret-tools { gap: 8px; margin: 12px 0 4px; }
+.page-auth .secret-tools .btn { flex: 1; min-block-size: 42px; border-radius: 10px; }
+.page-auth ul.secret-block {
+  list-style: none; margin: 14px 0 0; padding: 0;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+}
+.page-auth ul.secret-block li {
+  border: 1px solid var(--line); border-radius: 10px; background: var(--paper);
+  padding: 10px 8px; text-align: center;
+}
+.page-auth ul.secret-block code {
+  font-family: "JetBrains Mono Variable", ui-monospace, monospace;
+  font-size: .88rem; letter-spacing: .04em;
+}
+.page-auth .save-tick {
+  border: 1px solid var(--line); border-radius: 10px;
+  padding: 12px 14px; background: var(--paper); font-size: .9rem;
+}
+
+@media (max-width: 900px) {
+  /* No sticky header sliding over the wizard card on tablet/phone. */
+  .page-auth .lp-header { position: static; }
+  .page-auth .auth-page { min-height: 0; }
+}
+@media (max-width: 560px) {
+  .page-auth .lp-nav { display: none; }
+  .page-auth .auth-card { padding: 26px 20px 22px; }
+  .page-auth .auth-page { padding: 20px 14px 28px; }
+  .totp-modal-backdrop { padding: 16px 12px; }
+  .wizard-preset { grid-template-columns: minmax(0, 1fr) 96px; }
+  .page-auth ul.secret-block { grid-template-columns: 1fr 1fr; }
+  .page-auth .secret-tools .btn { flex: 1 1 30%; padding: 8px 6px; }
+}
+.auth-page-full .auth-note { text-align: center; }
+/* merged surface */
+/* merged surface */
+/* Kiosk connect: error line must not shift the button when it appears. */
+#connect-error:empty { display: none; }
+/* ui-dash */
+/* Organisation dashboard only (.page-app): one slim footer line instead of
+   the public footer, readable mobile tables, bigger touch targets. */
+.page-app .dash-footer {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 8px 20px; padding: 16px 32px; border-top: 1px solid var(--line);
+  background: var(--surface); font-size: .85rem; color: var(--muted);
+}
+.page-app .dash-footer p { margin: 0; }
+.page-app .dash-footer nav { display: flex; gap: 18px; }
+.page-app .dash-footer a { color: var(--slate); font-weight: 600; padding: 6px 2px; }
+.page-app .content { padding-bottom: 40px; }
+.page-app a:focus-visible, .page-app button:focus-visible,
+.page-app input:focus-visible, .page-app select:focus-visible,
+.page-app summary:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+.page-app .location-switch { min-height: 42px; }
+.page-app .location-switch select { min-height: 36px; max-width: 200px; }
+.page-app .location-switch:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.page-app .btn-sm, .page-app .table .btn, .page-app .facts .copy-line .btn {
+  min-block-size: 40px; padding: 8px 14px;
+}
+.page-app .inline-cta { display: inline-block; padding: 8px 2px; }
+.page-app .table td { overflow-wrap: anywhere; }
+.page-app .table th { white-space: normal; }
+.page-app .table td.stamp, .page-app .table td.num { white-space: nowrap; }
+.page-app .facts dd code, .page-app .copy-line code { overflow-wrap: anywhere; }
+.page-app .copy-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.page-app .empty-state { padding: 22px 18px; }
+.page-app .empty-state img { width: 64px; height: 64px; }
+.page-app .role-details { margin-bottom: 16px; }
+.page-app .role-details > summary {
+  cursor: pointer; font-weight: 600; padding: 10px 2px; color: var(--slate);
+}
+.page-app .role-details .role-cards { margin-top: 4px; }
+.page-app .field input, .page-app .field select, .page-app .field textarea,
+.page-app .select-role { min-height: 42px; }
+.page-app .check { min-height: 40px; }
+.page-app .check input, .page-app .choice-card input,
+.page-app .kiosk-check input, .page-app .save-tick input {
+  width: 20px; height: 20px; flex: none;
+}
+.page-app .choice-card { min-height: 44px; }
+.page-app .preset-more summary { padding: 10px 0; }
+.page-app .side-nav a { min-height: 40px; }
+.page-app .wordmark { display: inline-block; padding-block: 6px; }
+
+@media (max-width: 900px) {
+  .page-app .sidebar { padding: 12px 14px 4px; }
+  .page-app .sidebar > .wordmark { margin-bottom: 8px; }
+  .page-app .side-nav {
+    flex-wrap: wrap; overflow-x: visible; padding-bottom: 10px;
+  }
+  .page-app .side-nav-group { display: none; }
+  .page-app .side-nav a { flex: none; }
+  .page-app .app-topbar { padding: 10px 16px; }
+  .page-app .dash-footer { padding: 14px 16px; }
+}
+@media (max-width: 560px) {
+  .page-app .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .page-app .kpi-value { font-size: 1.25rem; }
+  .page-app .content-head { align-items: stretch; }
+  .page-app .location-switch { justify-content: space-between; }
+  .page-app .location-switch select { max-width: none; flex: 1; text-align: right; }
+  .page-app .table td[data-label] {
+    display: grid; grid-template-columns: 96px minmax(0, 1fr);
+    gap: 10px; align-items: baseline; padding: 5px 0;
+  }
+  .page-app .table td[data-label]::before {
+    content: attr(data-label); font-size: .68rem; font-weight: 600;
+    letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+  }
+  .page-app .table td.stamp, .page-app .table td.num { white-space: normal; }
+  .page-app .table .inline-form { display: flex; flex-wrap: wrap; margin: 4px 0; }
+  .page-app .field input, .page-app .field select, .page-app .field textarea {
+    font-size: 16px;
+  }
+  .page-app .row-form { flex-wrap: wrap; }
+  .page-app .row-form .btn { width: 100%; }
+  .page-app .kiosk-wizard { gap: 14px; }
+  .page-app .choice-grid { grid-template-columns: minmax(0, 1fr); }
+  .page-app .dash-photo { display: none; }
+}
+/* ui-dash: wizard sections must not inherit the kiosk screen's step pills
+   (.kiosk-step is also a chip on the customer screen). */
+.page-app .kiosk-step {
+  display: block; background: none; border-radius: 0; color: inherit;
+  backdrop-filter: none; line-height: normal; font-size: inherit;
+}
+.page-app .kiosk-step-num { background: var(--accent); color: #FFFFFF; }
+.page-app .kiosk-wizard-steps { min-width: 0; }
+.page-app .choice-card-example { overflow-wrap: anywhere; }
+
+/* ui-dash tables: overview / transactions / security / audit.
+   One frame: wider content, a 300px side column, columns that never
+   break a time, reference or name in half, and compact payment rows
+   on a phone instead of six stacked label rows. */
+.page-app .content { max-width: 1260px; }
+.page-app .dash-split-wide { grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; }
+.page-app .dash-split-wide .dash-side { position: sticky; top: 20px; }
+.page-app .badge { white-space: nowrap; }
+.page-app .kpi-value { font-size: clamp(1.3rem, 1.05rem + .7vw, 1.65rem); overflow-wrap: normal; }
+.page-app .table-payments, .page-app .table-today,
+.page-app .table-events, .page-app .table-audit { font-size: .87rem; }
+.page-app .table-payments th, .page-app .table-today th,
+.page-app .table-events th, .page-app .table-audit th {
+  white-space: nowrap; padding: 10px 14px;
+}
+.page-app .table-payments td, .page-app .table-today td,
+.page-app .table-events td, .page-app .table-audit td { padding: 11px 14px; }
+.page-app .table-payments td.stamp, .page-app .table-events td.stamp,
+.page-app .table-audit td.stamp { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.page-app .table-payments .mono, .page-app .table-today .mono,
+.page-app .table-events code { white-space: nowrap; overflow-wrap: normal; }
+.page-app .table-payments .ref-sub { white-space: nowrap; font-size: .74rem; }
+.page-app .table-events td[data-label="Kiosk"],
+.page-app .table-payments td[data-label="Kiosk"],
+.page-app .table-today td[data-label="Kiosk"],
+.page-app .table-audit td[data-label="Actor"],
+.page-app .table-audit td[data-label="Action"] { white-space: nowrap; }
+.page-app .table-events td[data-label="What happened"] { min-width: 240px; line-height: 1.45; }
+.page-app .table-events td[data-label="Source ref"] {
+  white-space: nowrap; font-family: var(--mono, monospace); font-size: .78rem; color: var(--muted);
+}
+.page-app .table-audit td[data-label="Action"] .mono { font-size: .74rem; }
+.page-app .summary-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.page-app .summary-row dt { text-transform: none; letter-spacing: 0; font-size: .86rem; color: var(--ink); }
+.page-app .summary-row dd { margin: 0; }
+
+@media (max-width: 1100px) {
+  .page-app .dash-split-wide { grid-template-columns: minmax(0, 1fr); }
+  .page-app .dash-split-wide .dash-side {
+    position: static; order: -1;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px; align-items: start;
+  }
+  .page-app .dash-split-wide .dash-side > .card { margin-top: 0; }
+  .page-app .dash-split-wide .side-filter { order: -1; }
+}
+@media (max-width: 900px) {
+  .page-app .side-nav a { padding: 8px 10px; font-size: .9rem; }
+  .page-app .content { padding: 20px 16px 48px; }
+}
+@media (max-width: 560px) {
+  .page-app .dash-split-wide .dash-side { grid-template-columns: minmax(0, 1fr); }
+  /* Compact payment rows: what/amount first, then kiosk/status,
+     then time/reference small. No repeated labels. */
+  .page-app .table-payments tbody tr, .page-app .table-today tbody tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 14px; row-gap: 3px; padding: 12px 14px;
+  }
+  .page-app .table-payments td[data-label], .page-app .table-today td[data-label] {
+    display: block; padding: 0; min-width: 0;
+  }
+  .page-app .table-payments td[data-label]::before,
+  .page-app .table-today td[data-label]::before { content: none; }
+  .page-app .table-payments td[data-label="For"] {
+    grid-area: 1 / 1; font-weight: 600; overflow-wrap: anywhere;
+  }
+  .page-app .table-payments td[data-label="Amount"],
+  .page-app .table-today td[data-label="Amount"] {
+    grid-area: 1 / 2; text-align: right; font-weight: 700;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .page-app .table-payments td[data-label="Kiosk"] { grid-area: 2 / 1; color: var(--muted); font-size: .84rem; }
+  .page-app .table-payments td[data-label="Status"],
+  .page-app .table-today td[data-label="Status"] { grid-area: 2 / 2; text-align: right; }
+  .page-app .table-payments td[data-label="Time"] {
+    grid-area: 3 / 1; color: var(--muted); font-size: .8rem;
+  }
+  .page-app .table-payments td[data-label="Reference"] {
+    grid-area: 3 / 2; text-align: right; font-size: .8rem;
+  }
+  .page-app .table-payments .ref-sub { display: inline; margin-left: 6px; }
+  .page-app .table-today td[data-label="Kiosk"] { grid-area: 1 / 1; font-weight: 600; }
+  .page-app .table-today td[data-label="Time"] {
+    grid-area: 2 / 1; color: var(--muted); font-size: .84rem;
+  }
+  .page-app .table-today td[data-label="Reference"] { grid-area: 3 / 1; font-size: .8rem; }
+  /* Events and audit keep their labels, in a narrower label column. */
+  .page-app .table-events td[data-label], .page-app .table-audit td[data-label] {
+    grid-template-columns: 82px minmax(0, 1fr); padding: 4px 0;
+  }
+  .page-app .table-events td[data-label="What happened"] { min-width: 0; }
+  .page-app .table-audit td[data-label="Actor"],
+  .page-app .table-audit td[data-label="Action"] { white-space: normal; overflow-wrap: anywhere; }
+  .page-app .kpi { padding: 14px; }
+  .page-app .table-card-head { padding: 12px 14px; }
+}
+.page-app .dash-footer a { display: inline-block; padding: 10px 2px; }
+.page-app .role-details > summary { display: flex; align-items: center; min-height: 44px; }
+.page-app .select-role, .page-app .table .btn { min-block-size: 40px; }
+
+/* ui-dash tables, second pass from screenshots */
+.page-app .table-payments td[data-label="For"] { min-width: 150px; }
+.page-app .kpi-value { font-size: clamp(1.25rem, 1rem + .6vw, 1.5rem); }
+@media (max-width: 1100px) {
+  .page-app .dash-split-wide .dash-side {
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  }
+  .page-app .dash-split-audit .dash-side { order: 0; }
+}
+@media (max-width: 560px) {
+  .page-app .head-tools, .page-app .location-switch { width: 100%; }
+  .page-app .table-audit td[data-label="Action"] .mono {
+    grid-column: 2; overflow-wrap: anywhere;
+  }
+  /* Filter and export in two columns so payments are not buried. */
+  .page-app .dash-split-wide .filters {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px 12px; align-items: end;
+  }
+  .page-app .dash-split-wide .filters .field:first-of-type,
+  .page-app .dash-split-wide .filters .muted,
+  .page-app .dash-split-wide .filters .btn { grid-column: 1 / -1; }
+  .page-app .dash-split-wide .filters .field { min-width: 0; }
+}
+.page-app .table td.stamp { white-space: normal; font-size: .84rem; }
+@media (max-width: 560px) {
+  .page-app .table td[data-label] .badge { justify-self: start; }
+}
+@media (max-width: 1100px) {
+  .page-app .table-payments { font-size: .84rem; }
+  .page-app .table-payments th, .page-app .table-payments td { padding: 10px; }
+  .page-app .table-payments td[data-label="For"] { min-width: 118px; }
+}
+@media (max-width: 560px) {
+  .page-app .dash-split-wide .filters:has(input[type="date"]) .field:first-of-type {
+    grid-column: auto;
+  }
+} /* close @media (max-width: 560px) dash filters (close lost in merge) */
+/* merged surface */
+
+/* ------------------------------------------------- dashboard config pages
+   Locations, kiosks, staff, settings, my account and the kiosk wizard:
+   one step at a time, irrelevant detail behind <details>, tables that
+   scroll inside their card instead of clipping. Scoped with cfg-. */
+.cfg-single { max-width: 1080px; }
+.cfg-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.cfg-table-wrap .table { min-width: 0; }
+.cfg-table-wrap th, .cfg-table-wrap td { padding-inline: 10px; }
+.cfg-table-wrap .table { font-size: .85rem; }
+.cfg-table-wrap th { white-space: normal; }
+.cfg-table-wrap td { overflow-wrap: break-word; }
+.cfg-table-wrap .badge { white-space: nowrap; }
+.cfg-table-wrap .stamp { white-space: normal; }
+.cfg-details { margin-top: 14px; }
+.cfg-details > summary {
+  cursor: pointer; font-weight: 600; font-size: .9rem; color: var(--accent-text);
+  padding: 6px 0; list-style-position: outside;
+}
+.cfg-details > summary:hover { text-decoration: underline; }
+.cfg-card-details {
+  margin-top: 16px; padding: 6px 20px 14px;
+  border: 1px solid var(--line); border-radius: var(--radius-sm, 12px);
+  background: var(--surface);
+}
+.cfg-card-details .role-cards { margin: 10px 0 4px; }
+.cfg-facts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
+.cfg-facts-grid > div { border-top: 1px solid var(--line); }
+.cfg-facts-grid > div:nth-child(-n+2) { border-top: 0; padding-top: 0; }
+.cfg-subsection { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+.cfg-subsection .h3 { margin-bottom: 4px; }
+.cfg-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; padding: 14px 0; border-top: 1px solid var(--line);
+}
+.cfg-row:first-of-type { border-top: 0; padding-top: 4px; }
+.cfg-row p { margin: 2px 0 0; }
+.cfg-row .btn { flex: none; }
+.cfg-btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.cfg-form-gap { margin-top: 18px; }
+.cfg-role-form { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; flex-wrap: wrap; }
+.cfg-role-form .select-role { max-width: none; min-width: 108px; }
+.field-label { font-size: .86rem; font-weight: 600; color: var(--slate); margin: 0 0 8px; }
+.cfg-invite-form .checks { margin-bottom: 12px; }
+.cfg-invite-form .check { display: flex; align-items: center; gap: 8px; padding: 6px 0; cursor: pointer; }
+/* Owners see every location, so the location picks are irrelevant for them. */
+.cfg-invite-form:has(select[name="role"] option[value="owner"]:checked) .cfg-invite-locations { display: none; }
+.cfg-progress {
+  display: flex; flex-wrap: wrap; gap: 6px; list-style: none;
+  margin: 14px 0 6px; padding: 0;
+}
+.cfg-progress a {
+  display: inline-block; padding: 6px 12px; border: 1px solid var(--line);
+  border-radius: 999px; background: var(--paper); color: var(--slate);
+  font-size: .84rem; font-weight: 600; text-decoration: none;
+}
+.cfg-progress a:hover { border-color: var(--accent-line); color: var(--accent-text); }
+.kiosk-wizard-steps { min-width: 0; }
+.choice-grid { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.choice-card { min-width: 0; overflow-wrap: anywhere; }
+.kiosk-save-bar { z-index: 5; }
+@media (max-width: 720px) {
+  .cfg-facts-grid { grid-template-columns: minmax(0, 1fr); }
+  .cfg-facts-grid > div:nth-child(2) { border-top: 1px solid var(--line); padding-top: 10px; }
+  .cfg-row { flex-direction: column; align-items: stretch; }
+  .cfg-row .btn { width: 100%; }
+  .choice-grid { grid-template-columns: minmax(0, 1fr); }
+  .choice-card { padding: 10px 12px; }
+  .cfg-progress a { padding: 5px 9px; font-size: .8rem; }
+  .preset-card { grid-template-columns: minmax(0, 1fr) 96px; }
+}
+
+/* Kiosk edit: the form takes the full width so the wizard keeps the live
+   preview beside the steps (sticky on wide screens). The fact cards and
+   actions sit in a row under the form instead of stealing a column. */
+.kiosk-admin { grid-template-columns: minmax(0, 1fr); }
+.kiosk-admin-side {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 16px; align-items: start;
+}
+.kiosk-admin-side > .card + .card { margin-top: 0; }
+.preset-card { min-width: 0; }
+.preset-card .field { min-width: 0; }
+.preset-card input { width: 100%; min-width: 0; box-sizing: border-box; }
+@media (max-width: 720px) {
+  .preset-grid { grid-template-columns: minmax(0, 1fr); }
+} /* close @media (max-width: 720px) preset-grid (close lost in merge) */
+/* merged surface */
+/* Staff check on a phone (360/390 px): search first, big result rows,
+   and a 16 px search field so the keyboard opens without iOS zooming
+   or covering the field. Nothing here is sticky. */
+@media (max-width: 560px) {
+  .txn-split .dash-side { order: -1; }
+  .txn-split .dash-side .filters input,
+  .txn-split .dash-side .filters select {
+    font-size: 16px; min-block-size: 52px; scroll-margin-top: 16px;
+  }
+  .txn-split .dash-side .filters .btn { min-block-size: 52px; font-size: 1rem; }
+  .txn-split .table-card-head { flex-wrap: wrap; padding: 14px 16px; }
+  .txn-split .table tr { padding: 14px 16px; margin-bottom: 10px; }
+  .txn-split .table td { font-size: 1rem; padding: 4px 0; overflow-wrap: anywhere; }
+  .txn-split .table td.num { font-size: 1.3rem; font-weight: 700; }
+  .txn-split .duplicate-warning, .txn-split .txn-summary { font-size: .95rem; }
+  /* Staff check first: export and the long search note wait for a
+     bigger screen, and the signing-key column leaves the result row. */
+  .txn-split .export-card, .txn-split .search-help-long { display: none; }
+  .txn-split .table td:nth-child(3) { display: none; }
+  .txn-split .table td { padding: 2px 0; }
+} /* close @media (max-width: 560px) staff-check phone (close lost in merge) */
+/* merged surface */
+/* ------------------------------------------------- disclaimer consolidation
+   Main screens carry one short line (.short-note) linking to Safety /
+   Privacy, where the full wording lives once. Ops keeps its full
+   scope/methodology wording collapsed in .ops-details. */
+.short-note {
+  margin: var(--s4) 0 0; padding: 10px 14px; max-width: 62ch;
+  border: 1px solid var(--warn); background: var(--warn-soft);
+  border-radius: var(--radius-sm); color: var(--ink);
+  font-size: .9rem; line-height: 1.5;
+}
+.short-note a { font-weight: 700; white-space: nowrap; }
+.lp-trust .short-note { margin-bottom: var(--s4); }
+.ops-details { margin: 0 0 var(--s5); }
+.ops-details > summary {
+  cursor: pointer; font-size: .86rem; font-weight: 600;
+  color: var(--accent-text); padding: 6px 0; min-height: 40px;
+  display: flex; align-items: center;
+}
+.ops-details > p { margin: 0 0 var(--s3); max-width: 92ch; }
+#never-pay, #limit, #simulated, #limits, #gateway { scroll-margin-top: 96px; }
+.doc-card ul { margin: 0; padding-left: 1.2em; display: grid; gap: 10px; line-height: 1.55; }
+.lp-footer-bottom p { max-width: none; }
+
+/* Mobile public header: two rows (brand + actions, then nav) instead of
+   squeezing nav words into a narrow column beside the EN/LT toggle. */
+@media (max-width: 720px) {
+  .lp-header-inner { flex-wrap: wrap; row-gap: 0; padding-top: 10px; padding-bottom: 6px; }
+  .lp-header-actions { margin-left: auto; gap: 8px; }
+  .lp-header .lang-toggle a { min-width: 42px; min-height: 42px; padding: 4px 7px; }
+  .lp-nav { order: 3; flex-basis: 100%; margin-left: 0; gap: 18px; }
+  .lp-nav a { white-space: nowrap; }
+  .short-note { max-width: none; }
+  /* Ops head: stack brand over tools; tools wrap instead of overflowing. */
+  .ops-head { flex-wrap: wrap; align-items: flex-start; }
+  .ops-head .head-tools { width: 100%; }
+  .ops-head .head-tools .btn { white-space: normal; text-align: left; }
+}
+
+/* ui-ops-phone */
+/* Ops: 10-column organisation table overflowed the 1100px shell even on
+   desktop (Action column clipped). Let the table scroll inside the shell
+   at every width instead of pushing the page sideways. */
+.page-ops .ops-shell { max-width: 1240px; }
+.page-ops .table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.page-ops .table td { min-width: 110px; }
+.page-ops .table td:first-child { min-width: 190px; overflow-wrap: anywhere; }
+.page-ops .health-item strong { overflow-wrap: anywhere; }
+.page-ops .inline-form { flex-wrap: wrap; row-gap: 6px; }
+@media (max-width: 640px) {
+  .page-ops .ops-shell { padding: var(--s5) var(--s4) var(--s8); }
+  .health-grid { grid-template-columns: 1fr; }
+  .page-ops .table td { white-space: normal; }
+}
+/* Phone pay: one short trust line at the decision point (full wording on
+   /safety), not a repeated disclaimer block above the sticky buttons. */
+.pay-trust-line {
+  margin: var(--s4) 0 0; padding: 10px 14px;
+  border: 1px solid var(--warn-line); background: var(--warn-soft);
+  border-radius: var(--radius-sm); color: var(--ink);
+  font-size: .9rem; font-weight: 600; line-height: 1.45; text-align: left;
+}
+.pay-trust-line a { font-weight: 700; white-space: nowrap; }
+/* Keep check-first hierarchy tight on small phones: amount and plate
+   question stay above the fold with the sticky Pay bar. */
+@media (max-width: 480px) {
+  .page-pay .pay-shell, .page-pay .receipt-wrap { padding-top: var(--s3); }
+  .pay-card .pay-amount-huge { margin: var(--s3) 0; }
+  .pay-card .rows > div { padding-top: 8px; padding-bottom: 8px; }
+}
+/* Kiosk connect: error line must not shift the button when it appears. */
+#connect-error:empty { display: none; }
+.ops-details > summary { list-style: none; gap: 6px; }
+.ops-details > summary::-webkit-details-marker { display: none; }
+.ops-details > summary::before { content: "\203A"; font-size: 1.1em; line-height: 1; transition: transform .15s ease; }
+.ops-details[open] > summary::before { transform: rotate(90deg); }
+@media (max-width: 980px) {
+  .ops-head { flex-direction: column; align-items: stretch; }
+  .ops-head .head-tools { justify-content: flex-start; }
+} /* close @media (max-width: 980px) ops-head (close lost in merge) */
+/* merged surface */
+/* ===========================================================/* merged surface */
+   Accessibility pass (global only): visible focus, 44px targets,
+   non-text contrast, 200% zoom / 320px reflow. Screenshot-audited
+   on landing, sign-in, register, dashboard, transactions, kiosk,
+   phone pay and ops at desktop / tablet / mobile / 320px.
+   ================================================================== */
+:root {
+  /* input and secondary-button borders: 1.6:1 -> 3.4:1 on white */
+  --line-strong: #868B84;
+  /* muted text and warning text keep a margin over 4.5:1 */
+  --muted: #4F555E;
+  --warn: #9A4A08;
+  --focus: 0 0 0 3px rgba(14, 107, 79, .35);
+}
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { overflow-x: clip; }
+img, svg, video { max-width: 100%; }
+:target { scroll-margin-top: 96px; }
+
+/* Focus must survive forced-colors and dark surfaces: a real outline,
+   not only a translucent shadow (1.6:1 on white). */
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: var(--focus);
+}
+.kiosk-full :focus-visible, .site-footer :focus-visible,
+.hero :focus-visible, .stats-dark :focus-visible, .cta-band :focus-visible {
+  outline-color: #7FD3B4;
+}
+.field input:focus, .field select:focus, .field textarea:focus,
+.location-switch select:focus {
+  outline: 3px solid var(--accent); outline-offset: 1px;
+  border-color: var(--accent-text); box-shadow: var(--focus);
+}
+.kiosk-panel .kiosk-choice:focus-visible {
+  outline: 3px solid var(--accent); outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  :focus-visible { outline: 3px solid Highlight; box-shadow: none; }
+}
+@media (prefers-contrast: more) {
+  :root { --muted: #33383F; --line-strong: #5A6068; --line: #B9BCB4; }
+  :focus-visible { outline-width: 4px; }
+}
+
+/* 44px minimum targets for navigation and controls. */
+.btn-sm, .table .btn, .lp-step-btn, .showcase-pause { min-block-size: 44px; }
+.side-nav a { display: flex; align-items: center; min-height: 44px; }
+.topnav-link, .lp-nav a, .footer-links a, .lp-footer-col a,
+.lp-signin, .nav-signin {
+  display: inline-flex; align-items: center; min-height: 44px;
+}
+.lp-header .lp-btn { min-height: 44px; }
+.wordmark { min-height: 44px; }
+.inline-cta, .auth-alt a {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 4px 2px;
+}
+.drawer-close { min-width: 44px; min-height: 44px; }
+.check, .choice { min-height: 44px; }
+.check input, .choice input { width: 20px; height: 20px; flex: none; }
+/* Standalone links inside tables and ops filter lines: at least 32px. */
+.table td a, .ops-shell p.small a {
+  display: inline-flex; align-items: center; min-height: 32px; padding: 4px 2px;
+}
+.inline-form input, .inline-form select, .table select,
+.location-switch select {
+  min-height: 44px; font: inherit; font-size: .94rem;
+  border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--ink); padding: 6px 10px;
+}
+.location-switch select { border-color: transparent; background: transparent; }
+/* 16px form text stops iOS focus zoom. */
+.field input, .field select, .field textarea { font-size: 1rem; }
+/* Carousel dots: 24px hit area, same small visual dot. */
+.lp-dot {
+  width: 24px; height: 24px; padding: 7px;
+  background-clip: content-box;
+}
+.lp-dots { gap: 2px; padding: 4px 6px; }
+
+/* Reflow: headers wrap instead of pushing the page sideways. */
+.lp-header-inner, .topbar, .ops-head, .head-tools { flex-wrap: wrap; }
+.lp-nav { flex-wrap: wrap; }
+.ops-shell .table th { white-space: normal; }
+.ops-shell .table td { overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  .lp-header-inner { padding-top: 8px; padding-bottom: 8px; row-gap: 4px; }
+  .lp-nav { order: 3; width: 100%; gap: 4px 16px; }
+  .lp-header-actions { margin-left: auto; }
+}
+/* The 10-column ops table stacks like the phone tables below 1100px
+   instead of forcing horizontal page scroll at tablet and 200% zoom. */
+@media (max-width: 1100px) {
+  .ops-shell .table { display: block; overflow: visible; border: 0; background: transparent; }
+  .ops-shell .table thead { display: none; }
+  .ops-shell .table tbody, .ops-shell .table tr, .ops-shell .table td {
+    display: block; width: 100%;
+  }
+  .ops-shell .table tr {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px 14px; margin-bottom: 8px;
+  }
+  .ops-shell .table td { border: 0; padding: 3px 0; white-space: normal; }
+  .ops-shell .table td.num { text-align: left; }
+} /* close @media (max-width: 1100px) ops table (close lost in merge) */
+/* merged surface */
+/* ------------------------------------------------- staff check
+   Big, phone-first result: one state colour, the valid-until time
+   large enough to read at arm's length, plain not-proof wording. */
+.staff-check { max-width: 640px; }
+.staff-check-form .field input,
+.staff-check-form .field select { min-height: 52px; font-size: 1.05rem; }
+.staff-check-submit { min-height: 56px; font-size: 1.05rem; }
+.staff-check-result {
+  scroll-margin-top: 64px; /* scrolled into view under the sticky topbar */
+  border: 2px solid var(--line-strong, var(--line));
+  border-radius: var(--radius);
+  padding: var(--s5);
+  margin-bottom: var(--s4);
+  background: var(--surface);
+}
+.staff-check-result.is-paid {
+  background: var(--ok-soft); border-color: var(--ok); color: var(--ok-strong);
+}
+.staff-check-result.is-grace,
+.staff-check-result.is-unknown {
+  background: var(--warn-soft); border-color: var(--warn); color: #7C2D12;
+}
+.staff-check-result.is-expired {
+  background: var(--danger-soft); border-color: var(--danger); color: #7C1D17;
+}
+.staff-check-result.is-no_payment {
+  background: var(--paper); border-color: var(--line-strong, var(--line));
+  color: var(--slate);
+}
+.staff-check-for { margin: 0 0 4px; font-size: 1rem; overflow-wrap: anywhere; }
+.staff-check-for strong { font-size: 1.25rem; letter-spacing: .02em; }
+.staff-check-headline { margin: 0 0 6px; font-size: 2.2rem; line-height: 1.1; }
+.staff-check-until { margin: 0 0 var(--s3); font-size: 1.15rem; }
+.staff-check-duplicate { margin: 0 0 var(--s3); font-weight: 700; }
+.staff-check-facts { margin: 0 0 var(--s3); }
+.staff-check-facts > div {
+  display: grid; grid-template-columns: 150px minmax(0, 1fr);
+  gap: 10px; padding: 6px 0; border-top: 1px solid rgba(15, 23, 42, .12);
+}
+.staff-check-facts dt { font-weight: 600; }
+.staff-check-facts dd { margin: 0; overflow-wrap: anywhere; }
+.staff-check-checked { margin: 0 0 6px; font-size: .92rem; }
+.staff-check-note { margin: 0; font-weight: 600; }
+.staff-check-cleared { font-weight: 600; }
+@media (max-width: 560px) {
+  .staff-check-result { padding: var(--s4); }
+  .staff-check-headline { font-size: 1.9rem; }
+  .staff-check-facts > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+/* Preset cards and wizard presets now carry a duration field too.
+   Three fields need a wider card: two preset cards per row only when
+   each still gets ~460px, otherwise the words field is squeezed to
+   a few characters ("Parkii"). */
+.preset-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); }
+.preset-card { grid-template-columns: minmax(150px, 1fr) 96px 118px; }
+.wizard-preset { grid-template-columns: minmax(140px, 1fr) 100px 118px; }
+@media (max-width: 720px) {
+  .preset-card, .wizard-preset { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Auth pages: no stock photo, no sticky header sliding over the card,
+   compact preset rows with one shared header row. */
+.page-auth .lp-header { position: static; }
+.wizard-presets-head {
+  display: grid; grid-template-columns: minmax(0, 1fr) 96px 112px;
+  gap: 8px; margin-bottom: 6px;
+  font-size: .78rem; font-weight: 600; color: var(--ink);
+}
+.wizard-preset {
+  grid-template-columns: minmax(0, 1fr) 96px 112px;
+  gap: 8px; margin-bottom: 8px;
+}
+.page-auth .wizard-preset .field { margin-bottom: 0; }
+@media (max-width: 720px) {
+  .wizard-presets-head, .wizard-preset {
+    grid-template-columns: minmax(0, 1fr) 80px 92px;
+  }
+  .wizard-presets-head { font-size: .72rem; }
+}
+@media (max-width: 480px) {
+  .wizard-presets-head { display: none; }
+  .wizard-preset { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .wizard-preset .field:first-child { grid-column: 1 / -1; }
+}
+
+/* Kiosk brand: logo sits clean on the scene, no white box or crop.
+   Org name is the headline, location the quiet second line. */
+.page-kiosk-screen .kiosk-brand { gap: 12px; align-items: center; }
+.page-kiosk-screen .kiosk-brand img,
+.page-kiosk-screen .kiosk-brand img.kiosk-logo {
+  width: auto; height: 44px; max-width: 170px;
+  padding: 0; border: 0; border-radius: 0;
+  background: transparent; box-shadow: none;
+  object-fit: contain; object-position: left center;
+  filter: drop-shadow(0 1px 6px rgba(0, 0, 0, .35));
+}
+.page-kiosk-screen .kiosk-org { font-size: 1.15rem; font-weight: 750; line-height: 1.15; }
+.page-kiosk-screen .kiosk-loc { font-size: .86rem; line-height: 1.2; opacity: .88; margin-top: 2px; }
+@media (max-width: 700px) {
+  .page-kiosk-screen .kiosk-brand img,
+  .page-kiosk-screen .kiosk-brand img.kiosk-logo { height: 36px; max-width: 120px; }
+  .page-kiosk-screen .kiosk-org { font-size: 1rem; }
+  .page-kiosk-screen .kiosk-loc { font-size: .8rem; }
+}
+
+/* Language toggle: current language has a check and underline,
+   the other is a plain link. No filled pill to read backwards. */
+.lang-toggle { gap: 0; }
+.lang-toggle a {
+  border: 0; border-radius: 0; background: transparent;
+  padding: 6px 10px; font-weight: 600; opacity: .72;
+}
+.lang-toggle a + a { border-left: 1px solid var(--line); }
+.lang-toggle a:hover { color: inherit; text-decoration: underline; text-underline-offset: 4px; }
+.lang-toggle a.is-active {
+  background: transparent; color: inherit; opacity: 1; font-weight: 800;
+  text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px;
+}
+.kiosk-lang a { color: #FFFFFF; }
+.kiosk-lang a + a { border-left-color: rgba(255, 255, 255, .45); }
+/* With an org logo the name is already in the picture; location alone
+   stays beside it instead of repeating the name. */
+.page-kiosk-screen .kiosk-brand.has-logo .kiosk-org { display: none; }
+.page-kiosk-screen .kiosk-brand.has-logo .kiosk-loc { font-size: .95rem; opacity: 1; }
+@media (max-width: 700px) {
+  .page-kiosk-screen .kiosk-brand.has-logo img.kiosk-logo { max-width: 104px; }
+  .page-kiosk-screen .kiosk-brand.has-logo .kiosk-loc { font-size: .85rem; }
+  .page-kiosk-screen .kiosk-lang a { padding: 6px 7px; }
+}
+
+/* ------------------------------------------- standalone staff check page */
+body.page-staff-check { background: var(--color-surface, #F7F7F5); }
+.staff-standalone { max-width: 680px; margin: 0 auto; padding: 20px 16px 48px; }
+.staff-standalone-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.staff-standalone-brand { margin: 0 0 2px; font-size: .85rem; letter-spacing: .04em; text-transform: uppercase; color: #555; }
+.staff-standalone-device { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: #EEF4FF; font-size: .92rem; }
+.staff-standalone-form .field input.staff-standalone-input {
+  min-height: 64px; font-size: 1.55rem; font-weight: 600; letter-spacing: .02em;
+}
+.staff-standalone .staff-check-result { margin-top: 16px; }
+.staff-standalone .staff-check-headline { font-size: 2.6rem; }
+.staff-standalone-enroll { margin-top: 20px; }
+@media (max-width: 560px) {
+  .staff-standalone { padding: 12px 10px 40px; }
+  .staff-standalone-form .field input.staff-standalone-input { min-height: 72px; font-size: 1.7rem; }
+  .staff-standalone .staff-check-result { font-size: 1.12rem; padding: 18px; }
+  .staff-standalone .staff-check-headline { font-size: 2.8rem; }
+}
+
+/* ------------------------------------------------------- operator console v2
+   Calm sidebar layout for /ops: clear sections, grouped cards, short text.
+   Keeps the emerald/ink Signum look and the separate operator dashboard. */
+.page-ops { background: var(--paper); }
+.ops-app {
+  display: grid; grid-template-columns: 232px minmax(0, 1fr);
+  min-height: 100vh; background: var(--surface);
+}
+.ops-side {
+  background: var(--surface); border-right: 1px solid var(--line);
+  padding: 20px 14px; display: flex; flex-direction: column;
+  position: sticky; top: 0; height: 100vh; overflow-y: auto;
+}
+.ops-side > .wordmark { margin: 0 0 2px; padding: 0 10px; font-size: 1.2rem; font-weight: 800; }
+.ops-side-kicker {
+  margin: 0 0 18px; padding: 0 10px; font-family: var(--mono);
+  font-size: .66rem; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--muted); font-weight: 600;
+}
+.ops-nav { display: flex; flex-direction: column; gap: 2px; }
+.ops-nav-group {
+  margin: 14px 12px 4px; font-size: .7rem; font-weight: 700;
+  letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+}
+.ops-nav-group:first-child { margin-top: 0; }
+.ops-nav a {
+  display: flex; align-items: center; gap: 10px; min-height: 40px;
+  padding: 8px 12px; border-radius: var(--radius-sm);
+  color: var(--slate); font-size: .88rem; font-weight: 500;
+  position: relative;
+}
+.ops-nav a:hover { background: var(--paper); text-decoration: none; }
+.ops-nav a.active { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+.ops-nav a.active .nav-icon { opacity: 1; color: var(--accent-text); }
+.ops-nav a.active::before {
+  content: ""; position: absolute; left: -12px; top: 8px; bottom: 8px;
+  width: 3px; border-radius: 0 3px 3px 0; background: var(--accent);
+}
+.ops-main { min-width: 0; display: flex; flex-direction: column; background: var(--paper); }
+.ops-top {
+  position: sticky; top: 0; z-index: 30;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 11px 32px; background: var(--surface); border-bottom: 1px solid var(--line);
+}
+.ops-top-org { display: flex; flex-direction: column; min-width: 0; }
+.ops-top-label {
+  font-size: .65rem; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--muted); font-weight: 600; margin-bottom: 1px;
+}
+.ops-top-org strong { font-size: .94rem; font-weight: 600; letter-spacing: -.01em; }
+.ops-user {
+  display: inline-flex; align-items: center; gap: 8px; max-width: 230px;
+  font-size: .82rem; color: var(--slate);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ops-user::before {
+  content: ""; width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--accent);
+}
+.ops-top .head-tools { gap: 8px; flex-wrap: nowrap; }
+.ops-content {
+  padding: 28px 32px 56px; width: 100%; max-width: 1240px; min-width: 0;
+}
+.ops-section { scroll-margin-top: 76px; margin-bottom: 44px; min-width: 0; }
+.ops-section:last-child { margin-bottom: 8px; }
+.ops-section-head {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 16px; margin-bottom: 16px;
+}
+.ops-section-head-wrap { flex-wrap: wrap; align-items: center; }
+.ops-eyebrow {
+  margin: 0 0 4px; font-family: var(--mono); font-size: .68rem;
+  letter-spacing: .11em; text-transform: uppercase; font-weight: 600;
+  color: var(--accent-text);
+}
+.ops-h1 { margin: 0; font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem); letter-spacing: -.025em; }
+.ops-h2 { margin: 0; font-size: 1.2rem; letter-spacing: -.02em; }
+.ops-h2-meta { font-size: .8rem; color: var(--muted); }
+.ops-subhead {
+  display: flex; align-items: baseline; justify-content: space-between;
+  flex-wrap: wrap; gap: 6px 16px; margin: 30px 0 12px;
+}
+.ops-lead { margin: 6px 0 0; font-size: .88rem; color: var(--muted); max-width: 82ch; }
+.ops-note {
+  margin: 0 0 18px; padding: 10px 14px; max-width: 92ch;
+  background: var(--surface); border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-sm); font-size: .86rem; color: var(--slate);
+}
+.ops-note a { font-weight: 600; white-space: nowrap; }
+.ops-hint { margin: 0 0 14px; font-size: .84rem; color: var(--muted); }
+.ops-cards {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 14px; margin-bottom: 18px; align-items: stretch;
+}
+.ops-cards-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ops-card {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 12px; padding: 16px 18px; min-width: 0;
+}
+.ops-card-demo { background: #FCFCFA; border-style: dashed; }
+.ops-card-label {
+  margin: 0 0 8px; font-size: .68rem; letter-spacing: .07em;
+  text-transform: uppercase; font-weight: 600; color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.ops-card-value {
+  display: block; margin: 0 0 4px; font-family: var(--font);
+  font-size: clamp(1.04rem, .95rem + .5vw, 1.32rem); font-weight: 600;
+  letter-spacing: -.02em; line-height: 1.2;
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.ops-card-cap { margin: 0; font-size: .8rem; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
+.ops-filters {
+  display: flex; flex-direction: column; gap: 8px; margin: 0 0 18px;
+  padding: 12px 14px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 12px;
+}
+.ops-filter-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.ops-filter-label {
+  flex: none; min-width: 52px; font-size: .68rem; letter-spacing: .07em;
+  text-transform: uppercase; font-weight: 600; color: var(--muted);
+}
+.ops-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.ops-chips a {
+  display: inline-flex; align-items: center; min-height: 34px; padding: 4px 12px;
+  border: 1px solid var(--line); border-radius: var(--radius-pill);
+  background: var(--surface); color: var(--slate);
+  font-size: .82rem; font-weight: 500; white-space: nowrap;
+}
+.ops-chips a:hover { border-color: var(--line-strong); text-decoration: none; }
+.ops-chips a.active {
+  background: var(--accent-soft); border-color: var(--accent-line);
+  color: var(--accent-text); font-weight: 600;
+}
+.ops-search { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+.ops-search input[name="q"] {
+  min-height: 40px; width: 220px; max-width: 100%; min-width: 0;
+  padding: 6px 12px; border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm); background: #fff; font: inherit;
+  font-size: .88rem; color: var(--ink);
+}
+.ops-search input[name="q"]:focus { border-color: var(--accent-text); box-shadow: var(--focus); outline: none; }
+.ops-orgs { display: grid; gap: 14px; min-width: 0; }
+.ops-org {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 12px; padding: 18px; min-width: 0;
+}
+.ops-org-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 14px; flex-wrap: wrap; margin-bottom: 14px;
+}
+.ops-org-id { min-width: 0; flex: 1 1 260px; }
+.ops-org-name {
+  margin: 0 0 3px; font-size: 1.08rem; font-weight: 700;
+  letter-spacing: -.015em; overflow-wrap: anywhere;
+}
+.ops-org-meta { margin: 0 0 8px; font-size: .78rem; color: var(--muted); overflow-wrap: anywhere; }
+.ops-badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ops-badges .badge { text-transform: none; }
+.ops-org-action { flex: none; }
+.ops-org-stats {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 18px; margin: 0 0 14px;
+}
+.ops-org-stats > div { min-width: 0; padding: 10px 12px; background: var(--paper); border-radius: 10px; }
+.ops-org-stats dt {
+  margin: 0 0 3px; font-size: .66rem; letter-spacing: .07em;
+  text-transform: uppercase; font-weight: 600; color: var(--muted);
+}
+.ops-org-stats dd { margin: 0; font-size: .92rem; font-weight: 600; overflow-wrap: anywhere; }
+.ops-stat-sub {
+  display: block; margin-top: 3px; font-size: .78rem; font-weight: 400;
+  line-height: 1.45; color: var(--muted);
+}
+.ops-org-stats .ops-stat-wide { grid-column: 1 / -1; }
+.ops-org-plan {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px 16px; flex-wrap: wrap; padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.ops-plan-current { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+.ops-plan-form {
+  display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  margin: 0;
+}
+.ops-plan-form select {
+  min-height: 38px; padding: 4px 8px; border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm); background: #fff; font: inherit; font-size: .84rem;
+}
+.page-ops .ops-table {
+  display: table; width: 100%; max-width: 100%; overflow: visible;
+  margin-bottom: 0; border-collapse: separate; border-spacing: 0;
+}
+.page-ops .ops-table td { min-width: 0; vertical-align: top; overflow-wrap: anywhere; }
+.page-ops .ops-table td:first-child { min-width: 0; }
+.page-ops .ops-details { margin: 0 0 14px; }
+.ops-footer {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 8px 20px; padding: 16px 32px; border-top: 1px solid var(--line);
+  background: var(--surface); font-size: .85rem; color: var(--muted);
+}
+.ops-footer p { margin: 0; }
+.ops-footer nav { display: flex; gap: 18px; }
+.ops-footer a { color: var(--slate); font-weight: 600; padding: 6px 2px; }
+.page-ops a:focus-visible, .page-ops button:focus-visible,
+.page-ops input:focus-visible, .page-ops select:focus-visible,
+.page-ops summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (max-width: 1080px) {
+  .ops-cards-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ops-org-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ops-content { padding: 24px 24px 48px; }
+}
+@media (max-width: 900px) {
+  .ops-app { grid-template-columns: minmax(0, 1fr); }
+  .ops-side {
+    position: static; height: auto; border-right: 0;
+    border-bottom: 1px solid var(--line); padding: 12px 16px 8px;
+    overflow: visible;
+  }
+  .ops-side > .wordmark { margin: 0; padding: 0; }
+  .ops-side-kicker { margin: 2px 0 8px; padding: 0; }
+  .ops-nav { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+  .ops-nav-group { display: none; }
+  .ops-nav a {
+    flex: none; min-height: 38px; padding: 6px 12px;
+    border: 1px solid var(--line); border-radius: var(--radius-pill);
+    background: var(--surface); font-size: .84rem; gap: 7px;
+  }
+  .ops-nav a .nav-icon { display: none; }
+  .ops-nav a.active::before { display: none; }
+  .ops-nav a.active { border-color: var(--accent-line); }
+  .ops-top { padding: 10px 16px; }
+  .ops-content { padding: 20px 16px 44px; }
+  .ops-footer { padding: 14px 16px; }
+}
+@media (max-width: 640px) {
+  .ops-top { justify-content: flex-end; }
+  .ops-top-org { display: none; }
+  .ops-top .head-tools { width: auto; margin-left: auto; }
+  .ops-cards, .ops-cards-4 { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .ops-card { padding: 14px 16px; }
+  .ops-org { padding: 14px; }
+  .ops-org-stats { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .ops-org-action { width: 100%; }
+  .ops-org-action .inline-form, .ops-org-action .btn { width: 100%; }
+  .ops-org-action .inline-form { margin: 0; }
+  .ops-search { width: 100%; }
+  .ops-search input[name="q"] { flex: 1; width: auto; font-size: 16px; min-height: 44px; }
+  .ops-search .btn { flex: none; min-height: 44px; }
+  .ops-plan-form { width: 100%; }
+  .ops-plan-form select { flex: 1; min-width: 0; min-height: 42px; }
+  .ops-plan-form .btn { min-height: 42px; }
+  .ops-user { max-width: 170px; }
+  .ops-note { font-size: .84rem; }
+  /* Stacked rows for the pricing and activity tables: no sideways scroll. */
+  .page-ops .ops-table {
+    display: block; border: 0; border-spacing: 0; background: transparent;
+  }
+  .page-ops .ops-table thead { display: none; }
+  .page-ops .ops-table tbody, .page-ops .ops-table tr, .page-ops .ops-table td {
+    display: block; width: 100%;
+  }
+  .page-ops .ops-table tr {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px 14px; margin-bottom: 8px;
+  }
+  .page-ops .ops-table td { border: 0; padding: 4px 0; white-space: normal; }
+  .page-ops .ops-table td[data-label] {
+    display: grid; grid-template-columns: 104px minmax(0, 1fr);
+    gap: 10px; align-items: baseline;
+  }
+  .page-ops .ops-table td[data-label]::before {
+    content: attr(data-label); font-size: .66rem; font-weight: 600;
+    letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+  }
+  .page-ops .ops-table tbody tr:hover td { background: transparent; }
+}
+
+/* QA fix: auth fields and mobile nav */
+.auth-card .field input { min-height: 48px; }
+.password-wrap { position: relative; display: flex; gap: 8px; align-items: center; }
+.password-wrap input { flex: 1 1 auto; }
+.password-toggle { min-height: 44px; white-space: nowrap; }
+@media (max-width: 420px) {
+  .lp-header-inner { flex-wrap: wrap; row-gap: 8px; }
+  .lp-nav { flex-wrap: wrap; row-gap: 4px; }
+  .lp-header-actions { flex-wrap: wrap; gap: 6px; }
+  .dash-nav a, .side-nav a { white-space: normal; }
+}
+
+/* QA fix: dashboard clean-up */
+.nowrap { white-space: nowrap; }
+.table .mono { overflow-wrap: normal; word-break: normal; }
+.empty-compact { padding: 14px 16px; }
+.empty-compact p { margin: 0; }
+.inline-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.staff-check-again { margin-top: 12px; width: 100%; min-height: 48px; }
+.staff-check-result { border: 2px solid #64748B; background: #FFFFFF; }
+.staff-check-result.is-paid { border-color: #15803D; }
+.staff-check-result.is-grace,
+.staff-check-result.is-unknown { border-color: #B45309; }
+.staff-check-result.is-expired { border-color: #B91C1C; }
+.staff-check-result.is-no_payment { border-color: #64748B; }
+.staff-check-result .staff-check-headline { color: #0F172A; }
+.staff-check-result.is-paid .staff-check-headline { color: #15803D; }
+.staff-check-result.is-grace .staff-check-headline,
+.staff-check-result.is-unknown .staff-check-headline { color: #B45309; }
+.staff-check-result.is-expired .staff-check-headline { color: #B91C1C; }
+
+/* QA clean-up 2026-12-21: homepage section rhythm/cards and 320px FAQ TOC. */
+.lp-section { padding: 32px 0; }
+.lp-use-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px; margin: 16px 0 20px;
+}
+.lp-use-grid article {
+  min-width: 0; padding: 18px; background: #FFFFFF;
+  border: 1px solid #E3E1D9; border-radius: 12px;
+}
+.lp-use-grid h3 { margin: 0 0 6px; font-size: 1rem; line-height: 1.3; }
+.lp-use-grid p { margin: 0; font-size: .93rem; line-height: 1.55; color: #4B5158; }
+.lp-price-list { margin: 12px 0 16px; padding-left: 1.2em; line-height: 1.65; }
+@media (max-width: 720px) {
+  .lp-section { padding: 24px 0; }
+  .lp-use-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
+@media (max-width: 640px) {
+  .doc-toc-nav a { white-space: normal; max-width: 100%; border-radius: 12px; }
 }

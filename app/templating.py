@@ -6,6 +6,7 @@ from pathlib import Path
 from fastapi.templating import Jinja2Templates
 
 from .security import sessions
+from .services import kiosk_context
 from .settings import get_settings
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
@@ -52,3 +53,8 @@ def clock(value: datetime | None) -> str:
 templates.env.filters["money"] = money
 templates.env.filters["local_time"] = local_time
 templates.env.filters["clock"] = clock
+# Kiosk context snapshot on a payment request (FR-32, FR-33): the grouped
+# value (ABC 123), the labelled display, and the pay-page check wording.
+templates.env.filters["context_value"] = kiosk_context.row_display_value
+templates.env.filters["context_display"] = kiosk_context.row_display
+templates.env.filters["context_pay_wording"] = kiosk_context.pay_wording

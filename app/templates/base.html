@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ 'lt' if request.query_params.get('lang') == 'lt' else 'en' }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,12 +7,13 @@
   <meta name="theme-color" content="#F7F7F5">
   <title>{% block title %}Signum — signed payment codes{% endblock %}</title>
   <meta name="description" content="Every payment code is signed by the business that shows it, valid for 90 seconds and usable once.">
-  <link rel="preload" href="/static/fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  {% block font_preloads %}
   <link rel="preload" href="/static/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/static/fonts/jetbrains-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  {% endblock %}
   <link rel="icon" href="/static/favicon.svg?v=16" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/static/favicon.svg?v=16">
-  <link rel="stylesheet" href="/static/app.css?v=46">
+  <link rel="stylesheet" href="/static/app.css?v=68">
 </head>
 <body class="{% block body_class %}{% endblock %}">
 {% block body %}{% endblock %}

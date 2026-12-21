@@ -1,10 +1,15 @@
 {% extends "dash/layout.html" %}
-{% set active = 'users' %}
-{% block page_title %}Users and roles{% endblock %}
-{% block heading %}Users and roles{% endblock %}
-{% block subhead %}<p class="page-sub">Who can see this organisation, and the sites each person is allowed to work in.</p>{% endblock %}
+{% set active = 'staff' %}
+{% block page_title %}Staff & roles{% endblock %}
+{% block heading %}Staff & roles{% endblock %}
+{% block subhead %}<p class="page-sub">Who can work in this organisation, and where.</p>{% endblock %}
 {% block content %}
 {% if error %}<div class="banner banner-danger" role="alert">{{ error }}</div>{% endif %}
+{% if owner_count is defined and owner_count <= 1 %}
+<div class="banner banner-warn" role="note"><strong>Only one owner.</strong>
+  There is no email reset: if this owner loses their password, authenticator phone and
+  recovery codes, nobody can invite them back in. Invite a second owner with the form on this page.</div>
+{% endif %}
 
 <div class="dash-split">
   <div class="dash-main">
@@ -13,6 +18,7 @@
         <h2 class="h3">Members</h2>
         <span class="muted small">{{ rows | length }} in total</span>
       </div>
+      <div class="cfg-table-wrap">
       <table class="table">
         <thead><tr><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Locations</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
         <tbody>
@@ -30,10 +36,10 @@
             </td>
             <td><span class="badge {{ 'badge-ok' if not membership.deactivated_at else 'badge-muted' }}">{{ 'active' if not membership.deactivated_at else 'deactivated' }}</span></td>
             <td>
-              {% if not membership.deactivated_at and membership.user_id != ctx.user.id %}
-              <form method="post" action="/app/users/{{ membership.id }}/role" class="inline-form">
+              {% if ctx.is_owner and not membership.deactivated_at and membership.user_id != ctx.user.id %}
+              <form method="post" action="/app/users/{{ membership.id }}/role" class="cfg-role-form">
                 <input type="hidden" name="csrf" value="{{ csrf }}">
-                <select name="role" class="select-role">
+                <select name="role" class="select-role" aria-label="New role for {{ member.email }}">
                   {% for role in ['owner', 'manager', 'viewer'] %}
                     <option value="{{ role }}" {{ 'selected' if membership.role == role }}>{{ role }}</option>
                   {% endfor %}
@@ -51,42 +57,161 @@
         {% endfor %}
         </tbody>
       </table>
+      </div>
     </div>
+
+    <div class="card table-card">
+      <div class="table-card-head">
+        <h2 class="h3">Pending invitations</h2>
+        <span class="muted small">{{ pending_invites | selectattr('status', 'equalto', 'pending') | list | length if pending_invites is defined else 0 }} waiting</span>
+      </div>
+      {% if pending_invites is defined and pending_invites %}
+      <div class="cfg-table-wrap">
+      <table class="table">
+        <thead><tr><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Locations</th><th scope="col">Valid until</th>{# Action column only when a revoke button can actually appear #}
+            <th scope="col">Status</th>{% if pending_invites | selectattr('can_revoke') | list %}<th scope="col">Action</th>{% endif %}</tr></thead>
+        <tbody>
+        {% for invite in pending_invites %}
+          <tr>
+            <td>{{ invite.email }}</td>
+            <td>{{ invite.role }}</td>
+            <td>{{ invite.locations | join(', ') if invite.locations else ('all locations' if invite.role == 'owner' else '—') }}</td>
+            <td class="stamp">{{ invite.expires_at | local_time }}</td>
+            <td><span class="badge {{ 'badge-ok' if invite.status == 'pending' else 'badge-muted' }}">{{ invite.status }}</span></td>
+{% if pending_invites | selectattr('can_revoke') | list %}<td>{% if invite.can_revoke %}<form method="post" action="/app/users/invitations/{{ invite.id }}/revoke" class="inline-form" data-confirm="Revoke this invitation link? It cannot be accepted afterwards."><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn-quiet btn-sm" type="submit">Revoke</button></form>{% endif %}</td>{% endif %}
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      <div class="table-card-foot">
+        <p class="muted small">Links are shown once and cannot be shown again here. Lost a link? Invite the same person again — the new link burns the old one.</p>
+      </div>
+      {% else %}
+      <p class="empty">No invitations are waiting. {% if ctx.is_owner %}Invite someone with the form on this page; the link is shown once and no email is sent by this system.{% else %}Only an owner can send invitations.{% endif %}</p>
+      {% endif %}
+    </div>
+
+    {% if ctx.role in ('owner', 'manager') %}
+    <section class="card staff-devices" id="staff-devices">
+      <div class="table-card-head">
+        <h2 class="h3">Staff-check devices</h2>
+        <a class="btn btn-secondary btn-sm" href="/staff-check">Open staff check</a>
+      </div>
+      <p class="muted small">Shared tablets trusted to open the standalone staff check page at <a href="/staff-check">/staff-check</a> without typing a code. Each device expires after 30 days or stops at once when revoked.</p>
+      {% if devices %}
+      <div class="cfg-table-wrap">
+      <table class="table">
+        <thead><tr><th scope="col">Device</th><th scope="col">Enrolled by</th><th scope="col">Last used</th><th scope="col">Expires</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
+        <tbody>
+        {% for row in devices %}
+          {% set device = row.device %}
+          <tr>
+            <td>{{ device.label }}</td>
+            <td>{{ row.enrolled_by.email }}</td>
+            <td class="stamp">{{ device.last_used_at | local_time if device.last_used_at else '—' }}</td>
+            <td class="stamp">{{ device.expires_at | local_time }}</td>
+            <td><span class="badge {{ 'badge-ok' if not device.revoked_at and device.expires_at > now else 'badge-muted' }}">{{ 'active' if not device.revoked_at and device.expires_at > now else ('revoked' if device.revoked_at else 'expired') }}</span></td>
+            <td>
+              {% if not device.revoked_at and device.expires_at > now %}
+              <form method="post" action="/app/staff-devices/{{ device.id }}/revoke" class="inline-form" data-confirm="Revoke this staff-check device? It stops working at once.">
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+                <button class="btn btn-quiet btn-sm" type="submit">Revoke</button>
+              </form>
+              {% else %}—{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% else %}
+      <p class="empty">No staff-check devices yet. Open <a href="/staff-check">/staff-check</a> on a shared tablet and choose “Trust this device” to add one.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <details class="cfg-details cfg-card-details">
+      <summary>What each role can do</summary>
+      <div class="role-cards" aria-label="What each role can do">
+        <div class="role-card">
+          <h3>Owner</h3>
+          <p>Full control of this organisation, at every location.</p>
+          <ul>
+            <li>Invite, change roles and deactivate staff</li>
+            <li>Organisation settings, name, logo and closing</li>
+            <li>Locations, kiosks, transactions, security events and the audit log</li>
+          </ul>
+        </div>
+        <div class="role-card">
+          <h3>Manager</h3>
+          <p>Runs the day to day at the locations you pick for them.</p>
+          <ul>
+            <li>Enrol and edit kiosks at their locations, rotate kiosk secrets</li>
+            <li>Transactions and security events at their locations</li>
+            <li>Cannot invite staff, change roles or close the organisation</li>
+          </ul>
+        </div>
+        <div class="role-card">
+          <h3>Viewer</h3>
+          <p>Looks, but does not change anything.</p>
+          <ul>
+            <li>Overview, transactions and security events at their locations</li>
+            <li>Locations and kiosks at their locations, read-only</li>
+            <li>Cannot enrol kiosks, edit settings or invite staff</li>
+          </ul>
+        </div>
+      </div>
+    </details>
   </div>
 
   <aside class="dash-side">
     {% if invite_link %}
     <div class="card">
       <h2 class="h3">Invitation link</h2>
-      <p class="muted small">Shown once. No email is sent by this system.</p>
-      <p><code class="link">{{ invite_link }}</code></p>
+      <p class="muted small">Shown once and cannot be shown again. No email is sent: send this link yourself through a channel you trust.</p>
+      <p class="secret-block" id="invite-link-block"><code class="link">{{ invite_link }}</code></p>
       {% if invite_expires %}<p class="muted small">Valid until {{ invite_expires | local_time }}.</p>{% endif %}
-      <button class="btn btn-secondary" type="button" id="copy-link" data-link="{{ invite_link }}">Copy link</button>
+      <div class="secret-tools">
+        <button class="btn btn-secondary btn-sm" type="button" id="copy-link" data-copy-text="{{ invite_link }}">Copy link</button>
+        <button class="btn btn-secondary btn-sm" type="button" data-download-target="invite-link-block" data-download-name="signum-invitation-link.txt" data-download-heading="Signum invitation link - send only to the invited person.">Download .txt</button>
+        <button class="btn btn-secondary btn-sm" type="button" data-print-page>Print</button>
+      </div>
     </div>
     {% endif %}
 
+    {% if ctx.is_owner %}
     <div class="card">
       <h2 class="h3">Invite someone</h2>
-      <form method="post" action="/app/users/invite">
+      <form method="post" action="/app/users/invite" class="cfg-invite-form">
         <input type="hidden" name="csrf" value="{{ csrf }}">
-        <label class="field"><span>Email</span><input type="email" name="email" required></label>
-        <label class="field"><span>Role</span>
+        <label class="field"><span>1 · Email</span><input type="email" name="email" required placeholder="name@example.com"></label>
+        <label class="field"><span>2 · Role</span>
           <select name="role" class="select-role">
-            <option value="viewer">viewer</option>
-            <option value="manager">manager</option>
-            <option value="owner">owner</option>
+            <option value="viewer">Viewer — read-only</option>
+            <option value="manager">Manager — runs kiosks</option>
+            <option value="owner">Owner — full control</option>
           </select>
         </label>
-        <fieldset class="checks">
-          <legend>Locations (required for manager and viewer)</legend>
-          {% for location in locations_all %}
-            <label class="check"><input type="checkbox" name="location_ids" value="{{ location.id }}"> {{ location.name }}</label>
-          {% endfor %}
-        </fieldset>
+        <div class="cfg-invite-locations">
+          <p class="field-label" id="invite-locations-label">3 · Locations (required for manager and viewer)</p>
+          <div class="checks" role="group" aria-labelledby="invite-locations-label">
+            {% for location in locations_all %}
+              <label class="check"><input type="checkbox" name="location_ids" value="{{ location.id }}"> {{ location.name }}</label>
+            {% endfor %}
+          </div>
+        </div>
+        <p class="field-help">Owners see every location. The invited person sets up their own password and two-factor authentication.</p>
         <button class="btn btn-primary" type="submit">Create invitation</button>
       </form>
     </div>
+    {% else %}
+    <div class="card">
+      <h2 class="h3">Invitations</h2>
+      <p class="muted small">Managers can see the team and staff-check devices here. Only an owner can invite staff, change roles or deactivate members.</p>
+    </div>
+    {% endif %}
   </aside>
 </div>
-<script src="/static/ui.js"></script>
+<script src="/static/ui.js?v=3"></script>
 {% endblock %}

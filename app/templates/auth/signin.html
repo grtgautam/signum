@@ -2,40 +2,41 @@
 {% block title %}Sign in · Signum{% endblock %}
 {% block body_class %}page-public page-auth{% endblock %}
 {% block body %}
-<main class="auth-page auth-page-full">
-  <div class="auth-bg" aria-hidden="true">
-    <img src="/static/img/signin-desk.webp" alt="" width="1344" height="756" fetchpriority="high" decoding="async">
-  </div>
-  <div class="auth-scrim" aria-hidden="true"></div>
-
-  <div class="auth-overlay">
+<main class="auth-page">
+  <div class="auth-split">
     <section class="auth-panel">
       {% if error %}<div class="banner banner-danger" role="alert">{{ error }}</div>{% endif %}
 
-      <form class="auth-card" method="post" action="/signin">
+      <form class="auth-card" method="post" action="/signin" autocomplete="on">
         <img class="auth-mark" src="/static/img/signum-mark.svg" alt="Signum mark" width="44" height="44">
         <h1>Sign in</h1>
-        <p class="auth-sub">Staff and owners sign in here. Kiosks have their own credential.</p>
+        <p class="auth-sub">Real organisation accounts: password, then authenticator code.</p>
 
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="next" value="{{ next }}">
         <label class="field"><span>Email</span>
-          <input type="email" name="email" required autocomplete="username" autofocus></label>
+          <input type="email" name="email" required autocomplete="email" autofocus aria-describedby="signin-email-help"></label>
+        <span class="sr-only" id="signin-email-help">Use the email address of your account.</span>
         <label class="field"><span>Password</span>
-          <input type="password" name="password" required autocomplete="current-password"></label>
+          <span class="password-wrap"><input type="password" name="password" id="signin-password" required autocomplete="current-password">
+          <button class="btn btn-quiet btn-sm password-toggle" type="button" data-toggle-password aria-controls="signin-password" aria-pressed="false">Show</button></span></label>
         <button class="btn btn-primary wide" type="submit">Sign in</button>
-        <p class="auth-alt">No account yet? <a href="/register">Register an organisation</a>.</p>
+        <p class="auth-alt">No account yet? <a href="/register">Create organisation account</a></p>
+        <p class="auth-note">No email password reset yet. If you set up recovery codes, use one at the code step. If you lose your password, phone and recovery codes, you are locked out.</p>
       </form>
 
+      {% if demo_exempt %}
       <aside class="demo-box" aria-label="Demo account">
-        <p class="demo-title">Demo account</p>
+        <p class="demo-title">Demo account only</p>
         <div class="demo-row"><span>Email</span><code>owner@evertas.test</code></div>
         <div class="demo-row"><span>Password</span><code>correct horse battery staple</code></div>
-        <p class="demo-note">An owner account with all demo locations.</p>
+        <p class="demo-note">demo exemption: password only.</p>
       </aside>
+      {% endif %}
     </section>
   </div>
 </main>
 
 {% include "public/_footer.html" %}
+<script src="/static/ui.js?v=3"></script>
 {% endblock %}

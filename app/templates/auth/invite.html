@@ -10,15 +10,15 @@
   {% if invitation %}
     <div class="card">
       <p>You have been invited as <strong>{{ invitation.role }}</strong> to organisation
-        <strong>{{ invitation.organisation_id }}</strong>.</p>
+        <strong>{{ organisation_name or invitation.organisation_id }}</strong>.</p>
       <form method="post" action="/invite/{{ token }}">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         {% if existing_user %}
-          <p class="muted small">An account already exists for {{ invitation.email }}. Enter its password to accept.</p>
+          <p class="muted small">An account already exists for {{ invitation.email }}. Enter its password to accept; its authenticator code or first-time setup is still required before the console opens.</p>
           <label class="field"><span>Password</span>
             <input type="password" name="password" required autocomplete="current-password"></label>
         {% else %}
-          <p class="muted small">Choose a password for {{ invitation.email }}.</p>
+          <p class="muted small">Choose a password for {{ invitation.email }}. After that, mandatory two-factor authentication is set up before the console opens; every later sign-in needs the password and an authenticator code.</p>
           <label class="field"><span>Password (at least 12 characters)</span>
             <input type="password" name="password" required minlength="12" autocomplete="new-password"></label>
         {% endif %}

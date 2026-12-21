@@ -2,19 +2,28 @@
 {% block title %}Not found · Signum{% endblock %}
 {% block body_class %}page-public{% endblock %}
 {% block body %}
+{% set lang = 'lt' if request.query_params.get('lang') == 'lt' else 'en' %}
 {% include "_topbar.html" %}
 <main class="error-page">
   <div class="error-card error-card-meme">
     <figure class="error-photo">
       <img src="/static/img/error-404.webp" alt="Editorial cartoon meme of a confused accountant with a magnifying glass checking an empty piggy bank beside an unplugged card terminal and a floating 404 receipt, captioned Where did the page go? 404 Not in the ledger." width="960" height="720" decoding="async">
     </figure>
-    <div class="error-meme-bar">
-      <a class="btn btn-primary" href="/">Back to the home page</a>
-      <p class="muted small" id="redirect-note" data-redirect="/" data-seconds="10">Redirecting to the home page in 10 s…</p>
+    <div class="card centred">
+      {% if lang == 'lt' %}
+      <h1 class="h2">Šio puslapio nėra.</h1>
+      <p class="muted">Šis puslapis negali priimti mokėjimo ir jokio mokėjimo nepaėmė.</p>
+      <p class="next-step"><strong>Kitas žingsnis:</strong> patikrinkite adresą. Jei skenavote kodą, grįžkite prie kiosko ekrano ir gaukite naują kodą. Niekada nemokėkite pagal QR kodo nuotrauką, atspausdintą kodą ar lipduką.</p>
+      {% else %}
+      <h1 class="h2">This page does not exist.</h1>
+      <p class="muted">This page cannot take a payment and no payment was taken here.</p>
+      <p class="next-step"><strong>Next step:</strong> check the address. If you scanned a code, go back to the kiosk screen and get a new code. Never pay from a photo, printout or sticker of a QR code.</p>
+      {% endif %}
+      <a class="btn btn-primary wide" href="/how{% if lang == 'lt' %}?lang=lt{% endif %}">{% if lang == 'lt' %}Kaip tai veikia{% else %}How it works{% endif %}</a>
+      <a class="btn btn-secondary wide" href="/safety{% if lang == 'lt' %}?lang=lt{% endif %}">{% if lang == 'lt' %}Saugumas{% else %}Safety{% endif %}</a>
     </div>
   </div>
 </main>
 
 {% include "public/_footer.html" %}
-<script src="/static/ui.js"></script>
 {% endblock %}

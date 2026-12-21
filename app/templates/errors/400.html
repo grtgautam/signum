@@ -2,14 +2,21 @@
 {% block title %}Something went wrong · Signum{% endblock %}
 {% block body_class %}page-public{% endblock %}
 {% block body %}
+{% set lang = 'lt' if request.query_params.get('lang') == 'lt' else 'en' %}
 {% include "_topbar.html" %}
 <main class="shell narrow">
   <div class="card centred">
-    <h1 class="h2">Something went wrong. Try again.</h1>
+    <h1 class="h2">{% if lang == 'lt' %}Kažkas nepavyko. Bandykite dar kartą.{% else %}Something went wrong. Try again.{% endif %}</h1>
     <p class="muted">{{ message }}</p>
-    <a class="btn btn-secondary" href="/">Close</a>
+    {% if lang == 'lt' %}
+    <p class="next-step"><strong>Kitas žingsnis:</strong> grįžkite atgal ir bandykite dar kartą. Jei tai buvo mokėjimas, nemokėkite dar kartą, kol kiosko ekrane nepatikrinsite, ar pirmas bandymas buvo priimtas.</p>
+    {% else %}
+    <p class="next-step"><strong>Next step:</strong> go back and try once more. If this was a payment, do not pay again until you have checked the kiosk screen whether the first attempt was accepted.</p>
+    {% endif %}
+    <a class="btn btn-secondary wide" href="/how{% if lang == 'lt' %}?lang=lt{% endif %}">{% if lang == 'lt' %}Kaip tai veikia{% else %}How it works{% endif %}</a>
   </div>
 </main>
 
 {% include "public/_footer.html" %}
+<script src="/static/ui.js?v=3"></script>
 {% endblock %}

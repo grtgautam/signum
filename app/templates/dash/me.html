@@ -2,44 +2,50 @@
 {% set active = 'me' %}
 {% block page_title %}My account{% endblock %}
 {% block heading %}My account{% endblock %}
-{% block subhead %}<p class="page-sub">Your role here and the organisations this account can enter.</p>{% endblock %}
+{% block subhead %}<p class="page-sub">{{ ctx.user.email }} · {{ ctx.role|capitalize }} · {{ ctx.organisation.name }}</p>{% endblock %}
 {% block content %}
 <div class="dash-split">
   <div class="dash-main">
+    <div class="card">
+      <h2 class="h3">Sign-in security</h2>
+      <div class="cfg-row">
+        <div>
+          <strong>Password</strong>
+          <p class="muted small">Changing it signs out your other sessions.</p>
+        </div>
+        <a class="btn btn-secondary" href="/app/me/password">Change password</a>
+      </div>
+      <div class="cfg-row">
+        <div>
+          <strong>Two-factor authentication</strong>
+          <p class="muted small">{% if ctx.user.totp_exempt %}Demo account: password only.{% elif ctx.user.is_operator %}Operator account: password only (known limitation).{% else %}Mandatory: every sign-in needs your password and a 6-digit authenticator code, or one recovery code.{% endif %}</p>
+        </div>
+        {% if not ctx.user.totp_exempt and not ctx.user.is_operator %}<a class="btn btn-secondary" href="/app/me/totp">Two-factor authentication</a>{% endif %}
+      </div>
+    </div>
+
     <div class="card table-card">
       <div class="table-card-head">
         <h2 class="h3">Your organisations</h2>
         <span class="muted small">{{ memberships | length }} in total</span>
       </div>
+      <div class="cfg-table-wrap">
       <table class="table">
         <thead><tr><th scope="col">Organisation</th><th scope="col">Role</th></tr></thead>
         <tbody>
         {% for m in memberships %}
-          <tr><td>{{ names.get(m.organisation_id, m.organisation_id) }}</td><td>{{ m.role }}</td></tr>
+          <tr><td>{{ names.get(m.organisation_id, m.organisation_id) }}</td><td>{{ m.role|capitalize }}</td></tr>
         {% endfor %}
         </tbody>
       </table>
+      </div>
+      {% if memberships | length > 1 %}
       <div class="table-card-foot">
         <p class="muted small">One session works inside one organisation. Sign out and in again to switch.</p>
       </div>
+      {% endif %}
     </div>
   </div>
 
-  <aside class="dash-side">
-    <div class="card">
-      <h2 class="h3">Account</h2>
-      <dl class="facts">
-        <div><dt>Email</dt><dd>{{ ctx.user.email }}</dd></div>
-        <div><dt>Role here</dt><dd>{{ ctx.role }}</dd></div>
-        <div><dt>Organisation</dt><dd>{{ ctx.organisation.name }}</dd></div>
-      </dl>
-    </div>
-
-    <div class="card">
-      <h2 class="h3">Password</h2>
-      <p class="muted small">Choose a new password for this account. Your other sessions stay signed in.</p>
-      <a class="btn btn-secondary" href="/app/me/password">Change password</a>
-    </div>
-  </aside>
 </div>
 {% endblock %}

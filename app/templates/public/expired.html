@@ -2,15 +2,26 @@
 {% block title %}Code expired · Signum{% endblock %}
 {% block body_class %}page-public{% endblock %}
 {% block body %}
+{% set lang = 'lt' if request.query_params.get('lang') == 'lt' else 'en' %}
 {% include "_topbar.html" %}
 <main class="shell narrow error-shell">
   <div class="card centred">
     <div class="mark mark-warn" aria-hidden="true">!</div>
+    {% if lang == 'lt' %}
+    <h1 class="h2">Kodo galiojimas baigėsi.</h1>
+    <p class="error-reason">Kodas galioja 90 sekundžių. Joks mokėjimas nebuvo paimtas ir pinigai iš jūsų sąskaitos neišėjo.</p>
+    <p class="next-step"><strong>Kitas žingsnis:</strong> Grįžkite prie kiosko ekrano ir gaukite naują kodą, tada nuskenuokite jį iš karto. Niekada nemokėkite pagal kodo nuotrauką, atspausdintą kodą ar lipduką.</p>
+    {% else %}
     <h1 class="h2">The code has expired.</h1>
-    <p class="error-reason">A code lasts 90 seconds. Ask the staff for a new one.</p>
-    <a class="btn btn-secondary wide" href="/">Back</a>
+    <p class="error-reason">A code lasts 90 seconds. No payment was taken and no money has left your account.</p>
+    <p class="next-step"><strong>Next step:</strong> Go back to the kiosk screen and get a new code, then scan it straight away. Never pay from a photo, printout or sticker of a code.</p>
+    {% endif %}
+    {% set ref_value = (request_row.ref if request_row is defined and request_row else '') %}
+    {% include "public/_reference.html" %}
+    <a class="btn btn-secondary wide" href="/safety{% if lang == 'lt' %}?lang=lt{% endif %}">{% if lang == 'lt' %}Kaip patikrinti kodą{% else %}How to check a code{% endif %}</a>
   </div>
 </main>
 
 {% include "public/_footer.html" %}
+<script src="/static/ui.js?v=3"></script>
 {% endblock %}

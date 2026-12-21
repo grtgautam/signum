@@ -31,6 +31,8 @@ async def test_fr_16_invitation_flow(client, db):
     other = client
     form = await other.get(f"/invite/{link}")
     assert form.status_code == 200
+    assert "Evertas, UAB" in form.text
+    assert invitation.organisation_id not in form.text
     accepted = await accept_invite(other, link)
     assert accepted.status_code == 303
 

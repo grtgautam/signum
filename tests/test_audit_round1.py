@@ -32,7 +32,7 @@ async def _issued_and_scanned(client) -> tuple[str, str, str]:
     async with SessionLocal() as session:
         outcome = await payments.open_address(
             session, payload_b64=payload_b64, signature_b64=signature_b64,
-            source_ip="127.0.0.1", settings=get_settings(),
+            source_address="127.0.0.1", settings=get_settings(),
         )
     assert isinstance(outcome, payments.Accepted)
     return data["request_id"], payload_b64, signature_b64
@@ -50,7 +50,7 @@ async def test_two_scans_of_one_code_accept_exactly_one(client):
         async with SessionLocal() as session:
             return await payments.open_address(
                 session, payload_b64=payload_b64, signature_b64=signature_b64,
-                source_ip="127.0.0.1", settings=get_settings(),
+                source_address="127.0.0.1", settings=get_settings(),
             )
 
     first, second = await asyncio.gather(scan(), scan())
@@ -326,14 +326,16 @@ async def test_payment_requests_have_an_organisation_index(db):
     assert "payment_requests_org_idx" in rows
 
 
-async def test_console_pages_carry_the_public_footer(client):
+async def test_console_pages_carry_the_slim_footer(client):
     await make_org()
     await signin(client)
     for path in ("/app", "/app/transactions", "/app/security-events", "/app/locations",
                  "/app/kiosks", "/app/settings", "/app/users", "/app/audit", "/app/me"):
         page = await client.get(path)
         assert page.status_code == 200, path
-        assert 'class="lp-footer"' in page.text, path
+        assert 'class="lp-footer dash-footer"' in page.text, path
+        assert "no real money moves" not in page.text, path
+        assert 'href="/safety"' in page.text, path
         assert 'href="/privacy"' in page.text, path
         assert 'href="/faq"' in page.text, path
 

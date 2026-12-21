@@ -65,6 +65,18 @@ async def resolve(
     if membership is None:
         raise not_found()
 
+    # Separation of exemptions: a demo account, the operator, or a
+    # not-yet-enrolled demo-exempt account may never enter a real
+    # organisation password-only. They need a separate real account
+    # with mandatory TOTP. Demo organisations stay open to demo users.
+    if not organisation.is_demo and (
+        user.is_demo or user.is_operator or user.totp_exempt
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="Demo and operator accounts cannot enter a real organisation.",
+        )
+
     # The owner closed the shop. The membership is read first, so the closed page
     # can offer the owner the way back and clear the cookie of everyone else.
     if organisation.status == "closed" and not allow_closed:
@@ -151,3 +163,36 @@ def today_start() -> datetime:
     """
     local = datetime.now().astimezone()
     return local.replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
+
+
+def is_demo_ctx(ctx: Ctx) -> bool:
+    return bool(ctx.organisation.is_demo or ctx.user.is_demo)
+
+
+def require_not_demo(ctx: Ctx) -> None:
+    """Demo sandbox: public demo accounts cannot do destructive/export actions."""
+    if is_demo_ctx(ctx):
+        raise HTTPException(status_code=403, detail="Demo account: this action is disabled in the demo sandbox.")
+
+
+# Demo default-deny: every dashboard POST is refused for a demo
+# context except these read-only searches. Adding a dashboard
+# mutation therefore cannot accidentally become demo-writable;
+# it must be added here deliberately, with a reason.
+DEMO_POST_ALLOWLIST = frozenset({"/app/transactions", "/app/check", "/staff-check"})
+
+
+def require_demo_mutation_allowed(ctx: Ctx, method: str, path: str) -> None:
+    if method.upper() != "POST" or not is_demo_ctx(ctx):
+        return
+    if path.rstrip("/") in DEMO_POST_ALLOWLIST:
+        return
+    # Enrolling a kiosk is allowed in the demo sandbox so the full
+    # kiosk -> connect -> code -> phone pay flow can be tested without
+    # touching destructive settings, billing, secret rotation or staff.
+    if path.startswith("/app/locations/") and path.rstrip("/").endswith("/kiosks/new"):
+        return
+    raise HTTPException(
+        status_code=403,
+        detail="Demo account: this action is disabled in the demo sandbox.",
+    )

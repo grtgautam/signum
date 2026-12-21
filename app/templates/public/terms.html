@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Terms · Signum{% endblock %}
+{% block body_class %}page-public{% endblock %}
+{% block body %}
+{% set lang = 'lt' if request.query_params.get('lang') == 'lt' else 'en' %}
+{% include "_topbar.html" %}
+<main>
+  <section class="doc-hero">
+    <div class="lp-wrap">
+      <p class="lp-eyebrow">{% if lang == 'lt' %}Sąlygos{% else %}Terms{% endif %}</p>
+      <h1 class="lp-h1">{% if lang == 'lt' %}Naudojimo sąlygos{% else %}Terms of use{% endif %}</h1>
+      <p class="lp-lede">{% if lang == 'lt' %}Visos svarbios pastabos vienoje vietoje.{% else %}All the important notes in one place, so the rest of the site can stay clear.{% endif %}</p>
+      {% if lang == 'lt' %}<p class="lang-note">Pagrindinės antraštės pateikiamos lietuviškai; išsamus tekstas žemiau &mdash; angliškai.</p>{% endif %}
+    </div>
+  </section>
+
+  <section class="doc-body">
+    <div class="lp-wrap doc-layout">
+      <aside class="doc-toc">
+        <p class="doc-toc-title">On this page</p>
+        <nav class="doc-toc-nav" aria-label="Terms sections">
+          <a href="#payments"><b>1</b> Payments and billing</a>
+          <a href="#codes"><b>2</b> Signed codes and their limits</a>
+          <a href="#context"><b>3</b> Plate, order and table values</a>
+          <a href="#accounts"><b>4</b> Accounts and two-factor sign-in</a>
+          <a href="#operator"><b>5</b> What the operator sees</a>
+          <a href="#pricing"><b>6</b> Pricing proposal</a>
+        </nav>
+      </aside>
+
+      <div class="doc-main">
+        <section id="payments">
+          <h2>1. Payments and billing</h2>
+          <p>Signum does not handle the payment itself. No card data is collected, and an approved amount is not revenue. Plan billing is a proposal: no card is asked for, no invoice is created and no plan limit is enforced.</p>
+        </section>
+        <section id="codes">
+          <h2>2. Signed codes and their limits</h2>
+          <p>Each code is signed by the organisation, lasts 90 seconds and works once. A signature proves who wrote a code. It cannot stop a sticker, photo or printout that sends a phone elsewhere, so only scan the live code on the kiosk screen. See <a href="/safety">Safety</a>.</p>
+        </section>
+        <section id="context">
+          <h2>3. Plate, order and table values</h2>
+          <p>A vehicle plate, order number or table number is entered on the kiosk and saved with that one payment so staff can find it. Signum records what was entered; it does not verify the plate, order or table. The value is not inside the signed QR code. A plate can identify a person, so an organisation should only ask for it where the payment needs it. See <a href="/privacy">Privacy</a>.</p>
+        </section>
+        <section id="accounts">
+          <h2>4. Accounts and two-factor sign-in</h2>
+          <p>Two-factor authentication is mandatory for every real organisation account at every sign-in: password plus a 6-digit authenticator code, or one recovery code. It cannot be turned off, only reset. The only exemptions are a seeded demo account that is not enrolled and the platform operator; both are labelled where they sign in. Keep recovery codes offline: a lost phone and lost recovery codes need a manual reset.</p>
+        </section>
+        <section id="operator">
+          <h2>5. What the operator sees</h2>
+          <p>The operator console shows per-organisation aggregates and estate metadata: counts, payment volume, plan label, kiosk and location counts and last activity. It never shows plates, order values, payment references, descriptions or tenant staff names and emails.</p>
+        </section>
+        <section id="pricing">
+          <h2>6. Pricing proposal</h2>
+          <p>Plans are priced by locations and kiosks because Signum does not handle the payment itself. Free covers 1 location and 1 kiosk. Prices shown in the product are a proposal before VAT unless stated otherwise, and a real payment processor would charge separately.</p>
+        </section>
+      </div>
+    </div>
+  </section>
+</main>
+{% include "public/_footer.html" %}
+{% endblock %}

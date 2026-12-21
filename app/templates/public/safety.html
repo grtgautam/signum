@@ -2,14 +2,17 @@
 {% block title %}Safety · Signum{% endblock %}
 {% block body_class %}page-public{% endblock %}
 {% block body %}
+{% set lang = 'lt' if request.query_params.get('lang') == 'lt' else 'en' %}
 {% include "_topbar.html" %}
 <main>
   <section class="how-hero">
     <div class="lp-wrap how-hero-grid">
       <div class="how-hero-copy">
-        <p class="lp-eyebrow">Safety</p>
-        <h1 class="lp-h1">What protects the payment</h1>
-        <p class="lp-lede">Short facts a customer can check before paying—no card terminal and no card data.</p>
+        <p class="lp-eyebrow">{% if lang == 'lt' %}Saugumas{% else %}Safety{% endif %}</p>
+        <h1 class="lp-h1">{% if lang == 'lt' %}Kas saugo mokėjimą{% else %}What protects the payment{% endif %}</h1>
+        <p class="lp-lede">{% if lang == 'lt' %}Trumpi faktai, kuriuos klientas gali patikrinti prieš mokėdamas &mdash; be kortelių terminalo ir be kortelės duomenų.{% else %}Short facts a customer can check before paying—no card terminal and no card data.{% endif %}</p>
+        {% if lang == 'lt' %}<p class="lang-note">Pagrindinės antraštės ir saugumo taisyklės pateikiamos lietuviškai; išsamus tekstas žemiau &mdash; angliškai.</p>{% endif %}
+        {% include "public/_trust.html" %}
       </div>
 
       <figure class="how-hero-figure">
@@ -46,16 +49,16 @@
           <p>The amount and the kiosk are inside the signature. A changed amount, a changed kiosk, or a changed character is refused before any payment page opens.</p>
         </article>
 
-        <article class="how-card">
+        <article class="how-card" id="no-card-data">
           <span class="how-num">04</span>
           <h2>No card data</h2>
-          <p>The pay page asks for no card number, no security code, and no expiry date. This demo gateway moves no money.</p>
+          <p>The pay page asks for no card number, no security code, and no expiry date.</p>
         </article>
 
         <article class="how-card">
           <span class="how-num">05</span>
           <h2>If the page refuses the code</h2>
-          <p>The page states why in one line: expired, already used, not genuine, changed, no longer valid, or not recognised. Ask staff for a fresh code on the screen.</p>
+          <p>The page states why in one line: expired, already used, not genuine, changed, no longer valid, or not recognised. Go back to the kiosk screen and get a new code.</p>
         </article>
 
         <article class="how-card">
@@ -69,23 +72,23 @@
 
   <section class="how-shop-band">
     <div class="lp-wrap">
-      <div class="safety-limit">
+      <div class="safety-limit" id="limit">
         <div>
           <p class="lp-eyebrow lp-eyebrow-light">The one limit</p>
           <h2 class="safety-limit-title">A QR code can be covered</h2>
         </div>
-        <p class="safety-limit-text">A physical sticker placed over a kiosk screen that sends the phone elsewhere is a limit of any QR code. Always check that the address belongs to this service.</p>
+        <p class="safety-limit-text">{% if lang == 'lt' %}Lipdukas ant kiosko ekrano, nukreipiantis telefoną kitur, yra bet kurio QR kodo riba: parašas įrodo, kas sukūrė kodą, bet ne tai, kad kodas ant sienos yra parduotuvės. Skenuokite tik gyvą kodą ekrane, patikrinkite parduotuvę ir sumą telefone, o jei kas nors nesutampa &mdash; nemokėkite.{% else %}A sticker over a kiosk screen that sends the phone elsewhere is a limit of any QR code: a signature proves who wrote a code, not that the code on the wall is the shop's. Only scan the live code on the screen, check the shop and amount on your phone, and do not pay if anything does not match.{% endif %}</p>
       </div>
     </div>
   </section>
 
   <section class="lp-close">
     <div class="lp-wrap lp-close-inner">
-      <p class="lp-close-line">Open an account and make your first code.</p>
-      <a class="lp-btn lp-btn-primary" href="/register">Open an account</a>
+      <p class="lp-close-line">Create an organisation account and make your first code.</p>
+      <a class="lp-btn lp-btn-primary" href="/register">Create organisation account</a>
     </div>
     <div class="lp-wrap">
-      <p class="lp-hero-link lp-faq-line">Want the full flow? <a href="/how">See how it works</a>.</p>
+      <p class="lp-hero-link lp-faq-line">Want the full flow? <a href="/how">See how it works</a>. Public keys can be checked on the <a href="/verify">Verify page</a>.</p>
     </div>
   </section>
 </main>

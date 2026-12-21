@@ -2,13 +2,16 @@
 {% block title %}FAQ · Signum{% endblock %}
 {% block body_class %}page-public{% endblock %}
 {% block body %}
+{% set lang = 'lt' if request.query_params.get('lang') == 'lt' else 'en' %}
 {% include "_topbar.html" %}
 <main>
   <section class="doc-hero">
     <div class="lp-wrap">
-      <p class="lp-eyebrow">FAQ</p>
-      <h1 class="lp-h1">Common questions</h1>
-      <p class="lp-lede">Five answers that match how this build works.</p>
+      <p class="lp-eyebrow">{% if lang == 'lt' %}DUK{% else %}FAQ{% endif %}</p>
+      <h1 class="lp-h1">{% if lang == 'lt' %}Dažni klausimai{% else %}Common questions{% endif %}</h1>
+      <p class="lp-lede">{% if lang == 'lt' %}Penki atsakymai, atitinkantys šios versijos veikimą.{% else %}Five answers that match how this build works.{% endif %}</p>
+      {% if lang == 'lt' %}<p class="lang-note">Pagrindinės antraštės ir saugumo taisyklės pateikiamos lietuviškai; išsamus tekstas žemiau &mdash; angliškai.</p>{% endif %}
+      {% include "public/_note.html" %}
     </div>
   </section>
 
@@ -48,7 +51,7 @@
           <details class="faq-item" id="q3">
             <summary>What happens if the phone has no internet?</summary>
             <div class="faq-answer">
-              <p>The payment page cannot open and the payment cannot be made. The server must check the signature and use the code once. Ask the shop for a new code when the phone is back online.</p>
+              <p>The payment page cannot open and the payment cannot be made. The server must check the signature and use the code once. Go back to the kiosk screen and get a new code when the phone is back online.</p>
             </div>
           </details>
 
@@ -62,7 +65,7 @@
           <details class="faq-item" id="q5">
             <summary>Does Signum take money today?</summary>
             <div class="faq-answer">
-              <p>No. The payment gateway is simulated. No money moves and no card details are collected.</p>
+              <p>No. Signum does not take payments in this build, and no card details are collected. <a href="/privacy#gateway">Privacy: the payment gateway</a>.</p>
             </div>
           </details>
         </div>
@@ -85,7 +88,7 @@
       <a class="lp-btn lp-btn-primary" href="/register">Open an account</a>
     </div>
     <div class="lp-wrap">
-      <p class="lp-hero-link lp-faq-line">Questions? <a href="/faq">Read the FAQ</a>.</p>
+      <p class="lp-hero-link lp-faq-line"><a href="/safety">Safety</a> &middot; <a href="/privacy">Privacy</a></p>
     </div>
   </section>
 </main>

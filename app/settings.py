@@ -56,6 +56,27 @@ class Settings(BaseSettings):
     # normal visitor never sees a made-up state.
     debug_states: bool = False
 
+    # Emergency switch for kiosk context (FR-32, FR-33). On by default. When
+    # FEATURE_KIOSK_CONTEXT=false, kiosks report context type "none", issue
+    # does not require a value and any supplied value is discarded. Stored
+    # kiosk settings and old payment snapshots are kept, so staff can still
+    # configure context and history still shows it; turning the flag back on
+    # restores the configured behaviour without re-entering anything.
+    feature_kiosk_context: bool = True
+
+    # Emergency switch for mandatory TOTP two-factor authentication
+    # (FR-28). On by default, and it must stay on in normal use: every
+    # real sign-in needs the password and a code, and a real account
+    # that has not enrolled is forced through setup. Set
+    # FEATURE_TOTP=false only as a documented emergency bypass, for
+    # example if enrolment is broken and every operator would be
+    # locked out: the code and setup steps are then skipped and new
+    # enrolments and resets are refused, while stored secrets and
+    # recovery codes are kept. Turning it back on restores the gate
+    # as it was; accounts that never enrolled are forced through
+    # setup at their next sign-in.
+    feature_totp: bool = True
+
     qr_ttl_seconds: int = 90
     payment_session_ttl_seconds: int = 300
     login_max_failures: int = 5

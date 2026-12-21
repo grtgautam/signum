@@ -1,0 +1,12 @@
+{# The one trust rule a customer must hear before paying. Included on the
+   kiosk screen, the pay page, safety and landing, in the page language.
+   `lang` is set by the including template (en or lt). #}
+<div class="trust-rule" id="never-pay" role="note">
+  {% if lang == 'lt' %}
+  <p class="trust-rule-title">Niekada nemokėkite pagal QR kodo nuotrauką, atspausdintą kodą ar lipduką.</p>
+  <p>Skenuokite tik gyvą kodą ekrane. Tikras Signum kodas galioja 90 sekundžių ir veikia vieną kartą. Jei kodas yra ant popieriaus, lipduko ar nuotraukoje, nemokėkite.</p>
+  {% else %}
+  <p class="trust-rule-title">Never pay from a photo, printout or sticker of a QR code.</p>
+  <p>Only scan the live code on the screen. A real Signum code lasts 90 seconds and works once. If the code is on paper, on a sticker or in a photo, do not pay &mdash; only scan a live code on the kiosk screen.</p>
+  {% endif %}
+</div>

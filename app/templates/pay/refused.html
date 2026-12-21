@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{% if request.query_params.get('lang') == 'lt' %}{% if detail == "expired" %}Kodo galiojimas baigėsi{% else %}Šio kodo naudoti negalima{% endif %}{% elif detail == "expired" %}Code expired{% else %}This code cannot be used{% endif %} · Signum{% endblock %}
+{% block body_class %}page-public page-pay{% endblock %}
+{% block font_preloads %}
+  <link rel="preload" href="/static/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+{% endblock %}
+{% block body %}
+{% set lang = 'lt' if request.query_params.get('lang') == 'lt' else 'en' %}
+{# The route passes English refusal lines; the Lithuanian lines for the
+   same known details live here so the phone page can switch language
+   with built-in strings only. Unknown details keep the route text. #}
+{% set lt_copy = {
+  'expired': ('Kodo galiojimas baigėsi.', 'Kodas galioja 90 sekundžių. Grįžkite prie kiosko ekrano ir gaukite naują kodą.'),
+  'second-phone': ('Šis kodas jau panaudotas. Jis atidarytas kitame telefone.', 'Apmokėti jį gali tik pirmasis nuskenavęs telefonas. Jei tai buvote ne jūs, nemokėkite: grįžkite prie kiosko ekrano ir gaukite naują kodą.'),
+  'already-paid': ('Šis kodas jau panaudotas. Šis mokėjimas jau apmokėtas.', 'Šis mokėjimas jau sutvarkytas. Daugiau nieko nebus nuskaičiuota. Jei mokėjote ne jūs, patikrinkite kiosko ekraną ir išsaugokite kvito nuorodą.'),
+  'already-declined': ('Šis kodas jau panaudotas. Mokėjimas buvo atmestas.', 'Pinigai nebuvo paimti. Grįžkite prie kiosko ekrano ir gaukite naują kodą.'),
+  'session-timeout': ('Jūsų mokėjimo sesijos laikas baigėsi.', 'Laikas mokėti šiame telefone baigėsi, todėl šio kodo nebegalima apmokėti. Pinigai nebuvo paimti. Grįžkite prie kiosko ekrano ir gaukite naują kodą.'),
+  'cancelled': ('Šis mokėjimas buvo atšauktas.', 'Jis atšauktas telefone, kuriuo buvo nuskenuotas, todėl šio kodo nebegalima apmokėti. Pinigai nebuvo paimti. Grįžkite prie kiosko ekrano ir gaukite naują kodą.'),
+  'already-started': ('Šis mokėjimas jau pradėtas.', 'Nemokėkite dar kartą. Patikrinkite rezultatą kiosko ekrane ir pradėkite iš naujo kiosko ekrane tik jei jis nesikeičia.'),
+  'used': ('Šis kodas jau panaudotas.', 'Grįžkite prie kiosko ekrano ir gaukite naują kodą.'),
+  'bad-signature': ('Šis kodas nėra tikras.', 'Nemokėkite. Skenuokite tik gyvą kodą kiosko ekrane.'),
+  'changed': ('Šis kodas buvo pakeistas.', 'Nemokėkite. Skenuokite tik gyvą kodą kiosko ekrane.'),
+  'inactive': ('Šis kodas nebegalioja.', 'Grįžkite prie kiosko ekrano ir gaukite naują kodą.'),
+  'closed': ('Ši parduotuvė uždaryta.', 'Nemokėkite. Bandykite dar kartą, kai parduotuvė bus atidaryta.'),
+  'unknown': ('Šis kodas neatpažintas.', 'Grįžkite prie kiosko ekrano ir gaukite naują kodą.'),
+  'already-handled': ('Šis mokėjimas jau sutvarkytas.', 'Daugiau nieko nebus nuskaičiuota. Jei to nesitikėjote, patikrinkite kiosko ekraną ir išsaugokite kvito nuorodą.')
+} %}
+<link rel="stylesheet" href="/static/pay.css?v=3">
+{% include "pay/_header.html" %}
+<main class="shell narrow pay-shell">
+  <div class="card centred pay-card" data-refusal-detail="{{ detail }}">
+    <div class="mark mark-danger" aria-hidden="true">!</div>
+    {# The specific reason is the heading; no generic heading above it
+       saying the same thing, and the banner only adds what to do. #}
+    {% if lang == 'lt' and detail in lt_copy %}
+    <h1 class="h2">{{ lt_copy[detail][0] }}</h1>
+    <div class="banner banner-danger" role="alert">
+      <p class="banner-line">{{ lt_copy[detail][1] }}</p>
+    </div>
+    {% else %}
+    <h1 class="h2">{{ line1 }}</h1>
+    <div class="banner banner-danger" role="alert">
+      <p class="banner-line">{{ line2 }}</p>
+    </div>
+    {% endif %}
+
+    {% if detail in ['already-started', 'second-phone'] %}
+    <p class="pay-unknown-outcome" role="status">
+      {% if lang == 'lt' %}Galutinis rezultatas dar nežinomas. Nemokėkite dar kartą. Patikrinkite kiosko ekraną; jei rezultatas nesikeičia, išsaugokite šį ekraną.{% else %}The final result is not known yet. Do not pay again. Check the kiosk screen; if the result does not change, keep this screen.{% endif %}
+    </p>
+    {% endif %}
+
+    {% if lang == 'lt' %}
+    <p class="muted small">Joks mokėjimas iš šio telefono nebuvo paimtas.</p>
+    <p class="pay-simulated-line">Imituojamas mokėjimas — pinigai nejuda.</p>
+    {% if detail in ['already-started', 'second-phone'] %}
+    <p class="next-step"><strong>Kitas žingsnis:</strong> patikrinkite kiosko ekraną ir palaukite rezultato. Nemokėkite dar kartą ir neimkite naujo kodo, kol kiosko ekrane nepamatysite rezultato. Šiame puslapyje nėra mokėjimo mygtuko.</p>
+    {% else %}
+    <p class="next-step"><strong>Kitas žingsnis:</strong> Grįžkite prie kiosko ekrano ir gaukite naują kodą. Šiame puslapyje nėra mokėjimo mygtuko.</p>
+    {% endif %}
+    {% else %}
+    <p class="muted small">No payment was taken from this phone.</p>
+    <p class="pay-simulated-line">Simulated payment — no money moves.</p>
+    {% if detail in ['already-started', 'second-phone'] %}
+    <p class="next-step"><strong>Next step:</strong> check the kiosk screen and wait for the result. Do not pay again or take a new code until the kiosk screen shows the result. There is no payment control on this page.</p>
+    {% else %}
+    <p class="next-step"><strong>Next step:</strong> Go back to the kiosk screen and get a new code. There is no payment control on this page.</p>
+    {% endif %}
+    {% endif %}
+    {% include "pay/_trust_line.html" %}
+  </div>
+</main>
+<script src="/static/pay.js?v=2"></script>
+{% endblock %}

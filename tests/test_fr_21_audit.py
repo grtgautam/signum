@@ -31,7 +31,8 @@ async def test_fr_21_actions_are_audited(client, db):
 
     page = await client.get("/app/audit")
     assert page.status_code == 200
-    assert "kiosk.enrolled" in page.text
+    assert "Kiosk added" in page.text
+    assert "kiosk.enrolled" not in page.text
 
 
 async def test_fr_21_long_targets_are_truncated_not_500(client, db):

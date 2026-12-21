@@ -1,8 +1,8 @@
 {% extends "dash/layout.html" %}
-{% set active = 'locations' %}
+{% set active = 'kiosks' %}
 {% block page_title %}{{ kiosk.name }}{% endblock %}
 {% block heading %}{{ kiosk.name }}{% endblock %}
-{% block subhead %}<p class="page-sub">Device state, what it charges and the actions that stop it issuing codes.</p>{% endblock %}
+{% block subhead %}<p class="page-sub"><a href="/app/kiosks">← All kiosks</a> · <a href="/app/locations/{{ location.id }}">{{ location.name }}</a> · <span class="badge {{ 'badge-ok' if kiosk.status == 'active' else 'badge-muted' }}">{{ kiosk.status }}</span></p>{% endblock %}
 {% block content %}
 {% if error %}<div class="banner banner-danger" role="alert">{{ error }}</div>{% endif %}
 {% if mark and mark.needs_inspection %}
@@ -13,33 +13,47 @@
 <div class="kiosk-admin">
   <div class="kiosk-admin-main">
     {% if secret %}
-    <div class="card">
+    <div class="card" id="kiosk-secret-card">
       <h2 class="h3">New kiosk secret</h2>
-      <div class="banner banner-warn" role="alert">Copy this secret into the kiosk now. It is shown once and cannot be shown again. The old secret stopped working the moment this page appeared.</div>
-      <dl class="rows">
-        <div><dt>Kiosk ID</dt><dd><code>{{ kiosk.id }}</code></dd></div>
-        <div><dt>Secret</dt><dd><code>{{ secret }}</code></dd></div>
-      </dl>
-      <p class="muted small">Open the kiosk address and enter both values.</p>
+      <div class="banner banner-warn" role="alert">Copy this secret into the kiosk now. It is shown once and cannot be shown again. The old secret stopped working the moment this page appeared, so the kiosk screen will not issue codes until it is reconnected with the new secret.</div>
+      <div class="secret-block" id="kiosk-secret-block">
+        <dl class="rows">
+          <div><dt>Kiosk ID</dt><dd><code>{{ kiosk.id }}</code></dd></div>
+          <div><dt>Secret</dt><dd><code>{{ secret }}</code></dd></div>
+          <div><dt>Connect address</dt><dd><code>{{ settings.app_base_url.rstrip('/') }}/kiosk</code></dd></div>
+        </dl>
+      </div>
+      <div class="secret-tools">
+        <button class="btn btn-secondary btn-sm" type="button" data-copy-target="kiosk-secret-block">Copy id, secret and address</button>
+        <button class="btn btn-secondary btn-sm" type="button" data-download-target="kiosk-secret-block" data-download-name="signum-kiosk-secret.txt" data-download-heading="Signum kiosk {{ kiosk.name }} - keep this secret private. Shown once.">Download .txt</button>
+        <button class="btn btn-secondary btn-sm" type="button" data-print-page>Print</button>
+      </div>
+      <h3 class="h3">Reconnect the kiosk</h3>
+      <ol class="connect-steps">
+        <li>On the kiosk device, open the connect address above (or reload the kiosk tab).</li>
+        <li>Type the kiosk id and the new secret exactly as shown.</li>
+        <li>Keep that browser tab open on the kiosk screen; the secret stays in that tab only.</li>
+        <li>Check the screen shows your organisation and {{ location.name }}, then show a test code and scan it with a phone.</li>
+      </ol>
+      <label class="save-tick"><input type="checkbox" data-save-gate="kiosk-secret-saved">
+        <span>I saved the new secret somewhere safe, or reconnected the kiosk. I understand it will not be shown again.</span></label>
+      <button class="btn btn-primary" type="button" data-gated-by="kiosk-secret-saved" data-hide-target="kiosk-secret-card">Done — hide the secret from this screen</button>
     </div>
     {% endif %}
 
     {% if can_manage and kiosk.status != 'revoked' %}
     <div class="card">
-      <h2 class="h3">Change what the screen shows and charges</h2>
-      <p class="muted small">Every change is written to the audit log with the name of the field.</p>
-      <form method="post" action="/app/kiosks/{{ kiosk.id }}/settings" enctype="multipart/form-data">
+      <h2 class="h3">Kiosk settings</h2>
+      <p class="muted small">Change only what you need, check the preview, then save.</p>
+      <form method="post" action="/app/kiosks/{{ kiosk.id }}/settings" enctype="multipart/form-data"
+            data-kiosk-settings-form>
         <input type="hidden" name="csrf" value="{{ csrf }}">
 
         {% include "dash/_kiosk_fields.html" %}
-
-        <div class="kiosk-form-actions">
-          <button class="btn btn-primary" type="submit">Save the settings</button>
-        </div>
       </form>
       {% if has_background %}
       <form method="post" action="/app/kiosks/{{ kiosk.id }}/background/remove" class="kiosk-remove-picture"
-            data-confirm="Remove the screen picture? The kiosk goes back to the default scene.">
+            data-confirm="Remove the screen picture? The kiosk goes back to the built-in scene chosen in the form (or the plain default). Save the settings if you also changed the scene.">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <button class="btn btn-quiet" type="submit">Remove the picture</button>
       </form>
@@ -57,25 +71,25 @@
     <div class="card">
       <h2 class="h3">Kiosk details</h2>
       <dl class="kiosk-facts">
-        <div><dt>Location</dt><dd><a href="/app/locations/{{ location.id }}">{{ location.name }}</a></dd></div>
-        <div><dt>Status</dt><dd><span class="badge {{ 'badge-ok' if kiosk.status == 'active' else 'badge-muted' }}">{{ kiosk.status }}</span></dd></div>
-        <div><dt>Kiosk ID</dt><dd><code>{{ kiosk.id }}</code></dd></div>
-        <div><dt>Kiosk address</dt><dd>
-          <p class="copy-line">
-            <code>{{ settings.app_base_url.rstrip('/') }}/kiosk</code>
-            <button class="btn btn-quiet btn-sm" type="button"
-                    data-copy="{{ settings.app_base_url.rstrip('/') }}/kiosk">Copy the address</button>
-          </p>
-          <span class="muted small">Open this address on the kiosk and enter the id and the secret.</span>
-        </dd></div>
-        <div><dt>Enrolled</dt><dd>{{ kiosk.created_at | local_time }}</dd></div>
         <div><dt>Last seen</dt><dd>{{ kiosk.last_seen_at | local_time }}</dd></div>
+        <div><dt>Enrolled</dt><dd>{{ kiosk.created_at | local_time }}</dd></div>
         {% if kiosk.revoked_at %}<div><dt>Revoked</dt><dd>{{ kiosk.revoked_at | local_time }}</dd></div>{% endif %}
       </dl>
+      <details class="cfg-details">
+        <summary>Connect details</summary>
+        <p class="muted small">Kiosk ID <code>{{ kiosk.id }}</code></p>
+        <p class="copy-line">
+          <code>{{ settings.app_base_url.rstrip('/') }}/kiosk</code>
+          <button class="btn btn-quiet btn-sm" type="button"
+                  data-copy="{{ settings.app_base_url.rstrip('/') }}/kiosk">Copy the address</button>
+        </p>
+        <p class="muted small">Open this address on the kiosk and enter the id and the secret.</p>
+      </details>
     </div>
 
     <div class="card">
       <h2 class="h3">What this kiosk charges</h2>
+      <p class="muted small">Prices shown to customers.</p>
       <dl class="kiosk-facts">
         {% if kiosk.amount_mode == 'fixed' %}
           <div><dt>Mode</dt><dd>Fixed amount</dd></div>
@@ -86,11 +100,12 @@
           <div><dt>Maximum</dt><dd>{{ (kiosk.max_amount_minor | money('EUR')) if kiosk.max_amount_minor else 'No extra limit' }}</dd></div>
           <div><dt>Presets</dt><dd>
             {% if kiosk.amount_presets %}
-              {% for preset in kiosk.amount_presets %}{{ preset.label }} · {{ preset.amount_minor | money('EUR') }}{% if not loop.last %}; {% endif %}{% endfor %}
+              {% for preset in kiosk.amount_presets %}{{ preset.label }} · {{ preset.amount_minor | money('EUR') }}{% if preset.duration_minutes %} · valid {{ preset.duration_minutes }} min{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}
             {% else %}None — the customer types an amount{% endif %}
           </dd></div>
         {% endif %}
-        <div><dt>Screen picture</dt><dd>{% if kiosk.background_image %}Set{% elif kiosk.background_scene %}{{ scene_labels.get(kiosk.background_scene, kiosk.background_scene) }} scene{% else %}The default scene{% endif %}</dd></div>
+        <div><dt>Customer enters</dt><dd>{% if kiosk.context_type and kiosk.context_type != 'none' %}{{ kiosk.context_label }}{% if not settings.feature_kiosk_context %} (paused: FEATURE_KIOSK_CONTEXT is off){% endif %}{% else %}Nothing extra{% endif %}</dd></div>
+        <div><dt>Screen picture</dt><dd>{% if kiosk.background_image %}Your uploaded picture{% elif kiosk.background_scene %}{{ scene_labels.get(kiosk.background_scene, kiosk.background_scene) }} scene{% else %}The default scene{% endif %}</dd></div>
       </dl>
     </div>
 
@@ -102,6 +117,11 @@
         <form method="post" action="/app/kiosks/{{ kiosk.id }}/disable">
           <input type="hidden" name="csrf" value="{{ csrf }}">
           <button class="btn btn-secondary" type="submit">Disable</button>
+        </form>
+        {% elif kiosk.status == 'disabled' %}
+        <form method="post" action="/app/kiosks/{{ kiosk.id }}/enable">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="btn btn-primary" type="submit">Enable again</button>
         </form>
         {% endif %}
         <form method="post" action="/app/kiosks/{{ kiosk.id }}/rotate"
@@ -115,10 +135,18 @@
           <button class="btn btn-danger" type="submit">Revoke</button>
         </form>
       </div>
-      <p class="muted small">A disabled kiosk can be enabled again by enrolling it; a revoked one cannot. A rotated secret keeps the kiosk, its location and its history.</p>
+      <details class="cfg-details">
+        <summary>What each action does</summary>
+        <p class="muted small">A disabled kiosk can be enabled again here; it keeps its secret, settings and history. Rotate replaces the secret at once. Revoke is final and cannot be undone.</p>
+      </details>
+    </div>
+    {% elif kiosk.status == 'revoked' %}
+    <div class="card">
+      <h2 class="h3">Actions</h2>
+      <p class="muted small">This kiosk is revoked. Revoking is final: it cannot be enabled again. Enrol a new kiosk to replace it.</p>
     </div>
     {% endif %}
   </aside>
 </div>
-<script src="/static/kiosk_settings.js?v=1"></script>
+<script src="/static/kiosk_settings.js?v=8"></script>
 {% endblock %}

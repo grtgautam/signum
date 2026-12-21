@@ -2,25 +2,45 @@
 {% set active = 'audit' %}
 {% block page_title %}Audit log{% endblock %}
 {% block heading %}Audit log{% endblock %}
-{% block subhead %}<p class="page-sub">Every administrative change, with the person, target and time.</p>{% endblock %}
+{% block subhead %}<p class="page-sub">Who changed what, and when.</p>{% endblock %}
 {% block content %}
-<div class="dash-split">
+<div>
   <div class="dash-main">
     <div class="card table-card">
       <div class="table-card-head">
         <h2 class="h3">Entries</h2>
-        <span class="muted small">{{ rows | length }} in total</span>
+        <span class="muted small">{{ rows | length }} shown, newest first</span>
       </div>
       {% if rows %}
-      <table class="table">
+      <table class="table table-audit">
         <thead><tr><th scope="col">Time</th><th scope="col">Actor</th><th scope="col">Action</th><th scope="col">Target</th></tr></thead>
         <tbody>
         {% for entry, email in rows %}
           <tr>
-            <td class="stamp">{{ entry.created_at | local_time }}</td>
-            <td>{{ email or 'system' }}</td>
-            <td>{{ entry.action }}</td>
-            <td>{{ entry.target or '—' }}</td>
+            <td class="stamp" data-label="Time">{{ entry.created_at | local_time }}</td>
+            <td data-label="Actor">{{ email or 'system' }}</td>
+            {% set action_labels = {
+              'org.created': 'Organisation created', 'org.renamed': 'Organisation renamed',
+              'org.closed': 'Organisation closed', 'org.reopened': 'Organisation reopened',
+              'org.logo_updated': 'Logo updated', 'org.logo_removed': 'Logo removed',
+              'signing_key.created': 'Signing key created',
+              'kiosk.enrolled': 'Kiosk added', 'kiosk.settings_updated': 'Kiosk settings changed',
+              'kiosk.secret_rotated': 'Kiosk secret rotated',
+              'kiosk.background_updated': 'Kiosk background changed',
+              'kiosk.background_removed': 'Kiosk background removed',
+              'location.created': 'Location added', 'location.renamed': 'Location renamed',
+              'location.address_changed': 'Location address changed',
+              'location.deactivated': 'Location switched off',
+              'location.reactivated': 'Location switched on',
+              'member.invited': 'Person invited', 'member.invite_accepted': 'Invitation accepted',
+              'member.invite_revoked': 'Invitation cancelled',
+              'member.role_changed': 'Role changed', 'member.deactivated': 'Person deactivated',
+              'transactions.exported': 'Transactions exported (CSV)',
+              'transactions.searched': 'Transactions searched',
+              'ops.shop_closed': 'Shop closed by operator',
+              'ops.shop_reopened': 'Shop reopened by operator'} %}
+            <td data-label="Action">{{ action_labels.get(entry.action, "Organisation change") }}</td>
+            <td data-label="Target">{{ entry.target or '—' }}</td>
           </tr>
         {% endfor %}
         </tbody>
@@ -31,15 +51,5 @@
     </div>
   </div>
 
-  <aside class="dash-side">
-    <div class="card">
-      <h2 class="h3">About this log</h2>
-      <p class="muted small">This log is append-only. Nothing in the application can edit or delete a row.</p>
-      <dl class="facts">
-        <div><dt>Entries</dt><dd>{{ rows | length }}</dd></div>
-        <div><dt>Editing</dt><dd>Not possible</dd></div>
-      </dl>
-    </div>
-  </aside>
 </div>
 {% endblock %}

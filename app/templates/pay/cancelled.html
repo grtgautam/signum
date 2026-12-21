@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{% if request.query_params.get('lang') == 'lt' %}Mokėjimas atšauktas{% else %}Payment cancelled{% endif %} · Signum{% endblock %}
+{% block body_class %}page-public page-pay{% endblock %}
+{% block font_preloads %}
+  <link rel="preload" href="/static/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+{% endblock %}
+{% block body %}
+{% set lang = 'lt' if request.query_params.get('lang') == 'lt' else 'en' %}
+{% set ctx_labels_lt = {'Vehicle plate': 'Transporto priemonės numeris', 'Order number': 'Užsakymo numeris', 'Table number': 'Staliuko numeris'} %}
+{% set ctx_label = ctx_labels_lt.get(request_row.context_label, request_row.context_label) if lang == 'lt' else request_row.context_label %}
+<link rel="stylesheet" href="/static/pay.css?v=3">
+{% include "pay/_header.html" %}
+{# No demo banner: the simulated note is in the outcome line, once. #}
+<main class="shell narrow pay-shell">
+  <div class="card centred pay-card" data-refusal-detail="cancelled">
+    <div class="mark mark-warn" aria-hidden="true">!</div>
+    {% if lang == 'lt' %}
+    <h1 class="h2">Mokėjimas atšauktas.</h1>
+    <p class="error-reason">Pinigai nebuvo paimti. Imituojamas mokėjimas — pinigai nejuda. Šio kodo nebegalima apmokėti.</p>
+    {% else %}
+    <h1 class="h2">Payment cancelled.</h1>
+    <p class="error-reason">No money was taken. Simulated payment — no money moves. This code can no longer be paid.</p>
+    {% endif %}
+    <p class="amount pay-amount-huge">{{ request_row.amount_minor | money(request_row.currency) }}</p>
+
+    <dl class="rows pay-rows">
+      <div><dt>{% if lang == 'lt' %}Mokama{% else %}Paying{% endif %}</dt><dd translate="no">{{ organisation.name }}{% if location or kiosk %}<span class="pay-place">{{ location.name if location }}{% if location and kiosk %} · {% endif %}{{ kiosk.name if kiosk }}</span>{% endif %}</dd></div>
+      {% if request_row.context_value %}
+      <div><dt>{{ ctx_label }}</dt><dd translate="no">{{ request_row | context_value }}</dd></div>
+      {% endif %}
+      <div><dt>{% if lang == 'lt' %}Nuoroda{% else %}Reference{% endif %}</dt><dd class="mono" translate="no">{{ request_row.ref }}</dd></div>
+    </dl>
+
+    <div class="banner banner-warn pay-next-step" role="status">
+      {% if lang == 'lt' %}
+      <p class="banner-line"><strong>Kitas žingsnis:</strong> pradėkite iš naujo kioske{% if request_row.context_value %} su teisingu įrašu: {{ ctx_label | lower }}{% endif %} ir nuskenuokite naują kodą.</p>
+      <p class="small">Jei kiosko ekranas nerodo atšaukimo, išsaugokite šią nuorodą.</p>
+      {% else %}
+      <p class="banner-line"><strong>Next step:</strong> start again on the kiosk{% if request_row.context_value %} with the correct {{ request_row.context_label | lower }}{% endif %} and scan the new code.</p>
+      <p class="small">If the kiosk screen does not show this payment as cancelled, keep this reference.</p>
+      {% endif %}
+    </div>
+
+    <div class="pay-dead-actions">
+      <button class="btn btn-secondary wide" type="button" data-copy="{{ request_row.ref }}">{% if lang == 'lt' %}Kopijuoti nuorodą{% else %}Copy reference{% endif %}</button>
+      <p class="receipt-share-status" data-copy-status aria-live="polite"></p>
+    </div>
+    {% include "pay/_trust_line.html" %}
+  </div>
+</main>
+<script src="/static/pay.js?v=2"></script>
+{% endblock %}

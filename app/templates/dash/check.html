@@ -1,0 +1,133 @@
+{% extends "dash/layout.html" %}
+{% set active = 'check' %}
+{% block page_title %}Staff check{% endblock %}
+{% block heading %}Staff check{% endblock %}
+{% block subhead %}<p class="page-sub">Type the exact vehicle plate, order number, table number or custom reference to see if it is paid and until when. Only approved payments in your locations are checked.</p>{% endblock %}
+{% block content %}
+<div class="staff-check">
+  {% if error %}<div class="banner banner-danger" role="alert">{{ error }}</div>{% endif %}
+
+  <form class="card staff-check-form" method="post" action="/app/check" data-staff-check-form>
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="field"><span>What are you checking?</span>
+      <select name="context_type" data-check-type>
+        {% set option_values = context_options | map(attribute='value') | list %}
+        {% if context_options and context_type not in option_values %}
+        <option value="{{ context_type }}" selected
+                data-label="{{ context_label }}" data-placeholder="{{ context_placeholder }}"
+                data-help="{{ context_help }}" data-inputmode="{{ context_inputmode }}">{{ context_label }}</option>
+        {% endif %}
+        {% for option in context_options %}
+        <option value="{{ option.value }}" {{ 'selected' if context_type == option.value }}
+                data-label="{{ option.label }}" data-placeholder="{{ option.placeholder }}"
+                data-help="{{ option.help }}" data-inputmode="{{ option.inputmode }}">{{ option.label }}</option>
+        {% endfor %}
+      </select></label>
+    <label class="field"><span data-check-label>{{ context_label }} (exact)</span>
+      <input type="text" name="value" value="{{ value or '' }}" maxlength="64"
+             placeholder="{{ context_placeholder }}" inputmode="{{ context_inputmode }}"
+             autocomplete="off" autocapitalize="characters" spellcheck="false"
+             enterkeyhint="search" data-check-value required></label>
+    <p class="muted small staff-check-help" data-check-help>{{ context_help }}</p>
+    {% if check_locations | length > 1 %}
+    <label class="field"><span>Location</span>
+      <select name="location_id">
+        <option value="" {{ 'selected' if not selected_location }}>All my locations</option>
+        {% for location in check_locations %}
+        <option value="{{ location.id }}" {{ 'selected' if location.id == selected_location }}>{{ location.name }}</option>
+        {% endfor %}
+      </select></label>
+    {% elif check_locations %}
+    <input type="hidden" name="location_id" value="{{ selected_location }}">
+    <p class="muted small">Location: {{ check_locations[0].name }}</p>
+    {% else %}
+    <p class="muted small">No locations are assigned to you, so no payments can be found.</p>
+    {% endif %}
+    <button class="btn btn-primary wide staff-check-submit" type="submit">Check</button>
+    <p class="muted small">Exact match only. The value is sent privately, never appears in the page address, and the check is rate limited and audited without the value. The result clears itself after 60 seconds.</p>
+  </form>
+
+  {% if result %}
+  <section class="staff-check-result is-{{ result.state | lower }}" data-staff-check-result
+           data-state="{{ result.state }}" data-auto-clear="60" role="status" aria-live="polite" tabindex="-1">
+    <p class="staff-check-for">{{ context_label }}: <strong>{{ display_value }}</strong></p>
+    {% if result.state == 'PAID' %}
+      <h2 class="staff-check-headline">Paid</h2>
+      {% set left_min = ((result.coverage_end - result.checked_at).total_seconds() // 60) | int %}
+      <p class="staff-check-until">Valid until <strong>{{ vilnius_time(result.coverage_end) }}</strong>, {{ [left_min, 0] | max }} minutes left</p>
+    {% elif result.state == 'GRACE' %}
+      <h2 class="staff-check-headline">Grace time</h2>
+      <p class="staff-check-until">Time ended <strong>{{ vilnius_time(result.coverage_end) }}</strong>, leave by <strong>{{ vilnius_time(result.grace_end) }}</strong></p>
+    {% elif result.state == 'EXPIRED' %}
+      <h2 class="staff-check-headline">Expired</h2>
+      {% set over_min = [(((result.checked_at - result.coverage_end).total_seconds() // 60) | int), 0] | max %}
+      <p class="staff-check-until">Expired <strong>{{ vilnius_time(result.coverage_end) }}</strong>, overstay {{ over_min // 60 }} h {{ over_min % 60 }} min{% if result.grace_minutes %} (grace ended {{ vilnius_time(result.grace_end) }}){% endif %}</p>
+    {% elif result.state == 'UNKNOWN' %}
+      <h2 class="staff-check-headline">Paid, no duration recorded — do not fine</h2>
+      <p class="staff-check-until">An approved payment was found today, but no duration was recorded, so no valid-until time can be shown.</p>
+    {% else %}
+      <h2 class="staff-check-headline">No approved payment found</h2>
+      <p class="staff-check-until">No approved payment found at this location. This does not prove no payment was made.</p>
+    {% endif %}
+
+    {% if result.duplicate_untimed %}
+    <p class="staff-check-duplicate">Possible duplicate: {{ result.untimed_today_count }} approved payments today with no duration.</p>
+    {% endif %}
+    {% if result.timed_count > 1 and result.state in ('PAID', 'GRACE', 'EXPIRED') %}
+    <p class="staff-check-duplicate">{{ result.timed_count }} timed payments counted together.</p>
+    {% endif %}
+
+    {% if result.latest and result.state != 'NO_PAYMENT' %}
+    <dl class="staff-check-facts">
+      <div><dt>Latest payment</dt><dd>{{ vilnius_time(result.latest_paid_at) }}{% if result.latest.description %} · {{ result.latest.description }}{% endif %}{% if result.latest.amount_minor is not none %} · {{ result.latest.amount_minor | money(result.latest.currency) }}{% endif %}</dd></div>
+      {% if result.latest.location_name %}<div><dt>Location</dt><dd>{{ result.latest.location_name }}{% if result.latest.kiosk_name %} · {{ result.latest.kiosk_name }}{% endif %}</dd></div>{% endif %}
+      {% if result.coverage_start and result.state in ('PAID', 'GRACE', 'EXPIRED') %}<div><dt>Coverage from</dt><dd>{{ vilnius_time(result.coverage_start) }}</dd></div>{% endif %}
+    </dl>
+    {% endif %}
+    <p class="staff-check-checked">Checked at {{ vilnius_time(result.checked_at) }} (Europe/Vilnius). This result clears in <span data-clear-countdown>60</span> seconds.</p>
+    <p class="staff-check-note">This check is advisory, not proof of payment or non-payment. Do not use it alone for a fine — a typo, permit, other payment method or other location can explain no match.</p>
+    <button class="btn btn-secondary staff-check-again" type="button" data-staff-check-again>Check another</button>
+  </section>
+  <p class="staff-check-cleared" data-staff-check-cleared role="status" hidden>Result cleared. Check again if you still need it.</p>
+  {% endif %}
+
+  <p class="muted small"><a href="/staff-check">Open the standalone staff check page</a></p>
+
+  {% if ctx.role in ('owner', 'manager') %}
+  <section class="card staff-devices" id="staff-devices">
+    <h2 class="h3">Staff-check devices</h2>
+    <p class="muted small">Shared tablets trusted to open the standalone staff check page without typing a code. Each device expires after 30 days or stops at once when revoked.</p>
+    {% if devices %}
+    <div class="cfg-table-wrap">
+    <table class="table">
+      <thead><tr><th scope="col">Device</th><th scope="col">Enrolled by</th><th scope="col">Last used</th><th scope="col">Expires</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
+      <tbody>
+      {% for row in devices %}
+        {% set device = row.device %}
+        <tr>
+          <td>{{ device.label }}</td>
+          <td>{{ row.enrolled_by.email }}</td>
+          <td class="stamp">{{ device.last_used_at | local_time if device.last_used_at else '—' }}</td>
+          <td class="stamp">{{ device.expires_at | local_time }}</td>
+          <td><span class="badge {{ 'badge-ok' if not device.revoked_at and device.expires_at > now else 'badge-muted' }}">{{ 'active' if not device.revoked_at and device.expires_at > now else ('revoked' if device.revoked_at else 'expired') }}</span></td>
+          <td>
+            {% if not device.revoked_at and device.expires_at > now %}
+            <form method="post" action="/app/staff-devices/{{ device.id }}/revoke" class="inline-form" data-confirm="Revoke this staff-check device? It stops working at once.">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <button class="btn btn-quiet btn-sm" type="submit">Revoke</button>
+            </form>
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+    <p class="muted small">No trusted devices yet. Open the standalone staff check page to trust a tablet.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+<script src="/static/staff_check.js?v=3"></script>
+{% endblock %}

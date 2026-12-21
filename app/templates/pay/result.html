@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{% if request.query_params.get('lang') == 'lt' %}Mokėjimas baigtas{% else %}Payment complete{% endif %} · Signum{% endblock %}
+{% block body_class %}page-public page-receipt page-pay{% endblock %}
+{% block font_preloads %}
+  <link rel="preload" href="/static/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+{% endblock %}
+{% block body %}
+{% set lang = 'lt' if request.query_params.get('lang') == 'lt' else 'en' %}
+{% set ctx_labels_lt = {'Vehicle plate': 'Transporto priemonės numeris', 'Order number': 'Užsakymo numeris', 'Table number': 'Staliuko numeris'} %}
+{% set ctx_label = ctx_labels_lt.get(request_row.context_label, request_row.context_label) if lang == 'lt' else request_row.context_label %}
+{% set ref_value = transaction.reference if transaction else request_row.ref %}
+{% set paid_at = transaction.created_at if transaction else request_row.created_at %}
+{% set paid_at_text = paid_at.astimezone().strftime('%d %b %Y, %H:%M:%S') if paid_at else '—' %}
+<link rel="stylesheet" href="/static/pay.css?v=3">
+{% include "pay/_header.html" %}
+{# No demo banner: the simulated note is in the receipt foot, once. #}
+<main class="receipt-wrap">
+  <article class="receipt">
+    <div class="mark mark-ok" aria-hidden="true">✓</div>
+    <h1>{% if lang == 'lt' %}Mokėjimas gautas{% else %}Payment received{% endif %}</h1>
+    <p class="receipt-kicker">
+      {% if organisation and organisation.logo_image %}
+      <img class="payee-logo receipt-logo" src="/org/{{ organisation.id }}/logo" alt="" width="72" height="36"><br>
+      {% else %}
+      <span class="payee-initials receipt-initials" aria-hidden="true">{{ org_initials }}</span><br>
+      {% endif %}
+      <span translate="no">{{ organisation.name }}{% if location %} · {{ location.name }}{% endif %}{% if kiosk %} · {{ kiosk.name }}{% endif %}</span>
+    </p>
+    <p class="receipt-amount">{{ request_row.amount_minor | money(request_row.currency) }}</p>
+
+    {# Paid to / location / kiosk are already in the kicker line above the
+       amount, so the rows only carry what is not said yet. #}
+    <dl class="rows">
+      {% if request_row.context_value %}
+      <div><dt>{{ ctx_label }}</dt><dd translate="no">{{ request_row | context_value }}</dd></div>
+      {% endif %}
+      {% if request_row.description and not (request_row.context_value and request_row.description in [request_row.context_label ~ ' ' ~ (request_row | context_value), request_row | context_display]) %}
+      <div><dt>{% if lang == 'lt' %}Mokama už{% else %}Paying for{% endif %}</dt><dd>{{ request_row.description }}</dd></div>
+      {% endif %}
+      <div><dt>{% if lang == 'lt' %}Nuoroda{% else %}Reference{% endif %}</dt><dd class="mono" translate="no">{{ ref_value }}</dd></div>
+      {% if ref_value != request_row.ref %}
+      <div><dt>{% if lang == 'lt' %}Mokėjimo nuoroda{% else %}Payment reference{% endif %}</dt><dd class="mono" translate="no">{{ request_row.ref }}</dd></div>
+      {% endif %}
+      <div><dt>{% if lang == 'lt' %}Mokėjimo laikas{% else %}Payment time{% endif %}</dt><dd>{{ paid_at_text }}</dd></div>
+    </dl>
+
+    {% if lang == 'lt' %}
+    <p class="next-step"><strong>Kitas žingsnis:</strong> nieko daugiau mokėti nereikia. Prieš išeidami patikrinkite, ar kiosko ekrane rodoma „Mokėjimas gautas“{% if request_row.context_value %} — {{ ctx_label | lower }} <span translate="no">{{ request_row | context_value }}</span>{% endif %}. Jei ne, išsaugokite šį kvitą ir nuorodą <span class="mono" translate="no">{{ ref_value }}</span> — nemokėkite dar kartą.</p>
+    <p class="receipt-foot">Serveris patikrino pasirašytą kodą; jis panaudotas vieną kartą. Imituojamas mokėjimas &mdash; pinigai nejuda.</p>
+    {% else %}
+    <p class="next-step"><strong>Next step:</strong> nothing more to pay. Check the kiosk screen shows “Payment received”{% if request_row.context_value %} for {{ request_row | context_display }}{% endif %} before you leave. If it does not, keep reference <span class="mono" translate="no">{{ ref_value }}</span> — do not pay again.</p>
+    <p class="receipt-foot">Server verified the signed code; it was used once. Simulated payment — no money moves.</p>
+    {% endif %}
+
+    <div class="receipt-actions no-print">
+      <button class="btn btn-secondary wide" type="button" data-copy="{{ ref_value }}">{% if lang == 'lt' %}Kopijuoti nuorodą{% else %}Copy reference{% endif %}</button>
+      <button class="btn btn-secondary wide" type="button" data-print>{% if lang == 'lt' %}Išsaugoti / spausdinti kvitą{% else %}Save / print receipt{% endif %}</button>
+      {% if lang == 'lt' %}
+      <button class="btn btn-secondary wide" type="button" data-share
+        data-share-title="Mokėjimo kvitas"
+        data-share-text="Mokėjimas gautas: {{ request_row.amount_minor | money(request_row.currency) }} — {{ organisation.name }}{% if location %} · {{ location.name }}{% endif %}{% if kiosk %} · {{ kiosk.name }}{% endif %}{% if request_row.context_value %}. {{ ctx_label }}: {{ request_row | context_value }}{% endif %}. Nuoroda {{ ref_value }}. Mokėjimo laikas {{ paid_at_text }}. Imituojamas mokėjimas — pinigai nejuda.">Dalytis kvitu</button>
+      {% else %}
+      <button class="btn btn-secondary wide" type="button" data-share
+        data-share-title="Payment receipt"
+        data-share-text="Payment received: {{ request_row.amount_minor | money(request_row.currency) }} to {{ organisation.name }}{% if location %} · {{ location.name }}{% endif %}{% if kiosk %} · {{ kiosk.name }}{% endif %}{% if request_row.context_value %}. {{ request_row | context_display }}{% endif %}. Reference {{ ref_value }}. Payment time {{ paid_at_text }}. Simulated payment — no money moves.">Share receipt</button>
+      {% endif %}
+      <p class="receipt-share-status" data-share-status aria-live="polite"></p>
+      {% if request_row.context_type == "parking_plate" %}
+      <p class="receipt-privacy-warning">{% if lang == 'lt' %}Dalijantis taip pat siunčiamas jūsų transporto priemonės numeris <span translate="no">{{ request_row | context_value }}</span>. Dalykitės šiuo kvitu tik su žmonėmis, kurie gali matyti jūsų numerį.{% else %}Sharing sends your vehicle plate {{ request_row | context_value }} too. Only share this receipt with people who may see your plate.{% endif %}</p>
+      {% elif request_row.context_value %}
+      <p class="receipt-privacy-warning">{% if lang == 'lt' %}Dalijantis taip pat siunčiama: {{ ctx_label | lower }} <span translate="no">{{ request_row | context_value }}</span>. Dalykitės šiuo kvitu tik su žmonėmis, kurie gali tai matyti.{% else %}Sharing sends the {{ request_row.context_label | lower }} {{ request_row | context_value }} too. Only share this receipt with people who may see it.{% endif %}</p>
+      {% endif %}
+      <p class="receipt-link-warning">{% if lang == 'lt' %}Ši kvito nuoroda nustos veikti maždaug po {{ receipt_minutes_left }} min. Jei kvito reikės vėliau, išsaugokite arba atspausdinkite jį dabar.{% else %}This receipt link stops working in about {{ receipt_minutes_left }} minute{{ "s" if receipt_minutes_left != 1 }}. Save or print the receipt now if you need it later.{% endif %}</p>
+    </div>
+  </article>
+</main>
+
+<script src="/static/pay.js?v=2"></script>
+{% endblock %}

@@ -18,6 +18,12 @@ def test_fr_22_verify_js_uses_webcrypto():
     assert "SHA-256" in source
 
 
+def test_fr_22_verify_js_handles_malformed_hash_without_throwing():
+    source = (STATIC / "verify.js").read_text()
+    assert "try {\n      fromHash = decodeURIComponent" in source
+    assert "catch (e)" in source
+
+
 async def test_fr_22_verify_page_embeds_the_keys(client):
     from conftest import make_org
 

@@ -78,7 +78,9 @@ async def test_fr_26_a_second_phone_after_payment_is_refused(client):
     assert "This code has already been used." in response.text
 
 
-async def test_fr_26_expiry_closes_both(client, monkeypatch):
+async def test_fr_26_qr_expiry_closes_other_phone_but_same_phone_resumes(
+    client, monkeypatch
+):
     data = await setup(client)
     await client.get(data["address"], follow_redirects=False)
 
@@ -92,8 +94,11 @@ async def test_fr_26_expiry_closes_both(client, monkeypatch):
 
     monkeypatch.setattr(payments, "time", Clock)
 
-    same = await client.get(data["address"])
-    assert same.headers["X-Refusal-Reason"] == "expired"
+    # The phone that scanned first may reopen its own code after the
+    # QR window: its payment session is the longer clock.
+    same = await client.get(data["address"], follow_redirects=False)
+    assert same.status_code == 303
+    assert same.headers["location"].startswith("/pay/session")
 
     async with another_phone() as phone:
         other = await phone.get(data["address"])

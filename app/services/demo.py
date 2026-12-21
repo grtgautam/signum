@@ -4,6 +4,12 @@ The demo uses a real organisation, a real kiosk and the real signing service.
 It is not a mock: the code on the landing page carries a genuine ECDSA P-256
 signature from the demo organisation's key.
 
+The scenario accounts carry the seeded-demo exemption from mandatory
+TOTP (users.totp_demo_exempt), set here at creation time only; they
+have random passwords and are never signed in to. Real organisation
+accounts are not exempt, and neither is a demo-looking email address
+registered through the normal form.
+
 A fresh code would accept its first scan, so the demo consumes one scan before
 it shows the code. That makes the "Try to reuse it" button honest: the first
 use already happened, and the second is refused by the same conditional update
@@ -11,6 +17,7 @@ that protects every other code.
 """
 
 from dataclasses import dataclass
+from datetime import datetime, timezone
 
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -93,7 +100,7 @@ async def _tenant(session: AsyncSession, settings: Settings, spec: ScenarioSpec)
     )
 
     organisation = (
-        await session.execute(select(Organisation).where(Organisation.name == spec.org_name))
+        await session.execute(select(Organisation).where(Organisation.name == spec.org_name, Organisation.is_demo.is_(True)))
     ).scalars().first()
 
     if organisation is None:
@@ -106,8 +113,12 @@ async def _tenant(session: AsyncSession, settings: Settings, spec: ScenarioSpec)
             email=spec.email,
             password=token(24),
             location_name=spec.location_name,
-            settings=settings,
+            settings=settings, allow_reserved_demo=True,
         )
+        user.totp_demo_exempt = True  # seeded demo exemption, creation time only
+        organisation.is_demo = True
+        user.is_demo = True
+        await session.commit()
         location = (
             await session.execute(
                 select(Location).where(Location.organisation_id == organisation.id)
@@ -174,7 +185,7 @@ async def issue(
         session,
         payload_b64=payload_b64,
         signature_b64=signature_b64,
-        source_ip="127.0.0.1",
+        source_address=None,  # server-side demo scan: no source reference
         settings=settings,
     )
 
@@ -211,11 +222,11 @@ async def reuse(session: AsyncSession, settings: Settings, address: str) -> str:
     except (ValueError, TypeError) as exc:
         raise DemoError("This is not a payment address.") from exc
 
-    demo_org_names = [spec.org_name for spec in SCENARIOS.values()]
+    demo_org_names = [spec.org_name for spec in SCENARIOS.values()]  # names reserved; flag is authority
     demo_ids = {
         row.id
         for row in (
-            await session.execute(select(Organisation).where(Organisation.name.in_(demo_org_names)))
+            await session.execute(select(Organisation).where(Organisation.name.in_(demo_org_names), Organisation.is_demo.is_(True), Organisation.is_demo.is_(True)))
         ).scalars()
     }
     if parsed.org_id not in demo_ids:
@@ -225,7 +236,7 @@ async def reuse(session: AsyncSession, settings: Settings, address: str) -> str:
         session,
         payload_b64=payload_b64,
         signature_b64=signature_b64,
-        source_ip="127.0.0.1",
+        source_address=None,  # server-side demo scan: no source reference
         settings=settings,
     )
     if isinstance(outcome, payments.Accepted):
@@ -233,22 +244,44 @@ async def reuse(session: AsyncSession, settings: Settings, address: str) -> str:
     return outcome.reason
 
 
-async def qr_address(session: AsyncSession, request_id: str) -> str | None:
-    """Only a demo tenant's request. The route is public, so a request id from
-    any other organisation must not yield that organisation's address."""
-    demo_org_names = [spec.org_name for spec in SCENARIOS.values()]
+@dataclass(frozen=True)
+class DemoQr:
+    """A demo QR image lookup: ok, gone (expired/finished) or missing."""
+
+    state: str  # "ok" | "gone" | "missing"
+    address: str | None = None
+    expires_at: int | None = None
+    status: str | None = None
+
+
+async def qr_code(session: AsyncSession, request_id: str) -> DemoQr:
+    """Only a live demo tenant request yields a QR address.
+
+    The route is public, so a request id from any other organisation
+    must not yield that organisation's address (missing), and a demo
+    code that has expired or reached a final status is gone: its QR
+    image is not served again after the 90-second life ends.
+    """
+    demo_org_names = [spec.org_name for spec in SCENARIOS.values()]  # names reserved; flag is authority
     row = (
         await session.execute(
             select(PaymentRequest)
             .join(Organisation, Organisation.id == PaymentRequest.organisation_id)
             .where(
                 PaymentRequest.id == request_id,
-                Organisation.name.in_(demo_org_names),
+                Organisation.name.in_(demo_org_names), Organisation.is_demo.is_(True),
             )
         )
     ).scalar_one_or_none()
     if row is None or row.signature is None:
-        return None
+        return DemoQr(state="missing")
+    expires_at = row.expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if row.status not in {"issued", "scanned"} or expires_at <= datetime.now(timezone.utc):
+        return DemoQr(
+            state="gone", expires_at=int(expires_at.timestamp()), status=row.status
+        )
     from ..settings import get_settings
 
     payload = payload_mod.build(
@@ -261,4 +294,14 @@ async def qr_address(session: AsyncSession, request_id: str) -> str | None:
         nonce=row.nonce,
         key_id=row.key_id,
     )
-    return payments.address_for(get_settings().app_base_url, payload, row.signature)
+    return DemoQr(
+        state="ok",
+        address=payments.address_for(get_settings().app_base_url, payload, row.signature),
+        expires_at=int(expires_at.timestamp()),
+        status=row.status,
+    )
+
+
+async def qr_address(session: AsyncSession, request_id: str) -> str | None:
+    result = await qr_code(session, request_id)
+    return result.address if result.state == "ok" else None

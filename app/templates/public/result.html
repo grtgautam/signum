@@ -2,27 +2,44 @@
 {% block title %}Payment complete · Signum{% endblock %}
 {% block body_class %}page-public page-receipt{% endblock %}
 {% block body %}
+{% set lang = 'lt' if request.query_params.get('lang') == 'lt' else 'en' %}
 {% include "_topbar.html" %}
-<div class="demo-banner" role="status">Demo build — payments are simulated.</div>
 <main class="receipt-wrap">
   <article class="receipt">
     <div class="mark mark-ok" aria-hidden="true">✓</div>
-    <h1>Payment received</h1>
-    <p class="receipt-kicker">{{ organisation.name }}{% if kiosk %} · {{ kiosk.name }}{% endif %}</p>
+    <h1>{% if lang == 'lt' %}Mokėjimas gautas{% else %}Payment received{% endif %}</h1>
+    <p class="receipt-kicker"><span translate="no">{{ organisation.name }}</span>{% if kiosk %} · <span translate="no">{{ kiosk.name }}</span>{% endif %}</p>
     <p class="receipt-amount">{{ request_row.amount_minor | money(request_row.currency) }}</p>
 
     <dl class="rows">
-      <div><dt>Paid to</dt>
-        <dd>{{ organisation.name }}{% if kiosk %} · {{ kiosk.name }}{% endif %}</dd></div>
-      <div><dt>Reference</dt><dd>{{ transaction.reference if transaction else request_row.ref }}</dd></div>
-      <div><dt>Time</dt><dd>{{ request_row.created_at | local_time }}</dd></div>
+      <div><dt>{% if lang == 'lt' %}Sumokėta{% else %}Paid to{% endif %}</dt>
+        <dd><span translate="no">{{ organisation.name }}</span>{% if kiosk %} · <span translate="no">{{ kiosk.name }}</span>{% endif %}</dd></div>
+      {% if request_row.context_value %}
+      <div><dt>{{ request_row.context_label }}</dt><dd translate="no">{{ request_row | context_value }}</dd></div>
+      {% endif %}
+      <div><dt>{% if lang == 'lt' %}Nuoroda{% else %}Reference{% endif %}</dt><dd translate="no">{{ transaction.reference if transaction else request_row.ref }}</dd></div>
+      <div><dt>{% if lang == 'lt' %}Laikas{% else %}Time{% endif %}</dt><dd>{{ request_row.created_at.astimezone().strftime('%d %b %Y, %H:%M:%S') if request_row.created_at else '—' }}</dd></div>
+      {% if request_row.description %}
+      <div><dt>{% if lang == 'lt' %}Mokama už{% else %}Paying for{% endif %}</dt><dd>{{ request_row.description }}</dd></div>
+      {% endif %}
     </dl>
 
-    <p class="receipt-foot">Signed code, checked on the device, used once.</p>
+    {% if lang == 'lt' %}
+    <p class="receipt-foot">Serveris patikrino pasirašytą kodą; jis panaudotas vieną kartą.</p>
+    <p class="next-step"><strong>Kitas žingsnis:</strong> nieko daugiau mokėti nereikia. Jei kiosko ekranas dar nerodo mokėjimo kaip baigto, išsaugokite nuorodą žemiau ir nemokėkite dar kartą.</p>
+    {% else %}
+    <p class="receipt-foot">Server verified the signed code; it was used once.</p>
+    <p class="next-step"><strong>Next step:</strong> there is nothing more to pay. If the kiosk screen does not yet show the payment as finished, keep the reference below and do not pay again.</p>
+    {% endif %}
 
-    <a class="btn btn-primary wide" href="/">Done</a>
+    {% set ref_value = (transaction.reference if transaction else request_row.ref) %}
+    {% include "public/_reference.html" %}
+    <button class="btn btn-primary wide" type="button" data-print>
+      {% if lang == 'lt' %}Spausdinti arba išsaugoti kvitą{% else %}Print or save this receipt{% endif %}
+    </button>
   </article>
 </main>
 
 {% include "public/_footer.html" %}
+<script src="/static/ui.js?v=3"></script>
 {% endblock %}

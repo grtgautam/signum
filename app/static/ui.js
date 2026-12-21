@@ -5,6 +5,50 @@
 (function () {
   "use strict";
 
+  /* Password show/hide on the sign-in form. Moved out of an inline
+   * script because the CSP allows scripts from this origin only. */
+  Array.prototype.forEach.call(document.querySelectorAll("[data-toggle-password]"), function (btn) {
+    var input = document.getElementById(btn.getAttribute("aria-controls"));
+    if (!input) return;
+    btn.addEventListener("click", function () {
+      var show = input.type === "password";
+      input.type = show ? "text" : "password";
+      btn.textContent = show ? "Hide" : "Show";
+      btn.setAttribute("aria-pressed", show ? "true" : "false");
+      input.focus();
+    });
+  });
+
+  /* Operator console sidebar: highlight the section in view and on click. */
+  var opsLinks = Array.prototype.slice.call(document.querySelectorAll("[data-ops-link]"));
+  if (opsLinks.length) {
+    var activateOps = function (id) {
+      opsLinks.forEach(function (link) {
+        var on = link.getAttribute("data-ops-link") === id;
+        link.classList.toggle("active", on);
+        if (on) link.setAttribute("aria-current", "true");
+        else link.removeAttribute("aria-current");
+      });
+    };
+    opsLinks.forEach(function (link) {
+      link.addEventListener("click", function () {
+        activateOps(link.getAttribute("data-ops-link"));
+      });
+    });
+    if ("IntersectionObserver" in window) {
+      var opsIds = opsLinks.map(function (link) { return link.getAttribute("data-ops-link"); });
+      var opsObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) activateOps(entry.target.id);
+        });
+      }, { rootMargin: "-35% 0px -55% 0px", threshold: 0 });
+      opsIds.forEach(function (id) {
+        var section = document.getElementById(id);
+        if (section) opsObserver.observe(section);
+      });
+    }
+  }
+
   /* Countdown for a payment session. It stops at zero; it never goes negative. */
   var countdown = document.getElementById("countdown");
   if (countdown) {
@@ -60,7 +104,7 @@
       if (!navigator.clipboard || !text) return;
       navigator.clipboard.writeText(text).then(function () {
         var original = button.textContent;
-        button.textContent = "Copied";
+        button.textContent = document.documentElement.lang === "lt" ? "Nukopijuota" : "Copied";
         setTimeout(function () { button.textContent = original; }, 1500);
       });
     });

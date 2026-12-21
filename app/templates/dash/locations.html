@@ -2,18 +2,18 @@
 {% set active = 'locations' %}
 {% block page_title %}Locations{% endblock %}
 {% block heading %}Locations{% endblock %}
-{% block subhead %}<p class="page-sub">The sites you manage, the kiosks at each one, and the state of each.</p>{% endblock %}
+{% block subhead %}<p class="page-sub">Open a location to see its kiosks, or add a new location.</p>{% endblock %}
 {% block content %}
 {% if error is defined and error %}<div class="banner banner-danger" role="alert">{{ error }}</div>{% endif %}
-{% set active_sites = rows | selectattr('status', 'equalto', 'active') | list | length %}
 <div class="dash-split">
   <div class="dash-main">
     <div class="card table-card">
       <div class="table-card-head">
-        <h2 class="h3">Sites</h2>
+        <h2 class="h3">Locations</h2>
         <span class="muted small">{{ rows | length }} in total</span>
       </div>
       {% if rows %}
+      <div class="cfg-table-wrap">
       <table class="table">
         <thead><tr><th scope="col">Name</th><th scope="col">Address</th><th scope="col">Kiosks</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
         <tbody>
@@ -26,12 +26,12 @@
             <td>
               {% if can_manage and location.status == 'active' %}
               <form method="post" action="/app/locations/{{ location.id }}/deactivate" class="inline-form"
-                    data-confirm="Deactivate this location? Its history is kept.">
+                    data-confirm="Deactivate this location? Its kiosks stop working and its history is kept.">
                 <input type="hidden" name="csrf" value="{{ csrf }}">
                 <button class="btn btn-quiet btn-sm" type="submit">Deactivate</button>
               </form>
               {% elif can_manage %}
-              <form method="post" action="/app/locations/{{ location.id }}/activate" class="inline-form">
+              <form method="post" action="/app/locations/{{ location.id }}/activate" class="inline-form" data-confirm="Reactivate this location? Its kiosks can work again.">
                 <input type="hidden" name="csrf" value="{{ csrf }}">
                 <button class="btn btn-quiet btn-sm" type="submit">Reactivate</button>
               </form>
@@ -41,33 +41,24 @@
         {% endfor %}
         </tbody>
       </table>
+      </div>
       {% else %}
-      <p class="empty">No locations yet. Add the first site.</p>
+      <p class="empty">No locations yet. Add the first location{% if can_manage %} with the form on this page{% endif %}.</p>
       {% endif %}
     </div>
   </div>
-
+  {% if can_manage %}
   <aside class="dash-side">
-    {% if can_manage %}
     <div class="card">
       <h2 class="h3">Add a location</h2>
       <form method="post" action="/app/locations">
         <input type="hidden" name="csrf" value="{{ csrf }}">
-        <label class="field"><span>Name</span><input type="text" name="name" required maxlength="120"></label>
-        <label class="field"><span>Address (optional)</span><input type="text" name="address" maxlength="200"></label>
+        <label class="field"><span>1 · Name</span><input type="text" name="name" required maxlength="120" placeholder="Library, Vilnius"></label>
+        <label class="field"><span>2 · Address (optional)</span><input type="text" name="address" maxlength="200"></label>
         <button class="btn btn-primary" type="submit">Add location</button>
       </form>
     </div>
-    {% endif %}
-
-    <div class="card">
-      <h2 class="h3">Summary</h2>
-      <dl class="facts">
-        <div><dt>Locations</dt><dd>{{ rows | length }}</dd></div>
-        <div><dt>Active</dt><dd>{{ active_sites }}</dd></div>
-        <div><dt>Kiosks</dt><dd>{{ counts.values() | sum }}</dd></div>
-      </dl>
-    </div>
   </aside>
+  {% endif %}
 </div>
 {% endblock %}

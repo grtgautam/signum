@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Register an organisation · Signum{% endblock %}
+{% block title %}Create organisation account · Signum{% endblock %}
 {% block body_class %}page-public page-auth{% endblock %}
 {% block body %}
 {% include "_topbar.html" %}
@@ -8,31 +8,109 @@
     <section class="auth-panel">
       {% if error %}<div class="banner banner-danger" role="alert">{{ error }}</div>{% endif %}
 
-      <form class="auth-card" method="post" action="/register">
+      <form class="auth-card" id="register-wizard" method="post" action="/register" enctype="multipart/form-data"
+            data-initial-step="{{ initial_step | default(1) }}" data-has-error="{{ '1' if error else '' }}">
         <img class="auth-mark" src="/static/img/signum-mark.svg" alt="Signum mark" width="44" height="44">
-        <h1>Register an organisation</h1>
-        <p class="auth-sub">One step. The account opens at once.</p>
+        <h1>Create organisation account</h1>
+        <p class="auth-sub">Step by step, then mandatory two-factor setup.</p>
+        <div class="wizard-progress" id="wizard-progress" aria-live="polite"></div>
 
         <input type="hidden" name="csrf" value="{{ csrf }}">
 
-        <label class="field"><span>Organisation name</span>
-          <input type="text" name="org_name" required minlength="2" maxlength="120" placeholder="Evertas, UAB"></label>
-        <label class="field"><span>Your email</span>
-          <input type="email" name="email" required autocomplete="username"></label>
-        <label class="field"><span>Password (at least 12 characters)</span>
-          <input type="password" name="password" required minlength="12" autocomplete="new-password"></label>
-        <label class="field"><span>First location</span>
-          <input type="text" name="location_name" required maxlength="120" placeholder="Parking, Kaunas"></label>
-        <button class="btn btn-primary wide" type="submit">Create organisation</button>
-        <p class="auth-alt">Already registered? <a href="/signin">Sign in</a>.</p>
+        {% set chosen_type = values.get('business_type') or 'parking' %}
+        {% set chosen = templates.get(chosen_type, templates['other']) %}
+        <fieldset class="wizard-step" data-step="1">
+          <legend>1. Account</legend>
+          <label class="field"><span>Your email</span>
+            <input type="email" name="email" id="email" required autocomplete="username"
+                   value="{{ values.get('email', '') }}" aria-describedby="email-error"></label>
+          <p class="auth-error" id="email-error" role="alert" data-email-error
+             {% if not (error and (initial_step | default(1)) == 1) %}hidden{% endif %}>{% if error and (initial_step | default(1)) == 1 %}{{ error }}{% endif %}</p>
+          <label class="field"><span>Password (at least 12 characters)</span>
+            <input type="password" name="password" required minlength="12" autocomplete="new-password"></label>
+          <p class="auth-note">The password protects your account. After creation you must set up an authenticator app before the dashboard opens.</p>
+          <div class="banner banner-warn auth-warn" role="note">
+            <strong>Check this email twice.</strong> No email password reset yet — use an email you control.
+          </div>
+          {% if error %}<p class="auth-note">Answers kept — type it again: the password, and re-choose any logo.</p>{% endif %}
+        </fieldset>
+
+        <fieldset class="wizard-step" data-step="2">
+          <legend>2. Organisation</legend>
+          <label class="field"><span>Organisation name</span>
+            <input type="text" name="org_name" required minlength="2" maxlength="120" placeholder="Evertas, UAB" value="{{ values.get('org_name', '') }}"></label>
+          <label class="field"><span>Business type</span>
+            <select name="business_type" id="business-type">
+              {% for key, template in templates.items() %}
+              <option value="{{ key }}" {% if (values.get('business_type') or 'parking') == key %}selected{% endif %}>{{ template.label }}</option>
+              {% endfor %}
+            </select></label>
+          <label class="field"><span>Logo (optional, JPEG, PNG or WebP)</span>
+            <input type="file" name="logo" accept="image/jpeg,image/png,image/webp"></label>
+          <p class="auth-note">Only pre-fills the kiosk template — edit anything later.</p>
+        </fieldset>
+
+        <fieldset class="wizard-step" data-step="3">
+          <legend>3. First location</legend>
+          <label class="field"><span>First location</span>
+            <input type="text" name="location_name" id="location-name" required maxlength="120" placeholder="{{ chosen.location_placeholder }}" value="{{ values.get('location_name', '') }}"></label>
+          <label class="field"><span>Address (optional)</span>
+            <input type="text" name="location_address" maxlength="200" value="{{ values.get('location_address', '') }}"></label>
+        </fieldset>
+
+        <fieldset class="wizard-step" data-step="4">
+          <legend>4. First kiosk (optional)</legend>
+          <label class="check"><input type="checkbox" name="create_kiosk" value="1" id="create-kiosk" {% if values.get('create_kiosk', True) %}checked{% endif %}> Create the first kiosk now</label>
+          <p class="auth-note">Untick to skip — add a kiosk later. Its secret is shown once.</p>
+          <div id="kiosk-fields">
+            <label class="field"><span>Kiosk name</span>
+              <input type="text" name="kiosk_name" id="kiosk-name" maxlength="120" placeholder="{{ chosen.kiosk_name }}" value="{{ values.get('kiosk_name', '') }}"></label>
+            <label class="field"><span>What the customer enters first</span>
+              <select name="context_type" id="context-type">
+                {% set chosen_context = values.get('context_type') or chosen.context_type %}
+                {% for value, label in chosen.context_options %}
+                <option value="{{ value }}" {% if chosen_context == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select></label>
+            <label class="field"><span>Label for that entry</span>
+              <input type="text" name="context_label" id="context-label" maxlength="40" value="{{ values.get('context_label') or chosen.context_label }}"></label>
+            <p class="muted small">Amount presets — edit or clear. <span data-preset-note>{{ chosen.preset_note }}</span></p>
+            <div class="wizard-presets-head" aria-hidden="true"><span>Preset label</span><span>EUR</span><span>Minutes</span></div>
+            {% for index in range(3) %}
+            <div class="wizard-preset">
+              <label class="field"><span class="sr-only">Preset {{ index + 1 }} label</span>
+                <input type="text" name="preset_label" class="preset-label" maxlength="60" value="{{ values.get('preset_labels', [])[index] if values.get('preset_labels', [])|length > index else '' }}"></label>
+              <label class="field"><span class="sr-only">Preset {{ index + 1 }} amount (EUR)</span>
+                <input type="text" name="preset_amount" class="preset-amount" inputmode="decimal" value="{{ values.get('preset_amounts', [])[index] if values.get('preset_amounts', [])|length > index else '' }}"></label>
+              <label class="field"><span class="sr-only">Preset {{ index + 1 }} valid for (minutes, optional)</span>
+                <input type="number" name="preset_duration" class="preset-duration" min="1" max="43200" step="1" inputmode="numeric" value="{{ values.get('preset_durations', [])[index] if values.get('preset_durations', [])|length > index else '' }}"></label>
+            </div>
+            {% endfor %}
+            <label class="field"><span>Maximum amount (EUR, optional)</span>
+              <input type="text" name="max_amount" id="max-amount" inputmode="decimal" placeholder="{{ chosen.max_amount }}" value="{{ values.get('max_amount', '') }}"></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="wizard-step" data-step="5">
+          <legend>5. Review</legend>
+          <div id="wizard-review" aria-live="polite">
+            <p class="auth-note">You start on the <strong>Free</strong> plan label. Pricing is a proposal only; no billing is connected.</p>
+            <p class="auth-note">Next: save the kiosk secret if you made one, then mandatory two-factor setup and recovery codes.</p>
+          </div>
+          <button class="btn btn-primary wide" type="submit">Create organisation account</button>
+        </fieldset>
+
+        <div class="wizard-nav">
+          <button class="btn btn-secondary" type="button" id="wizard-back">Back</button>
+          <button class="btn btn-primary" type="button" id="wizard-next">Continue</button>
+        </div>
+        <p class="auth-alt">Already registered? <a href="/signin">Sign in</a></p>
+        <p class="auth-note">By creating an account you agree to the <a href="/terms">Terms</a>.</p>
       </form>
     </section>
-
-    <figure class="auth-photo">
-      <img src="/static/img/register-shop.webp" alt="A businesswoman in a tailored navy-blue blazer and pencil skirt shaking hands with a suited executive in front of a futuristic glass skyscraper." width="864" height="1152" fetchpriority="high" decoding="async">
-    </figure>
   </div>
 </main>
 
 {% include "public/_footer.html" %}
+<script src="/static/register_wizard.js?v=5"></script>
 {% endblock %}

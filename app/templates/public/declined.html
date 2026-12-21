@@ -2,15 +2,32 @@
 {% block title %}Payment declined · Signum{% endblock %}
 {% block body_class %}page-public{% endblock %}
 {% block body %}
+{% set lang = 'lt' if request.query_params.get('lang') == 'lt' else 'en' %}
 {% include "_topbar.html" %}
 <main class="shell narrow error-shell">
   <div class="card centred">
     <div class="mark mark-danger" aria-hidden="true">!</div>
+    {% if lang == 'lt' %}
+    <h1 class="h2">Jūsų mokėjimas atmestas.</h1>
+    <p class="error-reason">Joks mokėjimas nebuvo paimtas ir pinigai iš jūsų sąskaitos neišėjo.</p>
+    {% else %}
     <h1 class="h2">Your payment was declined.</h1>
-    <p class="error-reason">The simulated bank said no. No money has left your account.</p>
-    <a class="btn btn-secondary wide" href="/">Back</a>
+    <p class="error-reason">No payment was taken and no money has left your account.</p>
+    {% endif %}
+    {% if request_row is defined and request_row and request_row.context_value %}
+    <p class="error-reason">{{ request_row.context_label }}: <span translate="no">{{ request_row | context_value }}</span></p>
+    {% endif %}
+    {% if lang == 'lt' %}
+    <p class="next-step"><strong>Kitas žingsnis:</strong> neskenuokite to paties kodo dar kartą &mdash; jis veikia vieną kartą. Grįžkite prie kiosko ekrano ir gaukite naują kodą.</p>
+    {% else %}
+    <p class="next-step"><strong>Next step:</strong> do not scan the same code again &mdash; it works once. Go back to the kiosk screen and get a new code.</p>
+    {% endif %}
+    {% set ref_value = (transaction.reference if transaction is defined and transaction else (request_row.ref if request_row is defined and request_row else '')) %}
+    {% include "public/_reference.html" %}
+    <a class="btn btn-secondary wide" href="/safety{% if lang == 'lt' %}?lang=lt{% endif %}">{% if lang == 'lt' %}Kaip patikrinti kodą{% else %}How to check a code{% endif %}</a>
   </div>
 </main>
 
 {% include "public/_footer.html" %}
+<script src="/static/ui.js?v=3"></script>
 {% endblock %}

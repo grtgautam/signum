@@ -1,152 +1,104 @@
 {% extends "base.html" %}
-{% block body_class %}page-landing{% endblock %}
-{% block title %}Signum — signed QR payment codes{% endblock %}
+{% block title %}Signum — signed QR payments for self-service kiosks{% endblock %}
+{% block body_class %}page-public page-landing{% endblock %}
 {% block body %}
-
+{% set lang = 'lt' if request.query_params.get('lang') == 'lt' else 'en' %}
 {% include "_topbar.html" %}
-
-<main>
+<main id="main">
   <section class="lp-hero">
     <div class="lp-wrap lp-hero-grid">
       <div class="lp-hero-copy">
-        <p class="lp-eyebrow">Signed QR payments</p>
-        <h1 class="lp-h1">Every payment code, signed by the business that shows it.</h1>
-        <p class="lp-lede">A customer scans the code at your counter. Each code is signed with your key, lasts 90 seconds and works once.</p>
-        <div class="lp-actions">
-          <a class="lp-btn lp-btn-primary" href="/register">Open an account</a>
-          <a class="lp-btn lp-btn-outline" href="#how">See how a scan works</a>
+        <p class="lp-eyebrow">Information system for self-service payment</p>
+        <h1 class="lp-h1">Pay from your phone with a code that changes every time.</h1>
+        <p class="lp-lede">Printed QR codes can be swapped, do not expire, and do not show which car or order paid. Signum shows a fresh signed code on a kiosk screen. The customer scans it, checks the organisation, amount and plate or order on the phone, then pays. The code lasts 90 seconds and works once.</p>
+        <p class="lp-demo-note"><strong>Demo system — payments are simulated.</strong> No real money moves and no billing is connected.</p>
+        <div class="lp-hero-actions">
+          <a class="lp-btn lp-btn-primary" href="/register">Create organisation account</a>
+          <a class="lp-btn lp-btn-outline" href="/signin">Sign in</a>
+          <a class="lp-btn lp-btn-quiet" href="#how">See how it works</a>
         </div>
+        {% include "public/_note.html" %}
       </div>
-
-      <figure class="lp-hero-figure" data-hero-slideshow>
-        <div class="lp-slides">
-          <div class="lp-slide is-active" aria-hidden="false">
-            <img src="/static/img/hero-selfservice.webp" alt="A driver at a covered EV fast-charging station scans the QR payment code on the charger's touchscreen with a smartphone, with no card reader on the pedestal." width="1344" height="756" fetchpriority="high" decoding="async">
-          </div>
-          <div class="lp-slide" aria-hidden="true">
-            <img data-src="/static/img/hero-parking.webp" alt="A driver at a street-side smart parking payment kiosk scans the QR code on the screen with a smartphone, with no coin slot or card reader." width="1344" height="756" decoding="async">
-          </div>
-          <div class="lp-slide" aria-hidden="true">
-            <img data-src="/static/img/hero-store.webp" alt="A commuter inside a modern transit station scans the QR payment code on a freestanding touchscreen ticket kiosk with a smartphone." width="1344" height="756" decoding="async">
-          </div>
-        </div>
-        <div class="lp-dots" role="group" aria-label="Hero photos">
-          <button type="button" class="lp-dot is-active" aria-label="Photo 1 of 3" aria-current="true"></button>
-          <button type="button" class="lp-dot" aria-label="Photo 2 of 3"></button>
-          <button type="button" class="lp-dot" aria-label="Photo 3 of 3"></button>
-        </div>
+      <figure class="lp-hero-figure">
+        <img src="/static/img/hero-parking.webp" alt="A driver at a street-side self-service kiosk scans the live QR code on its screen with a phone; there is no card terminal." width="1344" height="756" fetchpriority="high" decoding="async">
       </figure>
     </div>
   </section>
 
-  <section class="lp-facts" aria-label="Core guarantees">
-    <div class="lp-wrap lp-facts-inner">
-      <span>Signed with ECDSA P-256</span>
-      <span>90-second lifetime</span>
-      <span>One use only</span>
-      <span>Separate data per organisation</span>
-    </div>
-  </section>
-
-  <section class="lp-band" id="how">
+  <section class="lp-section" id="how">
     <div class="lp-wrap">
-      <div class="lp-band-head">
-        <h2 class="lp-band-title">Three steps at the counter</h2>
-        <p class="lp-band-lede">A code ties the shop, the phone and the payment together, so each side sees the same amount.</p>
-      </div>
-
-      <div class="lp-band-stage" data-stepper>
-        <div class="lp-band-slides">
-          <figure class="lp-band-slide is-active" aria-hidden="false">
-            <img src="/static/img/step-01.webp" alt="Step 1: Self-service kiosk screen displaying a freshly issued 1.20 EUR QR code with a countdown ring." width="1344" height="756" loading="lazy" decoding="async">
-          </figure>
-          <figure class="lp-band-slide" aria-hidden="true">
-            <img src="/static/img/step-02.webp" alt="Step 2: Customer payment screen showing the 4-step verification checks, Code verified banner, 1.20 EUR amount, and Signature valid on this device." width="1344" height="756" loading="lazy" decoding="async">
-          </figure>
-          <figure class="lp-band-slide" aria-hidden="true">
-            <img src="/static/img/step-03.webp" alt="Step 3: Signum merchant console overview recording the approved payment with its reference, key ID, and timestamp." width="1344" height="756" loading="lazy" decoding="async">
-          </figure>
-        </div>
-
-        <div class="lp-step-overlay" aria-live="polite">
-          <span class="lp-step-pill" data-step-badge>Step 01 of 03</span>
-          <h3 class="lp-step-overlay-title" data-step-title>The shop makes the code</h3>
-          <p class="lp-step-overlay-desc" data-step-desc>The kiosk asks Signum for a code for this amount.</p>
-          <div class="lp-step-controls">
-            <button type="button" class="lp-step-btn lp-step-prev" data-step-prev disabled>Previous</button>
-            <button type="button" class="lp-step-btn lp-step-next" data-step-next>Next step →</button>
-          </div>
-        </div>
-      </div>
+      <p class="lp-eyebrow">Three steps</p>
+      <h2 class="lp-h2">How a payment works</h2>
+      <ol class="lp-steps">
+        <li>
+          <h3>1. Enter your plate, order or job code, then choose the amount</h3>
+          <p>If the kiosk asks for a plate, order or table number, the customer types that first. Kiosks with no extra entry go straight to the amount. The kiosk then shows one fresh QR code on its screen.</p>
+        </li>
+        <li>
+          <h3>2. Scan the fresh QR code with your phone</h3>
+          <p>The code contains the amount, the organisation and a one-time signature. It lasts 90 seconds and cannot be used twice. Do not scan a photo, printout or sticker.</p>
+        </li>
+        <li>
+          <h3>3. Check, then pay on your phone</h3>
+          <p>The phone shows the organisation, location, amount and your plate or order before you pay. If anything does not match, do not pay.</p>
+        </li>
+      </ol>
     </div>
   </section>
 
-  <section class="lp-showcase" aria-label="Inside Signum">
+  <section class="lp-section">
     <div class="lp-wrap">
-      <div class="lp-band-head">
-        <h2 class="lp-band-title">Inside Signum</h2>
-        <p class="lp-band-lede">One screen for the customer at the kiosk, and one console for your team to track every payment and refused scan.</p>
+      <p class="lp-eyebrow">Who it is for</p>
+      <h2 class="lp-h2">Self-service kiosks for small operators</h2>
+      <div class="lp-use-grid">
+        <article>
+          <h3>Parking</h3>
+          <p>Enter the vehicle plate, pick a parking duration and pay. Staff check can show paid, grace or expired time.</p>
+        </article>
+        <article>
+          <h3>Cafe</h3>
+          <p>Enter the order number, choose the amount and pay at the table or counter.</p>
+        </article>
+        <article>
+          <h3>Library</h3>
+          <p>No plate needed. Enter a short print job code and choose the printing amount.</p>
+        </article>
       </div>
-
-      <div class="lp-showcase-grid">
-        <figure class="lp-showcase-card">
-          <div class="lp-showcase-frame">
-            <img src="/static/img/screen-kiosk.webp" alt="Signum kiosk screen showing a 1.20 EUR Parking 1 hour QR code, reference number, and 90-second countdown ring." width="1440" height="900" loading="lazy" decoding="async">
-          </div>
-          <figcaption class="lp-showcase-cap">
-            <strong>The kiosk screen</strong>
-            <span>Shows a fresh signed QR code with a 90-second countdown and live payment status—no card terminal required.</span>
-          </figcaption>
-        </figure>
-
-        <figure class="lp-showcase-card">
-          <div class="lp-showcase-frame">
-            <img src="/static/img/screen-console.webp" alt="Signum merchant console overview showing today's payments, 30-day approved payment chart, active kiosks, and transaction table." width="1440" height="900" loading="lazy" decoding="async">
-          </div>
-          <figcaption class="lp-showcase-cap">
-            <strong>The merchant console</strong>
-            <span>Tracks approved payments, refused attempts, kiosk health and the audit log, limited to your organisation and, for a manager, to the assigned locations.</span>
-          </figcaption>
-        </figure>
-      </div>
+      <p class="muted">The system manages organisations, locations, kiosks, signed QR payment sessions, staff check and security records. It works with a screen or tablet you already have and the customer's phone — no card terminal is needed.</p>
+      <p class="muted">Staff search the plate or order, or use <a href="/staff-check">staff check</a>, to see paid, grace or expired. Printing the code is never enough: only the live code on the screen works.</p>
     </div>
   </section>
 
-  <section class="lp-trust" id="safety">
-    <div class="lp-wrap lp-trust-inner">
-      <h2 class="lp-h2">Why the code can be trusted</h2>
-      <p class="lp-trust-lede">A signature proves which shop wrote a code. The phone checks it before it shows an amount, so a changed code fails at once.</p>
-
-      <ul class="lp-points">
-        <li>
-          <strong>The shop holds the key</strong>
-          <span>Only your organisation can sign a code for your counter.</span>
-        </li>
-        <li>
-          <strong>The phone checks first</strong>
-          <span>The signature is checked on the device, before any amount appears.</span>
-        </li>
-        <li>
-          <strong>The console keeps the record</strong>
-          <span>Every payment is stored with its code, its time and its reference.</span>
-        </li>
+  <section class="lp-section">
+    <div class="lp-wrap">
+      <p class="lp-eyebrow">Pricing proposal</p>
+      <h2 class="lp-h2">Priced by locations and kiosks, not by payment percentage</h2>
+      <p>Signum does not handle the payment itself, so there is no percentage fee. This is a proposal only and no billing is connected in the demo. Prices exclude VAT.</p>
+      <ul class="lp-price-list">
+        <li><strong>Free — EUR 0:</strong> 1 location and 1 kiosk.</li>
+        <li><strong>Pro — EUR 9 base:</strong> includes 1 location and 1 kiosk, plus EUR 6 per extra kiosk and EUR 4 per extra location.</li>
+        <li><strong>Business — EUR 19 base:</strong> includes 1 location and 1 kiosk, plus EUR 12 per extra kiosk and EUR 8 per extra location.</li>
       </ul>
+      <p class="muted">Only active estate is counted. Suspended or closed organisations have an estimate of EUR 0.</p>
+    </div>
+  </section>
 
-      <p class="lp-limit">A sticker that sends the phone elsewhere is a limit of any QR code. A signature proves who wrote a code, not that the code on the wall is the one your shop made.</p>
+  <section class="lp-section">
+    <div class="lp-wrap">
+      <h2 class="lp-h2">One rule for every code</h2>
+      <p>Every code is signed by the organisation, lasts 90 seconds and works once. Never pay from a photo, printout or sticker of a QR code. <a href="/safety">Read how Safety works</a> or <a href="/verify">verify a published key</a>.</p>
     </div>
   </section>
 
   <section class="lp-close">
     <div class="lp-wrap lp-close-inner">
-      <p class="lp-close-line">Open an account and make your first code.</p>
-      <a class="lp-btn lp-btn-primary" href="/register">Open an account</a>
+      <p class="lp-close-line">Create an organisation account and try the demo.</p>
+      <a class="lp-btn lp-btn-primary" href="/register">Create organisation account</a>
     </div>
     <div class="lp-wrap">
       <p class="lp-hero-link lp-faq-line">Questions? <a href="/faq">Read the FAQ</a>.</p>
     </div>
   </section>
 </main>
-
 {% include "public/_footer.html" %}
-<script src="/static/hero.js?v=1"></script>
 {% endblock %}

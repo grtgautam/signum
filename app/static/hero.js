@@ -1,4 +1,4 @@
-/* Home-page hero slideshow: three photos, fade every 6 s, no library. */
+/* Home-page hero slideshow: two photos, fade every 6 s, no library. */
 (function () {
   var root = document.querySelector('[data-hero-slideshow]');
   if (!root) return;

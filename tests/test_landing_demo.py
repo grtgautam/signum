@@ -9,28 +9,29 @@ async def test_landing_page_has_the_required_copy(client):
     text = page.text
     assert "Signum" in text
     assert "Signet" not in text
-    assert "Every payment code, signed by the business that shows it." in text
-    assert "Open an account" in text
-    assert "See how a scan works" in text
-    assert "Signed with ECDSA P-256" in text
-    assert "90-second lifetime" in text
-    assert "One use only" in text
-    assert "Separate data per organisation" in text
-    assert "A sticker that sends the phone elsewhere" in text
-    assert "Three steps at the counter" in text
-    assert "The shop makes the code" in text
-    assert "Inside Signum" in text
-    assert "The kiosk screen" in text
-    assert "The merchant console" in text
-    assert "Why the code can be trusted" in text
-    assert "The shop holds the key" in text
-    assert "Open an account and make your first code." in text
-    assert "Pricing" not in text
-    assert "Free for every shop" not in text
-    assert "Do you ever see a card number?" not in text
-    assert "EUR 19" not in text and "EUR 49" not in text
-    assert "per month" not in text
-
+    assert "Pay from your phone with a code that changes every time." in text
+    assert "Demo system — payments are simulated." in text
+    assert "Create organisation account" in text
+    assert "Sign in" in text
+    assert "Three steps" in text
+    assert "How a payment works" in text
+    assert "Enter your plate, order or job code" in text
+    assert "Scan the fresh QR code" in text
+    assert "Check, then pay on your phone" in text
+    assert "Parking" in text and "Cafe" in text and "Library" in text
+    assert "Staff search the plate or order" in text
+    assert "Pricing proposal" in text
+    assert "EUR 9" in text and "EUR 19" in text
+    assert "proposal only" in text
+    assert "hero-parking.webp" in text
+    assert "Every code is signed by the organisation, lasts 90 seconds and works once." in text
+    assert "Never pay from a photo, printout or sticker of a QR code" in text
+    assert "Open an account" not in text
+    assert "Gateway answers" not in text
+    assert "4:59" not in text
+    assert "carousel" not in text.lower()
+    assert "See a scan" not in text
+    assert "money goes straight" not in text.lower()
 
 async def test_demo_issues_a_signed_code_and_refuses_the_second_use(client):
     await make_org()

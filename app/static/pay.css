@@ -1,0 +1,207 @@
+/* Phone pay surface only: check-first payment form, refusal, cancelled,
+   declined and receipt pages. Loaded after app.css by the pay templates,
+   so these rules only have to cover what the phone layout changes. */
+
+/* The check comes first: no top bar or pipeline pushes it below the fold. */
+.pay-shell { padding-top: var(--s5); }
+.pay-card { text-align: left; }
+.pay-card.centred { text-align: center; }
+.pay-card.centred .pay-rows { text-align: left; }
+.pay-eyebrow {
+  margin: 0 0 var(--s4); color: var(--muted); font-size: .78rem;
+  font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+}
+
+/* Organisation initials when no logo is set: the payee stays recognisable. */
+.payee-initials {
+  display: flex; align-items: center; justify-content: center; flex: none;
+  width: 52px; height: 52px; border-radius: 50%;
+  background: var(--ok-soft); color: var(--ok-strong);
+  font-family: var(--font-display); font-size: 1.05rem; font-weight: 700;
+  letter-spacing: .02em;
+}
+.receipt-logo { margin-bottom: var(--s2); }
+.receipt-initials { margin: 0 auto var(--s2); }
+
+/* The amount is the biggest thing on the screen after the payee. */
+.pay-amount-huge {
+  font-size: clamp(2.9rem, 2rem + 6vw, 4rem);
+  line-height: 1.02; margin: var(--s4) 0;
+}
+.pay-card.centred .pay-amount-huge { text-align: center; }
+
+.pay-context-question { margin-bottom: var(--s3); }
+.pay-context-question .banner-line { font-size: 1.08rem; }
+.pay-context-question .small { margin: 2px 0 0; }
+
+/* Verification is one line under the check, not a pipeline above it. */
+.pay-verified-line {
+  margin: 0 0 var(--s2); color: var(--ok-strong);
+  font-size: .88rem; font-weight: 600;
+}
+
+.pay-rows { margin-top: var(--s3); }
+.pay-countdown-warning {
+  min-height: 1.2em; margin: var(--s2) 0 0;
+  color: var(--warn); font-size: .86rem; font-weight: 600; text-align: center;
+}
+.pay-countdown-warning:empty { min-height: 0; }
+
+/* Big touch targets; Pay repeats the amount, cancel is clearly secondary. */
+.pay-card .pay-action,
+.pay-card .pay-cancel { min-height: 56px; font-size: 1.02rem; }
+.pay-card .pay-cancel { margin-top: var(--s3); }
+.pay-card .pay-action:disabled,
+.pay-card .pay-cancel:disabled { opacity: .45; cursor: not-allowed; }
+
+.pay-next-step { text-align: left; margin-top: var(--s4); }
+.pay-next-step .small { margin: 2px 0 0; }
+
+/* Receipt actions: save/print, share, and the warnings that belong to them. */
+.receipt-check-kiosk { margin: 0 0 var(--s3); font-weight: 600; }
+.receipt-actions { display: grid; gap: var(--s3); margin: 0 0 var(--s4); }
+.receipt-actions .btn { min-height: 50px; }
+.receipt-share-status { margin: 0; color: var(--muted); font-size: .84rem; }
+.receipt-share-status:empty { display: none; }
+.receipt-privacy-warning,
+.receipt-link-warning {
+  margin: 0; padding: var(--s3); border-radius: var(--radius-sm);
+  font-size: .84rem; text-align: left;
+}
+.receipt-privacy-warning {
+  background: var(--warn-soft); border: 1px solid var(--warn-line); color: var(--warn);
+}
+.receipt-link-warning { color: var(--muted); padding-top: 0; padding-bottom: 0; }
+
+@media print {
+  .receipt-actions, .receipt-privacy-warning, .receipt-link-warning {
+    display: none !important;
+  }
+}
+
+/* Slim phone header: brand + language only, one short row. */
+.pay-header {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--s4); max-width: 480px; margin: 0 auto;
+  padding: 10px var(--s4);
+}
+.pay-header .wordmark { font-size: 1.05rem; }
+.page-pay .demo-banner { text-align: center; }
+.page-pay .pay-shell { padding-top: var(--s4); }
+.page-pay .receipt-wrap { padding-top: var(--s4); }
+
+/* 48px minimum targets and a focus ring that is visible on every
+   phone control, including the language toggle. */
+.page-pay .lang-toggle a {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 48px; min-height: 48px; padding: 6px 12px;
+}
+.page-pay .btn { min-height: 48px; }
+.page-pay :focus-visible,
+.pay-header :focus-visible {
+  outline: 3px solid var(--accent); outline-offset: 2px;
+  box-shadow: var(--focus);
+}
+.receipt-actions .btn { min-height: 52px; }
+
+/* One trust line + link, not the full trust block: the rule in one
+   sentence, the detail one tap away on /safety. */
+.pay-trust-line {
+  margin: var(--s4) 0 0; color: var(--muted);
+  font-size: .86rem; line-height: 1.45; text-align: left;
+}
+.pay-card.centred .pay-trust-line { text-align: center; }
+.pay-trust-line a { color: var(--accent); font-weight: 600; white-space: nowrap; }
+
+/* The one simulated note, inside the sticky bar with the Pay button. */
+.pay-simulated-line {
+  margin: var(--s2) 0 0; color: var(--muted);
+  font-size: .78rem; text-align: center;
+}
+
+/* Sticky Pay / This-is-not-mine bar: both decisions stay together and
+   on screen while the check text scrolls under them. */
+.pay-sticky-bar {
+  position: sticky; bottom: 0; z-index: 5;
+  margin: var(--s4) calc(-1 * var(--s5)) calc(-1 * var(--s5));
+  padding: var(--s3) var(--s5) calc(var(--s3) + env(safe-area-inset-bottom, 0px));
+  background: var(--surface); border-top: 1px solid var(--line);
+  box-shadow: 0 -12px 24px -18px rgba(11, 15, 20, .45);
+}
+.pay-sticky-bar .pay-action { margin-top: 0; }
+.pay-sticky-bar .pay-cancel { margin-top: var(--s2); min-height: 50px; }
+.pay-unknown, .pay-unknown-outcome {
+  margin: 0 0 var(--s3); padding: var(--s3);
+  border: 1px solid var(--warn-line); border-radius: var(--radius-sm);
+  background: var(--warn-soft); color: var(--ink);
+  font-size: .92rem; font-weight: 600; text-align: left;
+}
+.pay-unknown-outcome { margin-top: var(--s4); text-align: left; }
+/* Receipt: amount first, then only the rows the kicker has not said. */
+.page-pay .receipt-amount {
+  font-size: clamp(2.4rem, 1.8rem + 5vw, 3.2rem); line-height: 1.05;
+}
+.page-pay .receipt .next-step { text-align: left; }
+.page-pay .receipt-foot { text-align: center; }
+
+/* Dead-end actions (copy reference, how to check a code): stacked,
+   full width, no Close-to-home button. */
+.pay-dead-actions { display: grid; gap: var(--s3); margin-top: var(--s4); }
+.pay-dead-actions .btn { min-height: 52px; }
+.pay-dead-actions .receipt-share-status { text-align: center; }
+
+@media (max-width: 560px) {
+  .pay-sticky-bar {
+    margin-left: calc(-1 * var(--s4)); margin-right: calc(-1 * var(--s4));
+    margin-bottom: calc(-1 * var(--s4));
+    padding-left: var(--s4); padding-right: var(--s4);
+  }
+}
+
+/* Screenshot iteration (390x844 / 768x1024 / 1280x800): keep the whole
+   check plus the trust line above the sticky bar at desktop height, the
+   receipt actions within one short scroll, and no orphan wraps. */
+.page-pay .pay-shell { padding-top: var(--s3); }
+.pay-header { padding-top: 6px; padding-bottom: 6px; }
+.pay-eyebrow { margin-bottom: var(--s3); }
+.payee-initials { width: 46px; height: 46px; }
+.pay-amount-huge {
+  font-size: clamp(2.6rem, 1.9rem + 5vw, 3.4rem); margin: var(--s3) 0;
+}
+.pay-rows > div { padding: 6px 0; }
+.pay-trust-line { margin-top: var(--s3); }
+.pay-sticky-bar {
+  margin-top: var(--s3); padding-top: var(--s2);
+  box-shadow: 0 -6px 14px -12px rgba(11, 15, 20, .4);
+}
+.pay-card .pay-action { min-height: 54px; }
+.pay-card .verify-mini { margin-top: var(--s3); padding-top: var(--s3); }
+
+/* Place under the payee name, so "Kiosk 2" never orphans on its own line. */
+.pay-place {
+  display: block; color: var(--muted); font-size: .82rem; margin-top: 1px;
+}
+
+/* Warn banners: darker text than --warn on --warn-soft (was washed out
+   on the declined/cancelled next-step at phone size). */
+.pay-next-step, .pay-context-question, .receipt-privacy-warning {
+  color: #7C3A06;
+}
+
+/* Receipt: tighter head so amount, rows, next step and the first action
+   are on the first phone screen; actions stay 52px targets. */
+.page-pay .receipt-wrap { padding-bottom: var(--s6); }
+.page-pay .receipt { padding: var(--s5) var(--s5) var(--s4); }
+.page-pay .receipt .mark { width: 46px; height: 46px; margin-bottom: var(--s2); }
+.page-pay .receipt .receipt-kicker { margin-bottom: var(--s3); }
+.page-pay .receipt .rows > div { padding: 6px 0; }
+.receipt-actions { gap: var(--s2); }
+
+@media (max-width: 560px) {
+  .page-pay .receipt { padding-left: var(--s4); padding-right: var(--s4); }
+  .pay-card.centred .pay-amount-huge { margin: var(--s2) 0; }
+}
+
+@media print {
+  .pay-header { display: none !important; }
+}

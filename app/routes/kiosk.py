@@ -3,6 +3,7 @@
 import hashlib
 import io
 import time
+from typing import Any
 
 import segno
 from fastapi import APIRouter, Depends, Request
@@ -15,16 +16,13 @@ from ..db import get_session
 from ..ids import constant_time_eq, signed
 from ..models import Kiosk, Organisation, PaymentRequest
 from ..security import limits
+from ..security.ip import client_address
 from ..security import payload as payload_mod
-from ..services import events, kiosks, payments
+from ..services import events, kiosk_context, kiosks, payments
 from ..settings import get_settings
 from ..templating import templates
 
 router = APIRouter()
-
-
-def _ip(request: Request) -> str:
-    return request.client.host if request.client else "0.0.0.0"
 
 
 class ConnectBody(BaseModel):
@@ -38,6 +36,19 @@ class CodeBody(BaseModel):
     amount_minor: int = Field(gt=0, le=99_999_999)
     currency: str = Field(min_length=3, max_length=3, pattern="^[A-Z]{3}$")
     description: str | None = Field(default=None, max_length=80)
+    # Retry safety: the screen sends one key per issue attempt, so a
+    # double tap or a retried request returns the same code instead
+    # of a second live one. Also accepted as an Idempotency-Key
+    # header. confirm_duplicate is the customer's explicit yes after
+    # the duplicate-live-context warning.
+    idempotency_key: str | None = Field(default=None, min_length=8, max_length=128)
+    confirm_duplicate: bool = False
+    # No type or length limit here on purpose: a number, a list or a very
+    # long string must reach the service, which answers the plain 400
+    # {"error": ..., "field": "context_value"} the kiosk screen can show,
+    # not a pydantic 422 it cannot. When no context is configured (or the
+    # flag is off) the service discards whatever was supplied.
+    context_value: Any = None
 
 
 @router.get("/kiosk")
@@ -52,15 +63,18 @@ async def connect(request: Request, body: ConnectBody, session: AsyncSession = D
     if auth is None:
         # Only failures are counted: a correct kiosk that issues many codes must
         # not be locked out by its own successful authentication.
-        if not limits.allow("kiosk_auth", _ip(request)):
+        if not limits.allow_ip("kiosk_auth", client_address(request)):
             return JSONResponse({"ok": False, "error": "Too many attempts."}, status_code=429)
-        await events.log(session, type=events.KIOSK_AUTH_FAILED, source_ip=_ip(request))
+        await events.log(session, type=events.KIOSK_AUTH_FAILED,
+                         source_address=client_address(request),
+                         secret=get_settings().session_secret)
         await session.commit()
         return JSONResponse({"ok": False, "error": "Kiosk ID or secret is not correct."}, status_code=401)
     if auth.kiosk.status != "active":
         await events.log(
             session, type=events.KIOSK_DISABLED, organisation_id=auth.kiosk.organisation_id,
-            kiosk_id_verified=auth.kiosk.id, source_ip=_ip(request),
+            kiosk_id_verified=auth.kiosk.id, source_address=client_address(request),
+            secret=get_settings().session_secret,
         )
         await session.commit()
         return JSONResponse({"ok": False, "error": "This kiosk is not active."}, status_code=403)
@@ -80,18 +94,35 @@ async def screen(request: Request):
 async def _auth_or_error(request: Request, session: AsyncSession):
     auth = await kiosks.authenticate(session, request.headers.get("Authorization"))
     if auth is None:
-        if not limits.allow("kiosk_auth", _ip(request)):
+        # Failures only: a working kiosk polling every second must never
+        # spend this budget, only wrong credentials do.
+        if not limits.allow_ip("kiosk_auth", client_address(request)):
             return None, JSONResponse({"error": "Too many attempts."}, status_code=429)
         return None, JSONResponse({"error": "Not authenticated."}, status_code=401)
+    if auth.seen_updated:
+        # Persist the throttled heartbeat now; several handlers below return
+        # without committing, and an uncommitted last_seen_at is lost.
+        await session.commit()
     return auth, None
 
 
 @router.get("/kiosk/api/me")
 async def me(request: Request, session: AsyncSession = Depends(get_session)):
+    """Who this kiosk is, and the idle heartbeat.
+
+    A kiosk that is not active answers 403 with its status, so the screen can
+    take itself out of service on the next refresh instead of offering amounts
+    it cannot charge. The heartbeat above still records that it was seen.
+    """
     auth, error = await _auth_or_error(request, session)
     if error:
         return error
     kiosk = auth.kiosk
+    if kiosk.status != "active":
+        return JSONResponse(
+            {"error": "This kiosk is not active.", "status": kiosk.status},
+            status_code=403,
+        )
     return JSONResponse(
         {
             "kiosk": kiosk.name, "organisation": auth.organisation.name,
@@ -105,6 +136,11 @@ async def me(request: Request, session: AsyncSession = Depends(get_session)):
             "background_scene": kiosk.background_scene,
             "background_url": kiosks.scene_url(kiosk),
             "logo_url": _logo_url(auth.organisation),
+            # what the customer enters before a code is issued (FR-32).
+            # With FEATURE_KIOSK_CONTEXT=false this reports "none".
+            **kiosk_context.config_for_kiosk(
+                kiosk, enabled=get_settings().feature_kiosk_context
+            ),
         }
     )
 
@@ -123,7 +159,7 @@ async def create_code(
             session,
             type=events.KIOSK_REVOKED if auth.kiosk.status == "revoked" else events.KIOSK_DISABLED,
             organisation_id=auth.kiosk.organisation_id, kiosk_id_verified=auth.kiosk.id,
-            source_ip=_ip(request),
+            source_address=client_address(request), secret=settings.session_secret,
         )
         await session.commit()
         return JSONResponse({"error": "This kiosk is not active."}, status_code=403)
@@ -131,7 +167,8 @@ async def create_code(
     if not limits.allow("kiosk_codes", auth.kiosk.id):
         await events.log(session, type=events.RATE_LIMITED,
                          organisation_id=auth.kiosk.organisation_id,
-                         kiosk_id_verified=auth.kiosk.id, source_ip=_ip(request))
+                         kiosk_id_verified=auth.kiosk.id, source_address=client_address(request),
+                         secret=settings.session_secret)
         await session.commit()
         return JSONResponse({"error": "Too many codes. Wait a minute."}, status_code=429)
 
@@ -150,10 +187,38 @@ async def create_code(
             )
         description = body.description
 
+    idempotency_key = body.idempotency_key or request.headers.get(
+        "Idempotency-Key"
+    )
+    if idempotency_key is not None and not 8 <= len(idempotency_key) <= 128:
+        return JSONResponse(
+            {"error": "The idempotency key is not valid."}, status_code=400
+        )
     try:
         issued = await payments.issue(
             session, auth, amount_minor=body.amount_minor, currency=body.currency,
             description=description, settings=settings,
+            context_value=body.context_value,
+            idempotency_key=idempotency_key,
+            confirm_duplicate=body.confirm_duplicate,
+        )
+    except payments.DuplicateLiveError as exc:
+        # Warning, not a dead end: the screen asks the customer and
+        # retries with confirm_duplicate and the same idempotency key.
+        return JSONResponse(
+            {
+                "error": str(exc),
+                "duplicate_live": True,
+                "existing_ref": exc.existing_ref,
+                "existing_status": exc.existing_status,
+            },
+            status_code=409,
+        )
+    except kiosk_context.ContextError as exc:
+        # Missing or invalid context: a plain 400 the screen can show next
+        # to the field, and no payment row was written.
+        return JSONResponse(
+            {"error": str(exc), "field": "context_value"}, status_code=400
         )
     except payments.IssueError as exc:
         return JSONResponse({"error": str(exc)}, status_code=409)
@@ -168,9 +233,22 @@ async def create_code(
             "currency": issued.request.currency,
             "description": issued.request.description,
             "expires_at": int(issued.request.expires_at.timestamp()),
+            "replayed": issued.replayed,
             "qr_svg_url": f"/kiosk/qr/{issued.request.id}.svg?t={token}",
+            **_context_fields(issued.request),
         }
     )
+
+
+def _context_fields(row: PaymentRequest) -> dict:
+    """The snapshot as the kiosk screen shows it, large, next to the code."""
+    return {
+        "context_type": row.context_type,
+        "context_label": row.context_label,
+        "context_value": row.context_value,
+        "context_display_value": kiosk_context.row_display_value(row) or None,
+        "context_display": kiosk_context.row_display(row),
+    }
 
 
 @router.get("/kiosk/api/codes/{request_id}/status")
@@ -180,6 +258,11 @@ async def code_status(
     auth, error = await _auth_or_error(request, session)
     if error:
         return error
+    if auth.kiosk.status != "active":
+        return JSONResponse(
+            {"error": "This kiosk is not active.", "status": auth.kiosk.status},
+            status_code=403,
+        )
     row = (
         await session.execute(
             select(PaymentRequest).where(
@@ -191,7 +274,90 @@ async def code_status(
     if row is None:
         return JSONResponse({"error": "Not found."}, status_code=404)
     remaining = max(0, int(row.expires_at.timestamp()) - int(time.time()))
-    return JSONResponse({"status": row.status, "remaining_seconds": remaining, "ref": row.ref})
+    status = row.status
+    if row.cancelled_at is not None or (
+        status == "expired" and row.scanned_at is not None
+    ):
+        # Cancelled on the phone ("This is not mine") or by Back on
+        # this kiosk. Say so distinctly: the screen must show
+        # cancelled, not offer Try again with the same (wrong) details.
+        status = "cancelled"
+    elif (
+        status in ("scanned", "paying")
+        and row.session_expires_at is not None
+        and int(row.session_expires_at.timestamp()) <= int(time.time())
+    ):
+        # The phone session ran out without paying. This is terminal:
+        # without it the screen would sit on "Code scanned" forever,
+        # plate up, for a payment that can never complete. A scanned or
+        # paying code whose session is still live is not expired: its
+        # payment session outlives the QR window.
+        status = "session-timeout"
+    elif status == "issued" and remaining == 0:
+        # Nobody scanned it in time. The row only flips to expired when a late
+        # scan arrives, so report the effective status here instead of leaving
+        # the screen to guess from the countdown.
+        status = "expired"
+    if status in ("cancelled", "session-timeout"):
+        # Terminal and not paid: the plate/order leaves with the code.
+        # The poll must not hand it back to the screen to redisplay.
+        context = {
+            "context_type": None, "context_label": None, "context_value": None,
+            "context_display_value": None, "context_display": None,
+        }
+    else:
+        # so the paid screen can keep showing which car/order was paid
+        context = _context_fields(row)
+    return JSONResponse(
+        {
+            "status": status, "remaining_seconds": remaining, "ref": row.ref,
+            **context,
+        }
+    )
+
+
+@router.post("/kiosk/api/codes/{request_id}/cancel")
+async def cancel_code(
+    request: Request, request_id: str, session: AsyncSession = Depends(get_session),
+):
+    """Back on the kiosk screen: cancel this kiosk's live code for real.
+
+    Authenticated with the kiosk credential and scoped to its own
+    codes. Cancelling an unscanned or scanned-but-unpaid code kills
+    it at once, so the old QR/session can never be paid after the
+    screen clears. A payment that already claimed the code answers
+    409 already-started and the screen must keep showing it; paid and
+    declined answer their final state. Repeat cancels are idempotent.
+    """
+    auth, error = await _auth_or_error(request, session)
+    if error:
+        return error
+    if auth.kiosk.status != "active":
+        return JSONResponse(
+            {"error": "This kiosk is not active.", "status": auth.kiosk.status},
+            status_code=403,
+        )
+    outcome = await payments.cancel_by_kiosk(session, auth, request_id)
+    if outcome.kind == "unknown":
+        return JSONResponse({"error": "Not found."}, status_code=404)
+    if outcome.kind in ("cancelled", "already-cancelled"):
+        return JSONResponse(
+            {"ok": True, "status": "cancelled",
+             "already": outcome.kind == "already-cancelled"}
+        )
+    if outcome.kind == "already-started":
+        return JSONResponse(
+            {"ok": False, "status": "paying",
+             "error": "This payment has already started. Do not pay again."},
+            status_code=409,
+        )
+    status = {
+        "already-paid": "paid",
+        "already-declined": "declined",
+        "session-timeout": "session-timeout",
+        "expired": "expired",
+    }.get(outcome.kind, outcome.kind)
+    return JSONResponse({"ok": False, "status": status}, status_code=409)
 
 
 @router.get("/kiosk/{kiosk_id}/background")
@@ -256,22 +422,32 @@ async def organisation_logo(
     )
 
 
+# A QR image is a live payment address. It must never sit in a browser or
+# proxy cache where it could be redisplayed after the code dies.
+_QR_HEADERS = {"Cache-Control": "no-store, private", "Pragma": "no-cache"}
+
+
 @router.get("/kiosk/qr/{request_id}.svg")
 async def qr_svg(
     request: Request, request_id: str, t: str = "", session: AsyncSession = Depends(get_session),
 ):
+    """The QR image for one code, only while that code can still be scanned.
+
+    The signed link expires with the code: once the window passes, or the code
+    leaves "issued" (scanned, paying, paid, declined, expired), the image is
+    gone (410) instead of redisplaying a dead or already-claimed address.
+    """
     settings = get_settings()
     expected = signed(settings.session_secret, "qr", request_id)
     if not t or not constant_time_eq(expected, t):
-        return Response(status_code=404)
+        return Response(status_code=404, headers=_QR_HEADERS)
     row = (
         await session.execute(select(PaymentRequest).where(PaymentRequest.id == request_id))
     ).scalar_one_or_none()
-    if row is None:
-        return Response(status_code=404)
-
-    if row.signature is None:
-        return Response(status_code=404)
+    if row is None or row.signature is None:
+        return Response(status_code=404, headers=_QR_HEADERS)
+    if row.status != "issued" or int(row.expires_at.timestamp()) <= int(time.time()):
+        return Response(status_code=410, headers=_QR_HEADERS)
 
     payload = payload_mod.build(
         org_id=row.organisation_id, kiosk_id=row.kiosk_id, amount_minor=row.amount_minor,
@@ -279,10 +455,17 @@ async def qr_svg(
         exp=int(row.expires_at.timestamp()), nonce=row.nonce, key_id=row.key_id,
     )
     address = payments.address_for(settings.app_base_url, payload, row.signature)
+    # Carry the kiosk screen language to the phone as an unsigned display
+    # hint only: the signed payload above is unchanged, the hint is
+    # validated to lt/en here, and it can change nothing but words.
+    if request.query_params.get("lang") == "lt":
+        address = f"{address}?lang=lt"
 
     qr = segno.make(address, error="m")
     if qr.version > 15:
-        return Response(status_code=500)
+        return Response(status_code=500, headers=_QR_HEADERS)
     buffer = io.BytesIO()
     qr.save(buffer, kind="svg", scale=6, border=2, dark="#14181c", light="#ffffff")
-    return HTMLResponse(buffer.getvalue().decode(), media_type="image/svg+xml")
+    return HTMLResponse(
+        buffer.getvalue().decode(), media_type="image/svg+xml", headers=_QR_HEADERS
+    )

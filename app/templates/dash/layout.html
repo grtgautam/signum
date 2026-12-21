@@ -5,6 +5,7 @@
 <svg class="icon-sprite" aria-hidden="true" focusable="false">
   <symbol id="i-overview" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6"/></symbol>
   <symbol id="i-transactions" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-3-1.8-3 1.8-3-1.8-3 1.8z"/><path d="M9 8h6M9 11.5h6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/><path d="m8.2 11.2 2 2 3.6-4"/></symbol>
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.2 19 6v5.8c0 4.4-3 7.4-7 9-4-1.6-7-4.6-7-9V6z"/><path d="M9.2 11.8l2 2 3.8-4"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21c4.2-4.3 6.3-7.6 6.3-10.5a6.3 6.3 0 1 0-12.6 0C5.7 13.4 7.8 16.7 12 21z"/><circle cx="12" cy="10.4" r="2.3"/></symbol>
   <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="5" y="2.8" width="14" height="18.4" rx="2.4"/><path d="M8.5 7.5h7M8.5 11h7M8.5 15h3"/></symbol>
@@ -17,17 +18,23 @@
   <aside class="sidebar">
     <a class="wordmark" href="/app">Signum</a>
     <nav class="side-nav" aria-label="Console sections">
-      <a href="/app" class="{{ 'active' if active == 'overview' }}"><svg class="nav-icon" aria-hidden="true"><use href="#i-overview"></use></svg><span>Overview</span></a>
-      <a href="/app/transactions" class="{{ 'active' if active == 'transactions' }}"><svg class="nav-icon" aria-hidden="true"><use href="#i-transactions"></use></svg><span>Transactions</span></a>
-      <a href="/app/security-events" class="{{ 'active' if active == 'events' }}"><svg class="nav-icon" aria-hidden="true"><use href="#i-shield"></use></svg><span>Security events</span></a>
-      <a href="/app/locations" class="{{ 'active' if active == 'locations' }}"><svg class="nav-icon" aria-hidden="true"><use href="#i-pin"></use></svg><span>Locations</span></a>
-      <a href="/app/kiosks" class="{{ 'active' if active == 'kiosks' }}"><svg class="nav-icon" aria-hidden="true"><use href="#i-terminal"></use></svg><span>Kiosks</span></a>
-      {% if ctx.is_owner %}
-        <a href="/app/users" class="{{ 'active' if active == 'staff' }}"><svg class="nav-icon" aria-hidden="true"><use href="#i-users"></use></svg><span>Staff</span></a>
-        <a href="/app/audit" class="{{ 'active' if active == 'audit' }}"><svg class="nav-icon" aria-hidden="true"><use href="#i-list"></use></svg><span>Audit log</span></a>
+      <p class="side-nav-group">Daily</p>
+      <a href="/app" class="{{ 'active' if active == 'overview' }}"{% if active == 'overview' %} aria-current="page"{% endif %}><svg class="nav-icon" aria-hidden="true"><use href="#i-overview"></use></svg><span>Overview</span></a>
+      <a href="/app/transactions" class="{{ 'active' if active == 'transactions' }}"{% if active == 'transactions' %} aria-current="page"{% endif %}><svg class="nav-icon" aria-hidden="true"><use href="#i-transactions"></use></svg><span>Transactions</span></a>
+      <a href="/app/check" class="{{ 'active' if active == 'check' }}"{% if active == 'check' %} aria-current="page"{% endif %}><svg class="nav-icon" aria-hidden="true"><use href="#i-check"></use></svg><span>Staff check</span></a>
+      <a href="/app/security-events" class="{{ 'active' if active == 'events' }}"{% if active == 'events' %} aria-current="page"{% endif %}><svg class="nav-icon" aria-hidden="true"><use href="#i-shield"></use></svg><span>Security events</span></a>
+      <p class="side-nav-group">Setup</p>
+      <a href="/app/locations" class="{{ 'active' if active == 'locations' }}"{% if active == 'locations' %} aria-current="page"{% endif %}><svg class="nav-icon" aria-hidden="true"><use href="#i-pin"></use></svg><span>Locations</span></a>
+      <a href="/app/kiosks" class="{{ 'active' if active == 'kiosks' }}"{% if active == 'kiosks' %} aria-current="page"{% endif %}><svg class="nav-icon" aria-hidden="true"><use href="#i-terminal"></use></svg><span>Kiosks</span></a>
+      {% if ctx.is_owner or ctx.role == 'manager' %}
+        <a href="/app/users" class="{{ 'active' if active in ('staff', 'users') }}"{% if active in ('staff', 'users') %} aria-current="page"{% endif %}><svg class="nav-icon" aria-hidden="true"><use href="#i-users"></use></svg><span>Staff &amp; roles</span></a>
       {% endif %}
-      <a href="/app/settings" class="{{ 'active' if active == 'settings' }}"><svg class="nav-icon" aria-hidden="true"><use href="#i-gear"></use></svg><span>Settings</span></a>
-      <a href="/app/me" class="{{ 'active' if active == 'me' }}"><svg class="nav-icon" aria-hidden="true"><use href="#i-user"></use></svg><span>My account</span></a>
+      <p class="side-nav-group">Organisation</p>
+      <a href="/app/settings" class="{{ 'active' if active in ('settings', 'public_key') }}"{% if active in ('settings', 'public_key') %} aria-current="page"{% endif %}><svg class="nav-icon" aria-hidden="true"><use href="#i-gear"></use></svg><span>Organisation settings</span></a>
+      {% if ctx.is_owner %}
+        <a href="/app/audit" class="{{ 'active' if active == 'audit' }}"{% if active == 'audit' %} aria-current="page"{% endif %}><svg class="nav-icon" aria-hidden="true"><use href="#i-list"></use></svg><span>Audit log</span></a>
+      {% endif %}
+      <a href="/app/me" class="{{ 'active' if active == 'me' }}"{% if active == 'me' %} aria-current="page"{% endif %}><svg class="nav-icon" aria-hidden="true"><use href="#i-user"></use></svg><span>My account</span></a>
     </nav>
   </aside>
 
@@ -55,7 +62,7 @@
           {% block subhead %}{% endblock %}
         </div>
         <div class="head-tools">
-          {% if locations is defined %}
+          {% if locations is defined and selected is defined %}
             <form class="location-switch" method="get" action="{{ request.url.path }}">
               <label for="location-filter">Location</label>
               <select id="location-filter" name="location" data-autosubmit>
@@ -71,6 +78,7 @@
           {% endif %}
         </div>
       </header>
+      {% if saved_message is defined and saved_message %}<div class="banner banner-ok" role="status">{{ saved_message }}</div>{% endif %}
       {% block content %}{% endblock %}
     </main>
   </div>
@@ -84,7 +92,10 @@
   <div class="drawer-body" id="drawer-body"></div>
 </dialog>
 
-{% include "public/_footer.html" %}
+<footer class="lp-footer dash-footer">
+  <nav aria-label="Help"><a href="/safety">Safety</a><a href="/privacy">Privacy</a><a href="/faq">FAQ</a></nav>
+</footer>
 
-<script src="/static/ui.js?v=2"></script>
+<script src="/static/ui.js?v=3"></script>
+<script src="/static/secret_tools.js?v=1"></script>
 {% endblock %}

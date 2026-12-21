@@ -70,7 +70,7 @@ code.
 | `ENV` | yes | `prod` on a host. `prod` refuses to start with example secrets or an `http://` address. |
 | `APP_BASE_URL` | yes | Public address, no slash at the end, for example `https://signum.onrender.com`. Payment addresses and QR codes are built from it. |
 | `DATABASE_URL` | yes | PostgreSQL connection string. Paste the Neon string as it is. |
-| `SESSION_SECRET` | yes | At least 32 characters. Signs the session cookie. |
+| `SESSION_SECRET` | yes | At least 32 characters. Signs the session cookie and derives the daily key for the pseudonymous source references on security events. |
 | `PLATFORM_KEK` | yes | Base64 of exactly 32 bytes. Encrypts the signing keys. |
 | `PORT` | host sets it | The port uvicorn listens on. Render sets it for you. |
 | `TEST_DATABASE_URL` | tests only | A second database, so the tests never touch real data. |
@@ -92,7 +92,9 @@ The first line makes `SESSION_SECRET`. The second makes `PLATFORM_KEK`.
 
 **Keep `PLATFORM_KEK`.** It encrypts every organisation signing key. If it
 changes, the stored private keys cannot be read, and new codes will not match
-the public keys that phones have seen.
+the public keys that phones have seen. Changing `SESSION_SECRET` signs
+everyone out and makes new source references unlinkable to the old ones,
+because the daily hashing key is derived from it.
 
 `DATABASE_URL` accepts all of these forms, because the settings fix the driver
 and the TLS name for you:
@@ -144,11 +146,37 @@ Password for all: `correct horse battery staple`.
 | `viewer@evertas.test` | Evertas, UAB | read only |
 | `owner@krantas.test` | Krantas, UAB | second tenant |
 
-The operator console is at `/ops`. Make an operator:
+Registration is a step-by-step wizard: account, organisation
+(business-type template and optional logo), first location, optional
+first kiosk with editable amount presets (or skip it), then review
+and create in one transaction. The business type only pre-fills the
+kiosk template and is not stored, and there is no brand-colour
+setting yet. If a first kiosk is created its secret is shown once,
+then mandatory TOTP setup follows.
 
-```sql
-UPDATE users SET is_operator = true WHERE email = 'owner@krantas.test';
-```
+Two-factor authentication (TOTP) is mandatory for every real
+organisation account: registration and invitation acceptance force
+authenticator setup (QR scan, confirm, save the recovery codes)
+before the console opens, and every sign-in then needs the password
+and a 6-digit code, shown in a modal-style card after the password
+step, or one recovery code. It cannot be turned off; a new or lost
+phone is handled by reset/re-enrol with the password and a current
+code or recovery code, never the password alone. There are exactly
+two exemptions, both labelled in the interface, the privacy page and
+the manual: the seeded demo accounts above (marked as demo accounts
+by the seed at creation time, so the exemption cannot be claimed by
+registering a demo-looking email) and the operator, who signs in to
+`/ops` with the password only. `FEATURE_TOTP=0` is a documented
+emergency bypass only.
+
+The operator console is at `/ops`. The seed creates a separate
+operator account, `operator@signum.test`, with its own password
+(`SEED_OPERATOR_PASSWORD`, or a random one the seed prints once and
+keeps in the local `.demo.json`). A demo owner is never the operator:
+the public demo password cannot open `/ops`, and a demo account is
+refused there even if the operator flag is set on it. To make an
+operator by hand, use a dedicated account with no organisation
+membership, never a demo or tenant account.
 
 `.demo.json` holds the demo kiosk ids and secrets; it is ignored by git.
 
@@ -246,9 +274,10 @@ The seed prints the sign-ins:
 | `owner@evertas.test` | Owner, Evertas, UAB |
 | `manager@evertas.test` | Manager, one location |
 | `viewer@evertas.test` | Viewer, read only |
-| `owner@krantas.test` | Owner, Krantas, UAB (operator) |
+| `owner@krantas.test` | Owner, Krantas, UAB |
+| `operator@signum.test` | Operator, `/ops` only, separate password (see above) |
 
-The seed sets one password for every demo account; it is the `PASSWORD` value at
+The seed sets one password for every demo account (not the operator); it is the `PASSWORD` value at
 the top of `scripts/seed.py`, and the seed prints the sign-ins when it runs.
 
 The seed also writes `.demo.json` next to the scripts. That file is only for
@@ -369,7 +398,7 @@ app/
   models.py          the twelve records from the design
   access.py          the only module that scopes a query to a tenant
   deps.py            session, user, dashboard context, operator context
-  security/          passwords, cookie sessions, keys, payload, rate limits
+  security/          passwords, cookie sessions, keys, payload, rate limits, source references
   services/          orgs, kiosks, payments, demo, events, audit, risk, gateway
   routes/            public, auth, pay, kiosk, dash, operator
   templates/         Jinja pages
@@ -415,8 +444,16 @@ confirmations cannot both create a transaction. A unique index on
 `transactions.payment_request_id` is the second guard.
 
 Every refusal writes a `security_event` with a type, a time, the kiosk if it can
-be verified, and the source address. A kiosk named by an untrusted payload is
-stored separately as *claimed* and never linked as a record of that device.
+be verified, and a pseudonymous source reference. The raw IP address is never
+stored: the reference is a keyed hash of the normalised address (the full IPv4
+address, or the IPv6 /64 network), made with a key derived from
+`SESSION_SECRET` and the UTC day and bound to the organisation, so repeat
+attempts from one connection link for one day and no longer. It is masked
+after 30 days and its hash is removed by a cleanup that runs when new events
+are written; the events themselves are deleted by that cleanup after 365
+days. A successful scan writes no event and no source reference. A kiosk named
+by an untrusted payload is stored separately as *claimed* and never linked as
+a record of that device.
 
 ## 11. Attacks, measured
 
@@ -444,12 +481,19 @@ The scripts write their evidence to `../thesis_assets/evidence/` and
   values, with an `http://` base URL, or with a code lifetime above 300 seconds.
   The session cookie is `Secure` in production.
 - Passwords, kiosk secrets and invitation tokens are stored only as hashes. The
-  signing key is AES-256-GCM ciphertext under `PLATFORM_KEK`.
+  signing key is AES-256-GCM ciphertext under `PLATFORM_KEK`. The address behind a
+  security event is stored only as the daily-keyed pseudonymous hash
+  described above, never raw; the hosting provider's own access logs are
+  outside Signum and may still record addresses.
 - CSRF token on every state-changing console form; signed, `HttpOnly`,
   `SameSite=Lax` session cookie; strict CSP, no inline scripts or styles.
 - The rate limiter is in process. One server is the deployment; a second server
   would need a shared counter. Only failed kiosk authentication is counted, so a
-  busy kiosk cannot lock itself out.
+  busy kiosk cannot lock itself out. Address buckets group the same way the
+  source reference does: one IPv4 address per bucket, IPv6 addresses sharing a
+  /64 network in one bucket, an unusable address in its own hashed bucket and a
+  missing address in one shared `unknown` bucket. Bucket keys live only in
+  process memory, expired buckets are evicted, and the bucket count is capped.
 - The gateway is simulated and declines when the description starts with
   `decline`. No email is sent: invitation links are shown once and copied.
 
@@ -471,7 +515,7 @@ The console screenshots used by the thesis are in
 
 The landing-page hero is a slideshow of three photos made for this project and
 supplied by the author: `hero-selfservice.webp` (coffee counter),
-`hero-parking.webp` (parking kiosk) and `hero-store.webp` (shop checkout). They
+`hero-parking.webp` (parking kiosk). They
 are 1344 px wide, stored as WebP. Only the first photo loads at page start; the
 other two load from the page script.
 
@@ -484,15 +528,14 @@ do not require attribution. The credit is given here.
 |---|---|---|---|
 | `hero-selfservice.webp` | A woman scans a QR code at a self-service coffee counter. | Author | Own work |
 | `hero-parking.webp` | A woman scans a QR code at a rooftop parking kiosk at dusk. | Author | Own work |
-| `hero-store.webp` | A woman pays by QR code at a self-service checkout. | Author | Own work |
 | `signin-desk.webp` | A calm shop desk with an open laptop, a card terminal and a mug. | Author | Own work |
 | `safety-verify.webp` | A hand holds a phone with a green tick beside a payment terminal. | Author | Own work |
 | `kiosk-enrol.webp` | A small kiosk on a stand is set up on a counter. | Author | Own work |
 | `kiosk-connect.webp` | A kiosk screen with a QR code and a phone held toward it. | Author | Own work |
 | `error-500.webp` | A quiet small shop after closing, with the shutter half down. | Author | Own work |
-| `kiosk-bg-cafe.webp` | An empty self-service coffee counter, a built-in kiosk scene. | Author | Own work |
-| `kiosk-bg-parking.webp` | An empty rooftop car park at dusk, a built-in kiosk scene. | Author | Own work |
-| `kiosk-bg-store.webp` | An empty small self-service shop, a built-in kiosk scene. | Author | Own work |
+| `kiosk-bg-cafe.webp` | Cafe with customers, a built-in kiosk scene. | Author | Own work |
+| `kiosk-bg-parking.webp` | Parking area with cars, a built-in kiosk scene. | Author | Own work |
+| `kiosk-bg-library.webp` | Library with people reading, a built-in kiosk scene. | Author | Own work |
 | `register-shop.webp` | Two shop owners stand behind their counter with a card terminal. | Pexels contributor | Pexels License |
 | `verify-qr.webp` | A customer scans a QR code on a phone at a card terminal. | Pexels contributor | Pexels License |
 | `receipt-ledger.webp` | A handwritten restaurant bill in an open wooden bill folder. | Pexels contributor | Pexels License |

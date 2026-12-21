@@ -22,4 +22,4 @@ async def test_fr_09_refusal_page_has_no_payment_control(client):
     assert 'id="paybutton"' not in refusal.text
     assert "/pay/session" not in refusal.text
     assert "There is no payment control on this page." in refusal.text
-    assert "No payment was taken." in refusal.text
+    assert "No payment was taken from this phone." in refusal.text

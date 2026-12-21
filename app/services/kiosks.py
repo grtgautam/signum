@@ -2,7 +2,7 @@
 
 import re
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,21 +12,22 @@ from ..access import Ctx
 from ..ids import new_id
 from ..models import Kiosk, Location, Organisation
 from ..security import keys
-from . import audit, screen
+from . import audit, kiosk_context, screen
 
 MAX_AMOUNT_MINOR = 99_999_999
 MAX_PRESETS = 6
+MAX_PRESET_DURATION_MINUTES = 43200  # 30 days
 # The built-in screen scenes that ship with the app. A scene is only a file name;
 # an uploaded picture still wins over it.
 SCENES = {
     "cafe": "kiosk-bg-cafe.webp",
     "parking": "kiosk-bg-parking.webp",
-    "store": "kiosk-bg-store.webp",
+    "library": "kiosk-bg-library.webp",
 }
 SCENE_LABELS = {
-    "cafe": "Coffee counter",
-    "parking": "Rooftop car park",
-    "store": "Small self-service shop",
+    "cafe": "Cafe",
+    "parking": "Parking",
+    "library": "Library",
 }
 MODES = {"fixed": "fixed", "customer": "customer"}
 _AMOUNT = re.compile(r"^\d{1,6}([.,]\d{1,2})?$")
@@ -47,9 +48,18 @@ class AmountSettings:
     presets: list[dict] = field(default_factory=list)
 
 
+def _form_text(value, what: str) -> str:
+    """Form text, or a form error when a forged post sends a file instead."""
+    if value is None:
+        return ""
+    if not isinstance(value, str):
+        raise KioskError(f"The {what} must be text.")
+    return value.replace("\x00", "")
+
+
 def parse_amount(text: str | None, *, what: str = "amount") -> int | None:
     """"3.50" or "3,50" to 350. Empty is None; anything else is a form error."""
-    raw = (text or "").strip().replace(",", ".")
+    raw = _form_text(text, what).strip().replace(",", ".")
     if not raw:
         return None
     if not _AMOUNT.match(raw):
@@ -61,12 +71,49 @@ def parse_amount(text: str | None, *, what: str = "amount") -> int | None:
     return minor
 
 
+def parse_preset_duration(value, *, index: int) -> int | None:
+    """Optional preset validity in whole minutes, 1 to 43200.
+
+    Empty means the preset carries no duration at all (and no
+    ``duration_minutes`` key is stored). Anything that is not a plain
+    whole number in range is a form error, never silently dropped:
+    a mistyped duration would otherwise turn a timed parking tariff
+    into an untimed payment staff cannot check.
+    """
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        raise KioskError(
+            f"Preset {index + 1} duration must be whole minutes, "
+            f"1 to {MAX_PRESET_DURATION_MINUTES}, or empty."
+        )
+    if isinstance(value, int):
+        minutes = value
+    else:
+        raw = _form_text(value, "preset duration").strip()
+        if not raw:
+            return None
+        if not re.fullmatch(r"[0-9]+", raw):
+            raise KioskError(
+                f"Preset {index + 1} duration must be whole minutes, "
+                f"1 to {MAX_PRESET_DURATION_MINUTES}, or empty."
+            )
+        minutes = int(raw)
+    if not 1 <= minutes <= MAX_PRESET_DURATION_MINUTES:
+        raise KioskError(
+            f"Preset {index + 1} duration must be whole minutes, "
+            f"1 to {MAX_PRESET_DURATION_MINUTES}, or empty."
+        )
+    return minutes
+
+
 def parse_amount_settings(
     *, amount_mode: str = "customer", fixed_amount: str | None = None,
     fixed_label: str | None = None, max_amount: str | None = None,
     preset_labels: list[str] | None = None, preset_amounts: list[str] | None = None,
+    preset_durations: list | None = None,
 ) -> AmountSettings:
-    mode = (amount_mode or "customer").strip().lower()
+    mode = (_form_text(amount_mode, "amount mode") or "customer").strip().lower()
     if mode not in MODES:
         raise KioskError("Choose a fixed amount or an amount the customer picks.")
 
@@ -79,16 +126,24 @@ def parse_amount_settings(
         fixed_minor = parse_amount(fixed_amount, what="fixed amount")
         if fixed_minor is None:
             raise KioskError("A fixed kiosk needs an amount.")
-        label = (fixed_label or "").strip()[:80] or None
+        label = _form_text(fixed_label, "service label").strip()[:80] or None
         if label is None:
             raise KioskError("A fixed kiosk needs a short service label.")
     else:
         labels = list(preset_labels or [])
         amounts = list(preset_amounts or [])
-        for index in range(max(len(labels), len(amounts))):
-            name = (labels[index] if index < len(labels) else "").strip()[:60]
+        durations = list(preset_durations or [])
+        seen: dict[tuple[str, int], int | None] = {}
+        for index in range(max(len(labels), len(amounts), len(durations))):
+            name = _form_text(
+                labels[index] if index < len(labels) else "", "preset label"
+            ).strip()[:60]
             value = amounts[index] if index < len(amounts) else ""
-            if not name and not (value or "").strip():
+            duration = parse_preset_duration(
+                durations[index] if index < len(durations) else None, index=index
+            )
+            if not name and not _form_text(value, "preset amount").strip() \
+                    and duration is None:
                 continue
             if not name:
                 raise KioskError(f"Preset {index + 1} needs a label.")
@@ -97,7 +152,20 @@ def parse_amount_settings(
                 raise KioskError(f"Preset {index + 1} needs an amount.")
             if ceiling is not None and preset_minor > ceiling:
                 raise KioskError(f"Preset {index + 1} is above the maximum amount.")
-            presets.append({"label": name, "amount_minor": preset_minor})
+            # Issue matches a preset by exact label + amount, so the
+            # same pair with two different durations would be
+            # ambiguous. Refuse it here instead of guessing later.
+            key = (name, preset_minor)
+            if key in seen and seen[key] != duration:
+                raise KioskError(
+                    "Two presets with the same label and amount must "
+                    "have the same duration."
+                )
+            seen[key] = duration
+            preset = {"label": name, "amount_minor": preset_minor}
+            if duration is not None:
+                preset["duration_minutes"] = duration
+            presets.append(preset)
         if len(presets) > MAX_PRESETS:
             raise KioskError(f"A kiosk can hold {MAX_PRESETS} presets.")
 
@@ -132,7 +200,7 @@ def apply_amount_settings(kiosk: Kiosk, values: AmountSettings) -> list[str]:
 
 def parse_scene(value: str | None) -> str | None:
     """An empty value is the default scene; anything else must be a known scene."""
-    raw = (value or "").strip().lower()
+    raw = _form_text(value, "screen scene").strip().lower()
     if not raw:
         return None
     if raw not in SCENES:
@@ -152,7 +220,7 @@ def scene_url(kiosk: Kiosk) -> str | None:
     if kiosk.background_image and kiosk.background_updated_at:
         return f"/kiosk/{kiosk.id}/background?v={int(kiosk.background_updated_at.timestamp())}"
     name = SCENES.get(kiosk.background_scene or "")
-    return f"/static/img/{name}" if name else None
+    return f"/static/img/{name}?v=2" if name else None
 
 
 def set_background(kiosk: Kiosk, blob: bytes, mime: str) -> None:
@@ -185,12 +253,16 @@ class KioskAuth:
     kiosk: Kiosk
     location: Location
     organisation: Organisation
+    # True when authenticate() moved last_seen_at and the caller must commit
+    # for the heartbeat to survive the request.
+    seen_updated: bool = False
 
 
 async def enrol(
     session: AsyncSession, ctx: Ctx, *, location_id: str, name: str,
     amounts: AmountSettings | None = None, background: bytes | None = None,
     scene: str | None = None,
+    context: kiosk_context.ContextSettings | None = None,
 ) -> tuple[Kiosk, str]:
     # The column holds 120 characters. Refuse a long name here so a forged form
     # post is a form error and never a database error.
@@ -217,6 +289,8 @@ async def enrol(
     )
     if amounts is not None:
         apply_amount_settings(kiosk, amounts)
+    if context is not None:
+        kiosk_context.apply_context_settings(kiosk, context)
     if scene:
         apply_scene(kiosk, scene)
     if background:
@@ -246,16 +320,25 @@ async def rotate_secret(session: AsyncSession, ctx: Ctx, kiosk_id: str) -> tuple
 
 
 async def set_status(session: AsyncSession, ctx: Ctx, kiosk_id: str, status: str) -> Kiosk:
-    if status not in {"disabled", "revoked"}:
+    """Move a kiosk between active, disabled and revoked.
+
+    Disabling is reversible: a disabled kiosk can be enabled again and keeps
+    its secret, settings and history. Revoking is final. A move to the status
+    the kiosk already has is refused, so it writes no second audit row.
+    """
+    if status not in {"active", "disabled", "revoked"}:
         raise KioskError("Unknown kiosk status.")
     kiosk = await access.get_kiosk(session, ctx, kiosk_id)
     if kiosk.status == "revoked":
         raise KioskError("A revoked kiosk cannot be changed.")
+    if kiosk.status == status:
+        raise KioskError(f"This kiosk is already {status}.")
     kiosk.status = status
     if status == "revoked":
         kiosk.revoked_at = datetime.now(timezone.utc)
+    action = "kiosk.enabled" if status == "active" else f"kiosk.{status}"
     await audit.write(session, organisation_id=ctx.org_id, actor_user_id=ctx.user.id,
-                      action=f"kiosk.{status}", target=kiosk.name)
+                      action=action, target=kiosk.name)
     await session.commit()
     return kiosk
 
@@ -289,5 +372,19 @@ async def authenticate(session: AsyncSession, header: str | None) -> KioskAuth |
     if location is None or organisation is None:
         return None
 
-    kiosk.last_seen_at = datetime.now(timezone.utc)
-    return KioskAuth(kiosk=kiosk, location=location, organisation=organisation)
+    # Heartbeat, throttled: the screen polls a code every second and refreshes
+    # itself about every 30 seconds when idle, but last_seen_at only needs to
+    # move often enough for the dashboard to tell a live kiosk from a stale
+    # one. Twenty seconds keeps every idle refresh a write and the per-second
+    # polls read-only.
+    now = datetime.now(timezone.utc)
+    seen = kiosk.last_seen_at
+    if seen is not None and seen.tzinfo is None:
+        seen = seen.replace(tzinfo=timezone.utc)
+    seen_updated = seen is None or now - seen >= timedelta(seconds=20)
+    if seen_updated:
+        kiosk.last_seen_at = now
+    return KioskAuth(
+        kiosk=kiosk, location=location, organisation=organisation,
+        seen_updated=seen_updated,
+    )

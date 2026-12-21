@@ -1,0 +1,4 @@
+{# One trust line + link on phone pages. The full rule lives on /safety;
+   repeating the whole trust block here pushed the check and the Pay
+   button down and duplicated the safety button on dead ends. #}
+<p class="pay-trust-line">{% if lang == 'lt' %}Niekada nemokėkite pagal QR kodo nuotrauką, atspausdintą kodą ar lipduką. <a href="/safety?lang=lt">Kaip patikrinti kodą</a>{% else %}Never pay from a photo, printout or sticker of a QR code. <a href="/safety">How to check a code</a>{% endif %}</p>

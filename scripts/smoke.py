@@ -91,8 +91,13 @@ def main() -> int:
     check("a request without a credential is refused", r.status_code == 401, f"HTTP {r.status_code}")
 
     # --------------------------------------------------------- issue a code
+    # Kiosk 1 is the parking kiosk: it asks for a plate, and the
+    # description must be one of its tariff presets.
     r = client.post("/kiosk/api/codes", headers=auth,
-                    json={"amount_minor": 250, "currency": "EUR", "description": "Smoke test"})
+                    json={"amount_minor": 250, "currency": "EUR",
+                          "description": "Parking 30 minutes",
+                          "context_value": "SMK 001",
+                          "idempotency_key": "smoke-" + __import__("secrets").token_hex(8)})
     ok = check("the kiosk receives a signed code", r.status_code == 200, f"HTTP {r.status_code}")
     if not ok:
         return 1
@@ -115,7 +120,7 @@ def main() -> int:
     phone = httpx.Client(base_url=base, timeout=15, follow_redirects=True)
     r = phone.get(path_of(address, base))
     check("the address opens the payment page", r.status_code == 200, f"HTTP {r.status_code}")
-    check("the page states that the code was verified", "Code verified" in r.text)
+    check("the page states that the code was verified", "Server verified this code" in r.text)
     check("the page shows the signed amount", "2.50" in r.text)
     check("the page shows the reference from the payload", ref in r.text)
 
@@ -126,7 +131,7 @@ def main() -> int:
     r = phone.post("/pay/session/pay")
     check("the payment completes", r.status_code == 200 and "Payment complete" in r.text,
           f"HTTP {r.status_code}")
-    shown = re.search(r"<dt>Reference</dt>\s*<dd>([^<]+)</dd>", r.text)
+    shown = re.search(r"<dt>Reference</dt>\s*<dd[^>]*>([^<]+)</dd>", r.text)
     check("the result page shows a transaction reference",
           bool(shown) and len(shown.group(1).strip()) == 9,
           shown.group(1).strip() if shown else "not found")
@@ -188,12 +193,18 @@ def main() -> int:
           r.status_code == 200 and 'action="/app/settings/name"' in r.text,
           f"HTTP {r.status_code}")
 
+    # CSV export is POST-only, and the demo sandbox refuses it: the
+    # seeded demo owner can browse but cannot export.
     r = console.get("/app/transactions/export")
-    first_line = r.text.splitlines()[0] if r.text else ""
-    check("the owner downloads the transactions as CSV",
-          r.status_code == 200
-          and r.headers.get("content-type", "").startswith("text/csv")
-          and first_line.startswith("created_at,amount,currency,status"),
+    check("CSV export is not a GET download", r.status_code == 405,
+          f"HTTP {r.status_code}")
+    txn_page = console.get("/app/transactions")
+    txn_token = re.search(r'name="csrf" value="([^"]+)"', txn_page.text)
+    r = console.post(
+        "/app/transactions/export",
+        data={"csrf": txn_token.group(1) if txn_token else ""},
+    )
+    check("the demo sandbox refuses CSV export", r.status_code == 403,
           f"HTTP {r.status_code}")
 
     # ------------------------------------------------------ operator console
@@ -201,10 +212,12 @@ def main() -> int:
     ops_page = ops.get("/signin")
     ops_token = re.search(r'name="csrf" value="([^"]+)"', ops_page.text)
     if ops_token:
+        operator = demo.get("operator") or {}
         ops.post(
             "/signin",
-            data={"email": demo["organisations"][1]["owner"],
-                  "password": demo["password"], "csrf": ops_token.group(1)},
+            data={"email": operator.get("email", ""),
+                  "password": operator.get("password", ""),
+                  "csrf": ops_token.group(1)},
         )
     r = ops.get("/ops")
     check("the operator console lists the operator actions",

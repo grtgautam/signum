@@ -1,39 +1,50 @@
+{% set lang = 'lt' if request.query_params.get('lang') == 'lt' else 'en' %}
+{% set lang_q = '?lang=lt' if lang == 'lt' else '' %}
 <footer class="lp-footer">
   <div class="lp-wrap lp-footer-grid">
     <div class="lp-footer-brand">
-      <a class="wordmark" href="/">Signum</a>
+      <a class="wordmark" href="/{{ lang_q }}">Signum</a>
+      {% if lang == 'lt' %}
+      <p>Pasirašyti, vienkartiniai QR mokėjimo kodai parduotuvių kasoms ir savitarnos kioskams.</p>
+      <p class="lp-footer-small">ECDSA P-256. 90 sekundžių. Vienas naudojimas.</p>
+      {% else %}
       <p>Signed, single-use QR payment codes for shop counters and self-service kiosks.</p>
       <p class="lp-footer-small">ECDSA P-256. 90 seconds. One use.</p>
+      {% endif %}
     </div>
 
     <div class="lp-footer-col">
-      <h3>Product</h3>
+      <h3>{% if lang == 'lt' %}Produktas{% else %}Product{% endif %}</h3>
       <ul>
-        <li><a href="/how">How it works</a></li>
-        <li><a href="/safety">Safety</a></li>
-        <li><a href="/kiosk">Kiosk mode</a></li>
+        <li><a href="/how{{ lang_q }}">{% if lang == 'lt' %}Kaip tai veikia{% else %}How it works{% endif %}</a></li>
+        <li><a href="/safety{{ lang_q }}">{% if lang == 'lt' %}Saugumas{% else %}Safety{% endif %}</a></li>
+        <li><a href="/kiosk">{% if lang == 'lt' %}Kiosko režimas{% else %}Kiosk mode{% endif %}</a></li>
       </ul>
     </div>
 
     <div class="lp-footer-col">
-      <h3>More</h3>
+      <h3>{% if lang == 'lt' %}Daugiau{% else %}More{% endif %}</h3>
       <ul>
-        <li><a href="/privacy">Privacy</a></li>
-        <li><a href="/faq">FAQ</a></li>
+        <li><a href="/privacy{{ lang_q }}">{% if lang == 'lt' %}Privatumas{% else %}Privacy{% endif %}</a></li>
+        <li><a href="/faq{{ lang_q }}">{% if lang == 'lt' %}DUK{% else %}FAQ{% endif %}</a></li>
+        <li><a href="/terms{{ lang_q }}">{% if lang == 'lt' %}Sąlygos{% else %}Terms{% endif %}</a></li>
       </ul>
     </div>
 
     <div class="lp-footer-col">
-      <h3>Account</h3>
+      <h3>{% if lang == 'lt' %}Paskyra{% else %}Account{% endif %}</h3>
       <ul>
-        <li><a href="/signin">Sign in</a></li>
-        <li><a href="/register">Create an account</a></li>
+        <li><a href="/signin">{% if lang == 'lt' %}Prisijungti{% else %}Sign in{% endif %}</a></li>
+        <li><a href="/register">{% if lang == 'lt' %}Sukurti paskyrą{% else %}Create organisation account{% endif %}</a></li>
       </ul>
     </div>
   </div>
 
   <div class="lp-wrap lp-footer-bottom">
-    <p>&copy; 2026 Signum. Payment gateway simulated. No real charges and no card data.</p>
-    <p>A signature proves who wrote a code. It cannot stop a sticker that sends the phone elsewhere.</p>
+    {% if lang == 'lt' %}
+    <p>&copy; 2026 Signum. Mokėjimai imituojami &mdash; jokių tikrų nuskaičiavimų.</p>
+    {% else %}
+    <p>&copy; 2026 Signum. Payments simulated &mdash; no real charges.</p>
+    {% endif %}
   </div>
 </footer>

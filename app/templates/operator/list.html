@@ -1,107 +1,316 @@
 {% extends "base.html" %}
-{% block title %}Operations · Signum{% endblock %}
+{% block title %}Operator overview · Signum{% endblock %}
 {% block body_class %}page-ops{% endblock %}
 {% block body %}
-<div class="ops-shell">
-  <header class="ops-head">
-    <div>
-      <p class="ops-kicker">Platform operations</p>
-      <a class="wordmark" href="/ops">Signum</a>
-    </div>
-    <div class="head-tools">
-      <span class="who">{{ user.email }}</span>
-      <a class="btn btn-quiet btn-sm" href="/app/me/password">Change password</a>
-      <form method="post" action="/signout">
-        <input type="hidden" name="csrf" value="{{ csrf }}">
-        <button class="btn btn-quiet btn-sm" type="submit">Sign out</button>
-      </form>
-    </div>
-  </header>
+<div class="ops-app">
+  <aside class="ops-side">
+    <a class="wordmark" href="/">Signum</a>
+    <p class="ops-side-kicker">Operator console</p>
+    <nav class="ops-nav" aria-label="Operator console sections">
+      <p class="ops-nav-group">Console</p>
+      <a href="#overview" class="active" data-ops-link="overview" aria-current="true"><span>Overview</span></a>
+      <a href="#organisations" data-ops-link="organisations"><span>Organisations</span></a>
+      <a href="#pricing" data-ops-link="pricing"><span>Pricing</span></a>
+      <a href="#activity" data-ops-link="activity"><span>Activity</span></a>
+      <p class="ops-nav-group">Account</p>
+      <a href="/app/me/password"><span>Change password</span></a>
+      <a href="/app/me/totp"><span>Two-factor authentication</span></a>
+    </nav>
+  </aside>
 
-  <h1 class="h2">Platform health</h1>
-  <p class="muted small">This console lists organisations and can suspend or reactivate one. It cannot read payments, staff or kiosk records from a tenant.</p>
+  <div class="ops-main">
+    <header class="ops-top">
+      <div class="ops-top-org">
+        <span class="ops-top-label">Platform operations</span>
+        <strong>Operator console</strong>
+      </div>
+      <div class="head-tools">
+        <span class="ops-user">{{ user.email }}</span>
+        <form method="post" action="/signout">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="btn btn-quiet btn-sm" type="submit">Sign out</button>
+        </form>
+      </div>
+    </header>
 
-  <div class="health-grid">
-    <div class="health-item">
-      <p class="stat-label">Database</p>
-      <strong class="{{ 'health-ok' if db_ok else 'health-bad' }}">{{ 'Reachable' if db_ok else 'Unreachable' }}</strong>
-      <p class="small muted">{{ db_ms }} ms</p>
-    </div>
-    <div class="health-item">
-      <p class="stat-label">Organisations</p>
-      <strong>{{ orgs | length }}</strong>
-      <p class="small muted">Tenants on this installation</p>
-    </div>
-    <div class="health-item">
-      <p class="stat-label">Kiosks enrolled</p>
-      <strong>{{ total_kiosks }}</strong>
-      <p class="small muted">Platform count, no tenant detail</p>
-    </div>
-    <div class="health-item">
-      <p class="stat-label">Application uptime</p>
-      <strong>{{ uptime_minutes }} min</strong>
-      <p class="small muted">Since this process started</p>
-    </div>
+    <main class="ops-content">
+      <section class="ops-section" id="overview">
+        <header class="ops-section-head">
+          <div>
+            <p class="ops-eyebrow">Overview</p>
+            <h1 class="ops-h1">Platform health</h1>
+          </div>
+        </header>
+
+        <p class="ops-note" role="note"><strong>Operator view:</strong> named organisation aggregates only — no payer data, plates, orders, payment references, descriptions or raw IP. Payments and billing are simulated; no billing is connected. <strong>Operator exemption:</strong> password only. <a href="/privacy#limits">Privacy: limits of this demo</a></p>
+
+        <div class="ops-cards ops-cards-4">
+          <div class="ops-card">
+            <p class="ops-card-label">Database</p>
+            <strong class="ops-card-value {{ 'health-ok' if db_ok else 'health-bad' }}">{{ 'Reachable' if db_ok else 'Unreachable' }}</strong>
+            <p class="ops-card-cap">{{ db_ms }} ms</p>
+          </div>
+          <div class="ops-card">
+            <p class="ops-card-label">Organisations (non-demo)</p>
+            <strong class="ops-card-value">{{ totals.organisations }}</strong>
+            <p class="ops-card-cap">{{ totals.organisations_by_status.get('active', 0) }} active &middot; {{ totals.organisations_by_status.get('suspended', 0) }} suspended &middot; {{ totals.organisations_by_status.get('closed', 0) }} closed &middot; {{ totals.dormant_organisations }} dormant</p>
+          </div>
+          <div class="ops-card">
+            <p class="ops-card-label">Kiosks enrolled (non-demo)</p>
+            <strong class="ops-card-value">{{ totals.total_kiosks }}</strong>
+            <p class="ops-card-cap">{{ totals.active_kiosks }} active &middot; {{ totals.billable_kiosks }} billable &middot; {{ totals.stale_kiosks }} stale (seen over 7 days ago) &middot; {{ totals.never_connected_kiosks }} not connected yet</p>
+          </div>
+          <div class="ops-card">
+            <p class="ops-card-label">Estimated monthly price (non-demo, proposal, simulated, not billed)</p>
+            <strong class="ops-card-value">{{ totals.estimated_subscription_minor | money }}</strong>
+            <p class="ops-card-cap">Ex-VAT. Suspended or closed organisations estimate at EUR 0.</p>
+          </div>
+        </div>
+
+        <div class="ops-subhead">
+          <h2 class="ops-h2">Payments and activity (non-demo)</h2>
+          <span class="ops-h2-meta">{{ window_labels[window] }}</span>
+        </div>
+        <p class="muted small">All numbers in this section and the cards above are non-demo only, unless a card says otherwise. The demo subtotal is shown separately below.</p>
+
+        <div class="ops-filters">
+          <div class="ops-filter-row">
+            <span class="ops-filter-label">Window</span>
+            <nav class="ops-chips" aria-label="Time window">
+              {% for w in windows %}
+              <a href="/ops?window={{ w }}&amp;sort={{ sort }}{% if q %}&amp;q={{ q | urlencode }}{% endif %}"{% if w == window %} class="active" aria-current="page"{% endif %}>{{ window_labels[w] }}</a>
+              {% endfor %}
+            </nav>
+          </div>
+          <div class="ops-filter-row">
+            <span class="ops-filter-label">Sort organisations</span>
+            <nav class="ops-chips" aria-label="Sort organisations">
+              {% for s in sorts %}
+              <a href="/ops?window={{ window }}&amp;sort={{ s }}{% if q %}&amp;q={{ q | urlencode }}{% endif %}"{% if s == sort %} class="active" aria-current="true"{% endif %}>{{ sort_labels[s] }}</a>
+              {% endfor %}
+            </nav>
+          </div>
+        </div>
+
+        <div class="ops-cards">
+          <div class="ops-card">
+            <p class="ops-card-label">Approved volume (non-demo, simulated)</p>
+            <strong class="ops-card-value">{{ totals.approved_volume_minor | money }}</strong>
+            <p class="ops-card-cap">{{ totals.approved_eur_count }} approved payment{% if totals.approved_eur_count != 1 %}s{% endif %} in EUR{% if totals.approved_count != totals.approved_eur_count %} &middot; {{ totals.approved_count }} approved (all currencies){% endif %}{% for currency, other in totals.other_currencies.items() %} &middot; plus {{ other.approved_volume_minor | money(currency) }} ({{ other.approved_count }} approved, shown separately, not in the euro total){% endfor %}. Not revenue.</p>
+          </div>
+          <div class="ops-card">
+            <p class="ops-card-label">Declined payments (non-demo)</p>
+            <strong class="ops-card-value">{{ totals.declined_count }}</strong>
+            <p class="ops-card-cap">Count only; simulator declines are a test trigger, not a quality rate.</p>
+          </div>
+          <div class="ops-card">
+            <p class="ops-card-label">Funnel issued → scanned → paid (non-demo)</p>
+            <strong class="ops-card-value">{{ totals.issued }} → {{ totals.scanned }} → {{ totals.paid }}</strong>
+            <p class="ops-card-cap">{{ totals.expired }} expired &middot; counts only, no conversion percentage</p>
+          </div>
+          <div class="ops-card">
+            <p class="ops-card-label">Needs attention (non-demo)</p>
+            <strong class="ops-card-value">{{ totals.stale_kiosks }} stale &middot; {{ totals.never_connected_kiosks }} not connected yet</strong>
+            <p class="ops-card-cap">{{ totals.over_limit_organisations }} over proposed estate limit &middot; {{ totals.pending_invites }} pending invites &middot; {{ totals.stuck_paying }} stuck paying</p>
+          </div>
+        </div>
+
+        {% if totals.unattributed_security_events %}
+        <p class="muted small">Unattributed security events (no organisation or bad signature): {{ totals.unattributed_security_events }} all time, {{ totals.unattributed_security_events_7d }} in the last 7 days. These are separate from the non-demo totals and demo subtotal.</p>
+        {% endif %}
+        <div class="ops-card ops-card-demo">
+          <p class="ops-card-label">Demo subtotal (seed data, excluded from the non-demo totals above)</p>
+          <p class="small">Demo only: payments and billing are simulated. {{ demo_totals.organisations }} demo organisation{% if demo_totals.organisations != 1 %}s{% endif %} &middot; {{ demo_totals.total_kiosks }} kiosks &middot; {{ demo_totals.active_kiosks }} active &middot; {{ demo_totals.stale_kiosks }} stale &middot; {{ demo_totals.never_connected_kiosks }} not connected yet</p>
+          <p class="small">Approved volume (simulated): {{ demo_totals.approved_volume_minor | money }} ({{ demo_totals.approved_eur_count }} approved payment{% if demo_totals.approved_eur_count != 1 %}s{% endif %}) &middot; {{ demo_totals.declined_count }} declined &middot; funnel {{ demo_totals.issued }} → {{ demo_totals.scanned }} → {{ demo_totals.paid }} &middot; {{ demo_totals.expired }} expired</p>
+          <p class="small">Estimated monthly price (demo, proposal, simulated, not billed): {{ demo_totals.estimated_subscription_minor | money }}</p>
+        </div>
+      </section>
+
+      <section class="ops-section" id="organisations">
+        <header class="ops-section-head">
+          <div>
+            <p class="ops-eyebrow">Organisations</p>
+            <h2 class="ops-h2">Organisations</h2>
+          </div>
+          <form method="get" action="/ops" class="ops-search">
+            <input type="hidden" name="window" value="{{ window }}">
+            <input type="hidden" name="sort" value="{{ sort }}">
+            <label class="sr-only" for="ops-q">Search organisation name or ID</label>
+            <input id="ops-q" name="q" value="{{ q }}" placeholder="Search name or ID">
+            <button class="btn btn-secondary btn-sm" type="submit">Search</button>
+          </form>
+        </header>
+
+        {% if q %}<p class="ops-hint" role="note">Search filters the organisation rows below only. The totals above are unfiltered and describe the whole platform.</p>{% endif %}
+
+        {% if rows %}
+        <div class="ops-orgs">
+          {% for row in rows %}
+          <article class="ops-org">
+            <header class="ops-org-head">
+              <div class="ops-org-id">
+                <h3 class="ops-org-name">{{ row.name }}</h3>
+                <p class="ops-org-meta">Organisation ID <span class="mono">{{ row.organisation_id }}</span> &middot; since {{ row.created_at | local_time }}</p>
+                <div class="ops-badges">
+                  <span class="badge {{ 'badge-ok' if row.status == 'active' else 'badge-warn' }}">{{ row.status }}</span>
+                  {% if row.is_demo %}<span class="badge badge-warn">Demo &mdash; excluded from non-demo totals</span>{% endif %}
+                  {% if row.is_dormant(now) %}<span class="badge badge-warn">dormant</span>{% endif %}
+                  {% if row.signing_key_age_days(now) is not none %}<span class="badge badge-muted">signing key {{ row.signing_key_age_days(now) }} days old</span>{% endif %}
+                </div>
+              </div>
+              <div class="ops-org-action">
+                {% if row.status == 'active' %}
+                <form method="post" action="/ops/organisations/{{ row.organisation_id }}/suspend" class="inline-form"
+                      data-confirm="Suspend this organisation? Its kiosks cannot issue codes and scans are refused. The dashboard stays readable.">
+                  <input type="hidden" name="csrf" value="{{ csrf }}">
+                  <button class="btn btn-secondary btn-sm" type="submit">Suspend</button>
+                </form>
+                {% else %}
+                <form method="post" action="/ops/organisations/{{ row.organisation_id }}/reactivate" class="inline-form"
+                      data-confirm="{{ 'Reopen this organisation?' if row.status == 'closed' else 'Reactivate this organisation?' }} Its kiosks can issue codes again.">
+                  <input type="hidden" name="csrf" value="{{ csrf }}">
+                  <button class="btn btn-secondary btn-sm" type="submit">{{ 'Reopen' if row.status == 'closed' else 'Reactivate' }}</button>
+                </form>
+                {% endif %}
+              </div>
+            </header>
+
+            <dl class="ops-org-stats">
+              <div>
+                <dt>Approved volume (simulated, {{ window_labels[window] | lower }})</dt>
+                <dd>{{ row.approved_volume_minor | money }}
+                  <span class="ops-stat-sub">{{ row.approved_eur_count }} approved payment{% if row.approved_eur_count != 1 %}s{% endif %} in EUR{% if row.approved_count != row.approved_eur_count %} &middot; {{ row.approved_count }} approved (all currencies){% endif %}{% for currency, other in row.other_currencies.items() %} &middot; plus {{ other.approved_volume_minor | money(currency) }} ({{ other.approved_count }} approved, shown separately){% endfor %}</span>
+                </dd>
+              </div>
+              <div>
+                <dt>Declined ({{ window_labels[window] | lower }})</dt>
+                <dd>{{ row.declined_count }}</dd>
+              </div>
+              <div>
+                <dt>Funnel ({{ window_labels[window] | lower }})</dt>
+                <dd>{{ row.issued }} → {{ row.scanned }} → {{ row.paid }}
+                  <span class="ops-stat-sub">{{ row.expired }} expired &middot; counts only</span>
+                </dd>
+              </div>
+              <div>
+                <dt>Estate and members</dt>
+                <dd>{{ row.active_kiosks }} active kiosk{% if row.active_kiosks != 1 %}s{% endif %} / {{ row.active_locations }} active location{% if row.active_locations != 1 %}s{% endif %} / {{ row.active_members }} member{% if row.active_members != 1 %}s{% endif %}
+                  <span class="ops-stat-sub">{{ row.billable_kiosks }} billable kiosks &middot; {{ row.billable_locations }} billable locations &middot; {{ row.total_kiosks }} total &middot; {{ row.disabled_kiosks }} disabled &middot; {{ row.revoked_kiosks }} revoked<br>{{ row.stale_kiosks }} stale (seen over 7 days ago) &middot; {{ row.never_connected_kiosks }} not connected yet<br>{% for role, n in row.members_by_role.items() %}{{ n }} {{ role|capitalize }}{% if not loop.last %} &middot; {% endif %}{% endfor %} &middot; {{ row.pending_invites }} pending invite{% if row.pending_invites != 1 %}s{% endif %}<br>{{ "%.2f" | format(row.storage_bytes / 1048576) }} MB images &middot; {{ row.audit_actions_30d }} audit actions in 30 days</span>
+                </dd>
+              </div>
+              <div>
+                <dt>Security events ({{ window_labels[window] | lower }})</dt>
+                <dd>{{ row.security_events }}
+                  {% if row.top_security_type %}<span class="ops-stat-sub">most common type: {{ security_labels.get(row.top_security_type, 'Security event') }}</span>{% endif %}
+                  {% if row.last_security_at %}<span class="ops-stat-sub">last {{ row.last_security_at | local_time }}</span>{% endif %}
+                </dd>
+              </div>
+              <div>
+                <dt>Last activity</dt>
+                <dd class="stamp">{{ row.last_activity_at | local_time }}
+                  {% if row.stuck_paying %}<span class="ops-stat-sub"><span class="badge badge-warn">{{ row.stuck_paying }} stuck paying</span></span>{% endif %}
+                  {% if row.last_paid_at %}<span class="ops-stat-sub">last paid {{ row.last_paid_at | local_time }}</span>{% endif %}
+                </dd>
+              </div>
+              <div class="ops-stat-wide">
+                <dt>Estimated monthly price (proposal, simulated, not billed)</dt>
+                <dd>{{ row.estimated_subscription_minor | money }} / month
+                  <span class="ops-stat-sub">{{ row.plan_info.price_text }}, ex-VAT. This organisation: {{ row.billable_kiosks }} billable kiosk{% if row.billable_kiosks != 1 %}s{% endif %}, {{ row.billable_locations }} billable location{% if row.billable_locations != 1 %}s{% endif %}. Fee only on active estate.</span>
+                </dd>
+              </div>
+            </dl>
+
+            <footer class="ops-org-plan">
+              <div class="ops-plan-current">
+                <span class="badge">{{ row.plan_info.label }}</span>
+                <span class="muted small">Plan label only; no billing is connected.</span>
+              </div>
+              <form method="post" action="/ops/organisations/{{ row.organisation_id }}/plan" class="inline-form ops-plan-form"
+                    data-confirm="Change this organisation's plan label?">
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+                <label class="small" for="plan-{{ row.organisation_id }}">Change plan label</label>
+                <select id="plan-{{ row.organisation_id }}" name="plan">
+                  {% for key in plan_keys %}
+                  <option value="{{ key }}"{% if key == row.plan %} selected{% endif %}>{{ plans[key].label }}</option>
+                  {% endfor %}
+                </select>
+                <button class="btn btn-secondary btn-sm" type="submit">Save</button>
+              </form>
+            </footer>
+          </article>
+          {% endfor %}
+        </div>
+        {% else %}
+          <div class="empty-state">
+            <img src="/static/img/empty-locations.webp" alt="" width="420" height="420" loading="lazy">
+            {% if q %}<strong>No organisation matches this search</strong>
+            <p>The totals above are unfiltered and still describe the whole platform. Clear the search to see every organisation.</p>
+            {% else %}<strong>No organisations yet</strong>
+            <p>A visitor can create an organisation account without an operator.</p>{% endif %}
+          </div>
+        {% endif %}
+      </section>
+
+      <section class="ops-section" id="pricing">
+        <header class="ops-section-head">
+          <div>
+            <p class="ops-eyebrow">Pricing</p>
+            <h2 class="ops-h2">Pricing proposal</h2>
+            <p class="ops-lead">Proposal only: no billing is connected and no limit is enforced. Prices are per month and exclude VAT.</p>
+          </div>
+        </header>
+        <table class="table ops-table">
+          <thead><tr><th scope="col">Plan</th><th scope="col">Monthly price (ex-VAT)</th><th scope="col">What is included</th></tr></thead>
+          <tbody>
+          {% for key in plan_keys %}
+            {% set plan = plans[key] %}
+            <tr>
+              <td data-label="Plan"><strong>{{ plan.label }}</strong><br><span class="muted small">{{ plan.note }}</span></td>
+              <td data-label="Monthly price (ex-VAT)" class="small">{{ plan.price_text }}</td>
+              <td data-label="What is included" class="small">{{ plan.features | join(", ") }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        <details class="ops-details">
+          <summary>Pricing proposal, in full</summary>
+          <p class="muted small">Priced by estate size, not by payments: Signum does not handle the payment, so there is no percentage fee. Only active estate is billable: a billable kiosk is an active kiosk at an active location of an active organisation; a billable location is an active location of an active organisation. A suspended or closed organisation estimates at EUR 0. Examples: Free = EUR 0; Cafe (Pro, 1 location + 2 kiosks) = EUR 15; Parking (Pro, 1 location + 4 kiosks) = EUR 27; Business (2 locations + 2 kiosks) = EUR 39. All current features work on every plan label. Proposal only: no invoice is created, no payment is taken and no extra code limit, support promise or data-retention tier is promised.</p>
+        </details>
+      </section>
+
+      <section class="ops-section" id="activity">
+        <header class="ops-section-head">
+          <div>
+            <p class="ops-eyebrow">Activity</p>
+            <h2 class="ops-h2">Latest operator actions</h2>
+            <p class="ops-lead">The 40 most recent platform actions, newest first. Times are shown in local time.</p>
+          </div>
+        </header>
+        {% if log_rows %}
+        <table class="table ops-table">
+          <thead><tr><th scope="col">Time</th><th scope="col">Action</th><th scope="col">Target</th><th scope="col">By</th></tr></thead>
+          <tbody>
+          {% for entry in log_rows %}
+            <tr>
+              <td data-label="Time" class="stamp">{{ entry.created_at | local_time }}</td>
+              <td data-label="Action">{{ entry.action }}</td>
+              <td data-label="Target">{{ entry.target or '—' }}</td>
+              <td data-label="By">{{ entry.actor }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+          <p class="empty">No operator actions recorded yet.</p>
+        {% endif %}
+      </section>
+    </main>
+
+    <footer class="lp-footer dash-footer ops-footer">
+      <nav aria-label="Help"><a href="/safety">Safety</a><a href="/privacy">Privacy</a><a href="/faq">FAQ</a></nav>
+    </footer>
   </div>
-
-  <h2 class="h3">Organisations</h2>
-  {% if orgs %}
-  <table class="table">
-    <thead><tr><th scope="col">Organisation</th><th scope="col">Status</th><th scope="col">Created</th><th scope="col">Action</th></tr></thead>
-    <tbody>
-    {% for org in orgs %}
-      <tr>
-        <td>{{ org.name }}<br><span class="muted small mono">{{ org.id }}</span></td>
-        <td><span class="badge {{ 'badge-ok' if org.status == 'active' else 'badge-warn' }}">{{ org.status }}</span></td>
-        <td class="stamp">{{ org.created_at | local_time }}</td>
-        <td>
-          {% if org.status == 'active' %}
-          <form method="post" action="/ops/organisations/{{ org.id }}/suspend" class="inline-form"
-                data-confirm="Suspend this organisation? Its kiosks cannot issue codes and scans are refused. The dashboard stays readable.">
-            <input type="hidden" name="csrf" value="{{ csrf }}">
-            <button class="btn btn-secondary btn-sm" type="submit">Suspend</button>
-          </form>
-          {% else %}
-          <form method="post" action="/ops/organisations/{{ org.id }}/reactivate" class="inline-form">
-            <input type="hidden" name="csrf" value="{{ csrf }}">
-            <button class="btn btn-secondary btn-sm" type="submit">{{ 'Reopen' if org.status == 'closed' else 'Reactivate' }}</button>
-          </form>
-          {% endif %}
-        </td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  {% else %}
-    <div class="empty-state">
-      <img src="/static/img/empty-locations.webp" alt="" width="420" height="420" loading="lazy">
-      <strong>No organisations yet</strong>
-      <p>A visitor can open an account without an operator.</p>
-    </div>
-  {% endif %}
 </div>
 
-<h2 class="h3">Operator actions</h2>
-<p class="muted small">Sign-ins, suspensions and shop closings made from this console. Most recent first.</p>
-{% if log_rows %}
-<table class="table">
-  <thead><tr><th scope="col">Time</th><th scope="col">Action</th><th scope="col">Shop</th><th scope="col">Operator</th></tr></thead>
-  <tbody>
-  {% for entry, email in log_rows %}
-    <tr>
-      <td class="stamp">{{ entry.created_at | local_time }}</td>
-      <td><code>{{ entry.action }}</code></td>
-      <td>{{ entry.target or '—' }}</td>
-      <td>{{ email or 'system' }}</td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% else %}
-  <p class="empty">No operator actions recorded yet.</p>
-{% endif %}
-
-{% include "public/_footer.html" %}
-
-<script src="/static/ui.js"></script>
+<script src="/static/ui.js?v=3"></script>
 {% endblock %}

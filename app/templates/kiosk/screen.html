@@ -1,8 +1,9 @@
 {% extends "base.html" %}
-{% block title %}Kiosk · Signum{% endblock %}
+{% block title %}{% if request.query_params.get('lang') == 'lt' %}Kioskas{% else %}Kiosk{% endif %} · Signum{% endblock %}
 {% block body_class %}page-kiosk-screen{% endblock %}
 {% block body %}
-<main class="kiosk kiosk-full" id="kiosk" data-state="idle" data-mode="customer" data-phase="choose">
+{% set lang = 'lt' if request.query_params.get('lang') == 'lt' else 'en' %}
+<main class="kiosk kiosk-full" id="kiosk" data-state="idle" data-mode="customer" data-phase="choose" data-flow-step="loading">
   {# The plain scene ships by default. A per-kiosk picture replaces it from the
      database when the shop uploaded one (FR-25). Nothing on it is a real code. #}
   <div class="kiosk-bg" id="kiosk-bg" aria-hidden="true"></div>
@@ -12,103 +13,186 @@
     <header class="kiosk-top">
       <div class="kiosk-brand">
         <img id="kiosk-logo" src="/static/img/signum-mark.svg" alt="" width="34" height="34">
-        <div>
-          <p class="kiosk-org" id="kiosk-org">—</p>
-          <p class="kiosk-loc" id="kiosk-loc">—</p>
+        <div class="kiosk-brand-text">
+          <p class="kiosk-org" id="kiosk-org" translate="no">—</p>
+          <p class="kiosk-loc" id="kiosk-loc" translate="no">—</p>
         </div>
       </div>
-      <p class="kiosk-name" id="kiosk-name">—</p>
+      <p class="kiosk-name" id="kiosk-name" translate="no">—</p>
+      <nav class="lang-toggle kiosk-lang" aria-label="{% if lang == 'lt' %}Kalba{% else %}Language{% endif %}">
+        <a href="?lang=en" hreflang="en" lang="en"{% if lang == 'en' %} aria-current="true" class="is-active"{% endif %}>{% if lang == 'en' %}✓ {% endif %}EN</a>
+        <a href="?lang=lt" hreflang="lt" lang="lt"{% if lang == 'lt' %} aria-current="true" class="is-active"{% endif %}>{% if lang == 'lt' %}✓ {% endif %}Lietuvių</a>
+      </nav>
     </header>
 
-    <ol class="kiosk-steps" aria-label="Payment steps">
-      <li class="kiosk-step" data-step="1"><span class="kiosk-step-num">1</span>Choose amount</li>
-      <li class="kiosk-step" data-step="2"><span class="kiosk-step-num">2</span>Scan &amp; pay</li>
-      <li class="kiosk-step" data-step="3"><span class="kiosk-step-num">3</span>Done</li>
+    {# One pill per screen the customer actually sees. The Details pill is
+       hidden (and the rest renumbered) when this kiosk asks for no
+       plate/order/table; the Amount pill reads Confirm on a fixed-price
+       kiosk. Short labels so the row fits a phone without clipping. #}
+    <ol class="kiosk-steps" aria-label="{% if lang == 'lt' %}Mokėjimo žingsniai{% else %}Payment steps{% endif %}">
+      <li class="kiosk-step" data-step-name="details"><span class="kiosk-step-num" aria-hidden="true">1</span><span class="kiosk-step-label">{% if lang == 'lt' %}Duomenys{% else %}Details{% endif %}</span></li>
+      <li class="kiosk-step" data-step-name="amount"><span class="kiosk-step-num" aria-hidden="true">2</span><span class="kiosk-step-label">{% if lang == 'lt' %}Suma{% else %}Amount{% endif %}</span></li>
+      <li class="kiosk-step" data-step-name="scan"><span class="kiosk-step-num" aria-hidden="true">3</span><span class="kiosk-step-label">{% if lang == 'lt' %}Skenuoti{% else %}Scan{% endif %}</span></li>
+      <li class="kiosk-step" data-step-name="done"><span class="kiosk-step-num" aria-hidden="true">4</span><span class="kiosk-step-label">{% if lang == 'lt' %}Baigta{% else %}Done{% endif %}</span></li>
     </ol>
 
     <section class="kiosk-stage">
-      {# Phase one: what to pay for. No code is drawn here. #}
-      <div class="kiosk-panel" id="choice-panel">
-        <p class="kiosk-eyebrow">Pay here</p>
-        <p class="kiosk-label" id="mode-label">What would you like to pay for?</p>
-        <p class="kiosk-total" id="amount">—</p>
-        <p class="kiosk-shop" id="kiosk-shop">—</p>
+      {# One step at a time, never everything at once:
+         1 Details (only when this kiosk asks for a plate/order/table):
+           heading, value display, touch keyboard, privacy line, Continue.
+         2 Amount (or Confirm on a fixed-price kiosk): the details as a
+           summary with Edit, then presets and/or the amount keypad, and
+           the sticky Show QR bar. No context keyboard here.
+         Then the code panel below (Scan, then Done).
+         The step body scrolls inside the card on short screens; the
+         heading, the action bar and the footer help stay visible. #}
+      <div class="kiosk-panel" id="choice-panel" aria-busy="true">
+        <h1 class="kiosk-label" id="mode-label" tabindex="-1">{% if lang == 'lt' %}Kraunama…{% else %}Loading…{% endif %}</h1>
+        <p class="kiosk-hint" id="hint" role="status">{% if lang == 'lt' %}Kraunamos sumos…{% else %}Loading the amounts…{% endif %}</p>
 
-        <div class="kiosk-choices" id="choices" hidden></div>
-
-        <div class="kiosk-keypad-wrap" id="keypad-wrap" hidden>
-          <div class="kiosk-keypad" id="keypad">
-            <button class="kiosk-keypad-back" type="button" id="keypad-back">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
-              Back to the amounts
+        <div class="kiosk-step-scroll" id="step-scroll">
+          {# Step 2 summary of step 1, with the way back. Values are kept. #}
+          <div class="kiosk-context-summary" id="context-summary" hidden>
+            <p class="kiosk-context-summary-text" id="context-summary-text" translate="no"></p>
+            <button class="btn btn-secondary kiosk-context-edit" id="context-edit" type="button">
+              {% if lang == 'lt' %}Keisti{% else %}Edit{% endif %}
             </button>
-            <p class="kiosk-keypad-display" id="keypad-amount">0.00 EUR</p>
-            <div class="kiosk-keys">
-              <button type="button" data-key="1">1</button>
-              <button type="button" data-key="2">2</button>
-              <button type="button" data-key="3">3</button>
-              <button type="button" data-key="4">4</button>
-              <button type="button" data-key="5">5</button>
-              <button type="button" data-key="6">6</button>
-              <button type="button" data-key="7">7</button>
-              <button type="button" data-key="8">8</button>
-              <button type="button" data-key="9">9</button>
-              <button type="button" data-key="00">00</button>
-              <button type="button" data-key="0">0</button>
-              <button type="button" data-key="back" aria-label="Delete the last digit">⌫</button>
-            </div>
-            <label class="field"><span>What is it for?</span>
-              <input type="text" id="reason" maxlength="80" placeholder="Coffee" autocomplete="off"></label>
-            <p class="kiosk-warn" id="keypad-error" role="alert"></p>
-            <button class="btn btn-primary wide" type="button" id="keypad-go">Show the code</button>
           </div>
+
+          {# Step 1: what the payment is for (FR-32), on its own screen. #}
+          <div class="kiosk-context" id="context-wrap" hidden>
+            <label class="field"><span id="context-label">{% if lang == 'lt' %}Transporto priemonės numeris{% else %}Vehicle plate{% endif %}</span>
+              {# Readonly: the big touch keyboard below is the way in, so no OS
+                 keyboard pops up. A physical keyboard still works through
+                 the key handler in kiosk.js. #}
+              <input type="text" id="context-value" maxlength="23" placeholder="ABC 123"
+                     autocomplete="off" autocapitalize="characters" spellcheck="false"
+                     readonly inputmode="none" aria-describedby="context-privacy context-hint context-error"></label>
+            <div class="kiosk-context-keys" id="context-keys"></div>
+            <p class="kiosk-context-privacy" id="context-privacy"></p>
+            <p class="kiosk-context-hint" id="context-hint"></p>
+            <p class="kiosk-warn" id="context-error" role="alert"></p>
+          </div>
+
+          {# Confirm step (fixed price): the one amount, big. #}
+          <p class="kiosk-total" id="amount" hidden>—</p>
+          <p class="kiosk-shop" id="kiosk-shop" translate="no" hidden>—</p>
+
+          <div class="kiosk-choices" id="choices" hidden></div>
+
+          <div class="kiosk-keypad-wrap" id="keypad-wrap" hidden>
+            <div class="kiosk-keypad" id="keypad">
+              <button class="kiosk-keypad-back" type="button" id="keypad-back">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+                {% if lang == 'lt' %}Grįžti prie sumų{% else %}Back to the amounts{% endif %}
+              </button>
+              <p class="kiosk-keypad-display" id="keypad-amount" aria-live="polite">0.00 EUR</p>
+              <p class="kiosk-keypad-hint" id="keypad-hint"></p>
+              <div class="kiosk-keys">
+                <button type="button" data-key="1">1</button>
+                <button type="button" data-key="2">2</button>
+                <button type="button" data-key="3">3</button>
+                <button type="button" data-key="4">4</button>
+                <button type="button" data-key="5">5</button>
+                <button type="button" data-key="6">6</button>
+                <button type="button" data-key="7">7</button>
+                <button type="button" data-key="8">8</button>
+                <button type="button" data-key="9">9</button>
+                <button type="button" data-key="00">00</button>
+                <button type="button" data-key="0">0</button>
+                <button type="button" data-key="back" aria-label="{% if lang == 'lt' %}Ištrinti paskutinį skaitmenį{% else %}Delete the last digit{% endif %}">⌫</button>
+                <button type="button" class="kiosk-key-clear" data-key="clear">{% if lang == 'lt' %}Išvalyti viską{% else %}Clear all{% endif %}</button>
+              </div>
+              {# Hidden when this kiosk asks for a plate/order/table: that
+                 already says what the payment is for. #}
+              <label class="field" id="reason-wrap"><span>{% if lang == 'lt' %}Už ką mokama?{% else %}What is it for?{% endif %}</span>
+                <input type="text" id="reason" maxlength="80" placeholder="{% if lang == 'lt' %}Kava{% else %}Coffee{% endif %}" autocomplete="off"></label>
+              <p class="kiosk-warn" id="keypad-error" role="alert"></p>
+            </div>
+          </div>
+
+          <p class="kiosk-warn" id="choice-error" role="alert"></p>
         </div>
 
-        <button class="btn btn-primary kiosk-confirm" type="button" id="confirm-fixed" hidden>
-          Confirm and show the code
+        {# Step 1 action: enabled only when the value is valid. #}
+        <div class="kiosk-action-bar" id="context-continue-bar" hidden>
+          <button class="btn btn-primary" type="button" id="context-continue" disabled>
+            {% if lang == 'lt' %}Tęsti{% else %}Continue{% endif %}
+          </button>
+        </div>
+
+        {# Step 2 action, always in view: a preset tap only selects, this
+           button issues. It repeats the amount and what it is for, and
+           stays disabled until an amount is chosen. #}
+        <div class="kiosk-show-bar kiosk-action-bar" id="show-code-bar" hidden>
+          <p class="kiosk-show-summary" id="show-code-summary"></p>
+          <button class="btn btn-primary" type="button" id="show-code" disabled>{% if lang == 'lt' %}Rodyti QR kodą{% else %}Show QR code{% endif %}</button>
+        </div>
+
+        {# Connection help only, under the action bar. This is not the
+           declined/expired "Try again": that button lives on the code
+           panel and nowhere else. #}
+        <button class="btn btn-secondary kiosk-retry" id="kiosk-retry" type="button" hidden>
+          {% if lang == 'lt' %}Prisijungti dar kartą{% else %}Reconnect{% endif %}
         </button>
 
-        <p class="kiosk-hint" id="hint">Choose an amount to show your code.</p>
-
-        <p class="kiosk-trust">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 19 6v5.8c0 4.4-3 7.4-7 9-4-1.6-7-4.6-7-9V6z"/><path d="M9.2 11.8l2 2 3.8-4"/></svg>
-          Signed code · valid 90 seconds · one use only
-        </p>
+        {# One short necessary line plus a small footer link. No repeated
+           no-phone / signed-code / disclaimer blocks on this card, and
+           the code panel does not repeat this line either. #}
+        <footer class="kiosk-choice-footer">
+          <p class="kiosk-trust-rule">
+            {% if lang == 'lt' %}Niekada nemokėkite pagal QR kodo nuotrauką, atspausdintą kodą ar lipduką &mdash; tik gyvas kodas šiame ekrane (90 sekundžių).{% else %}Never pay from a photo, printout or sticker of a QR code &mdash; only the live code on this screen (90 seconds).{% endif %}
+            <a class="kiosk-safety-link" href="/safety{% if lang == 'lt' %}?lang=lt{% endif %}">{% if lang == 'lt' %}Saugumas ir privatumas{% else %}Safety &amp; privacy{% endif %}</a>
+          </p>
+        </footer>
       </div>
 
-      {# Phase two: one live code. This panel does not exist on the screen until
-         an amount has been chosen and the server has answered with a code. #}
+      {# Scan step: one live code. This panel does not exist on the screen
+         until an amount has been confirmed and the server has answered. #}
       <div class="kiosk-code" id="code-panel" hidden>
+        <h2 class="sr-only" id="code-heading" tabindex="-1">{% if lang == 'lt' %}Skenuokite ir mokėkite{% else %}Scan &amp; pay{% endif %}</h2>
+        <p class="kiosk-paid-check" id="paid-check" hidden aria-hidden="true">✓</p>
         <p class="kiosk-code-amount" id="code-amount">—</p>
+        <p class="kiosk-code-summary" id="code-summary" hidden></p>
         <p class="kiosk-code-label" id="code-label"></p>
+        <p class="kiosk-code-context" id="code-context" translate="no" hidden></p>
 
         <div class="qr-box" id="qr-box">
-          <img id="qr" alt="Payment QR code" width="360" height="360" hidden>
+          <img id="qr" alt="{% if lang == 'lt' %}Mokėjimo QR kodas{% else %}Payment QR code{% endif %}" width="360" height="360" hidden>
         </div>
 
-        <p class="kiosk-code-scan" id="scan-line">Scan with your phone camera</p>
+        <p class="kiosk-code-scan" id="scan-line">{% if lang == 'lt' %}Skenuokite telefono kamera{% else %}Scan with your phone camera{% endif %}</p>
         <p class="kiosk-ref" id="ref"></p>
 
         <div class="kiosk-clock" id="clock">
-          <div class="kiosk-ring">
+          <div class="kiosk-ring" aria-hidden="true">
             <svg viewBox="0 0 132 132" width="112" height="112" aria-hidden="true">
               <circle class="ring-track" cx="66" cy="66" r="54"></circle>
               <circle class="ring-fill" id="ring" cx="66" cy="66" r="54"></circle>
             </svg>
-            <span class="kiosk-ring-text"><strong id="remaining">90</strong><small>seconds</small></span>
+            <span class="kiosk-ring-text"><strong id="remaining">90</strong><small>{% if lang == 'lt' %}sekundžių{% else %}seconds{% endif %}</small></span>
           </div>
-          <p class="kiosk-expiry">This code is valid once, for 90 seconds.</p>
         </div>
 
         <p class="kiosk-code-note" id="code-note" hidden></p>
-        <p class="kiosk-status" id="status" role="status" aria-live="polite">Waiting for payment</p>
+        <p class="kiosk-status" id="status" role="status" aria-live="polite">{% if lang == 'lt' %}Laukiama mokėjimo{% else %}Waiting for payment{% endif %}</p>
 
-        <button class="btn btn-quiet kiosk-back" id="new-code" type="button">
-          Back to the amounts
-        </button>
+        <div class="kiosk-code-actions">
+          {# Try again exists only here, and kiosk.js unhides it only for a
+             declined or expired code. #}
+          <button class="btn btn-primary kiosk-try-again" id="try-again" type="button" hidden>
+            {% if lang == 'lt' %}Bandyti dar kartą{% else %}Try again{% endif %}
+          </button>
+          <button class="btn btn-secondary kiosk-edit-details" id="edit-details" type="button" hidden>
+            {% if lang == 'lt' %}Keisti duomenis{% else %}Edit details{% endif %}
+          </button>
+          <button class="btn btn-quiet kiosk-back" id="new-code" type="button">
+            {% if lang == 'lt' %}Grįžti prie sumų{% else %}Back to the amounts{% endif %}
+          </button>
+        </div>
       </div>
     </section>
   </div>
 </main>
-<script src="/static/kiosk.js?v=8"></script>
+<script src="/static/kiosk.js?v=22"></script>
 {% endblock %}

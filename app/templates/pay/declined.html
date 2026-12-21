@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{% if request.query_params.get('lang') == 'lt' %}Mokėjimas atmestas{% else %}Payment declined{% endif %} · Signum{% endblock %}
+{% block body_class %}page-public page-pay{% endblock %}
+{% block font_preloads %}
+  <link rel="preload" href="/static/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+{% endblock %}
+{% block body %}
+{% set lang = 'lt' if request.query_params.get('lang') == 'lt' else 'en' %}
+{% set ctx_labels_lt = {'Vehicle plate': 'Transporto priemonės numeris', 'Order number': 'Užsakymo numeris', 'Table number': 'Staliuko numeris'} %}
+{% set ctx_label = ctx_labels_lt.get(request_row.context_label, request_row.context_label) if lang == 'lt' else request_row.context_label %}
+{% set ref_value = transaction.reference if transaction else request_row.ref %}
+<link rel="stylesheet" href="/static/pay.css?v=3">
+{% include "pay/_header.html" %}
+{# No demo banner: the simulated note is in the outcome line, once. #}
+<main class="shell narrow pay-shell">
+  <div class="card centred pay-card" data-refusal-detail="declined">
+    <div class="mark mark-danger" aria-hidden="true">!</div>
+    {% if lang == 'lt' %}
+    <h1 class="h2">Jūsų mokėjimas atmestas.</h1>
+    <p class="error-reason">Imituojamas mokėjimas — pinigai nejuda. Pinigai iš jūsų sąskaitos neišėjo, ir šio kodo naudoti dar kartą negalima.</p>
+    {% else %}
+    <h1 class="h2">Your payment was declined.</h1>
+    <p class="error-reason">Simulated payment — no money moves. No money has left your account, and this code cannot be used again.</p>
+    {% endif %}
+    <p class="amount pay-amount-huge">{{ request_row.amount_minor | money(request_row.currency) }}</p>
+
+    <dl class="rows pay-rows">
+      <div><dt>{% if lang == 'lt' %}Mokama{% else %}Paying{% endif %}</dt><dd translate="no">{{ organisation.name }}{% if location or kiosk %}<span class="pay-place">{{ location.name if location }}{% if location and kiosk %} · {% endif %}{{ kiosk.name if kiosk }}</span>{% endif %}</dd></div>
+      {% if request_row.context_value %}
+      <div><dt>{{ ctx_label }}</dt><dd translate="no">{{ request_row | context_value }}</dd></div>
+      {% endif %}
+      {% if request_row.description and not (request_row.context_value and request_row.description in [request_row.context_label ~ ' ' ~ (request_row | context_value), request_row | context_display]) %}
+      <div><dt>{% if lang == 'lt' %}Mokama už{% else %}Paying for{% endif %}</dt><dd>{{ request_row.description }}</dd></div>
+      {% endif %}
+      <div><dt>{% if lang == 'lt' %}Nuoroda{% else %}Reference{% endif %}</dt><dd class="mono" translate="no">{{ ref_value }}</dd></div>
+      {% if ref_value != request_row.ref %}
+      <div><dt>{% if lang == 'lt' %}Mokėjimo nuoroda{% else %}Payment reference{% endif %}</dt><dd class="mono" translate="no">{{ request_row.ref }}</dd></div>
+      {% endif %}
+    </dl>
+
+    <div class="banner banner-warn pay-next-step" role="status">
+      {% if lang == 'lt' %}
+      <p class="banner-line"><strong>Kitas žingsnis:</strong> norėdami bandyti dar kartą, gaukite naują kodą kioske{% if request_row.context_value %} ({% if lang == 'lt' %}dar kartą įveskite: {{ ctx_label | lower }}{% endif %}){% endif %}.</p>
+      <p class="small">Šio kodo nenaudokite dar kartą. Jei kiosko ekranas nerodo atmetimo, išsaugokite šią nuorodą.</p>
+      {% else %}
+      <p class="banner-line"><strong>Next step:</strong> To try again, get a new code.{% if request_row.context_value %} Enter the {{ request_row.context_label | lower }} again on the kiosk and scan it.{% endif %}</p>
+      <p class="small">Do not reuse this code. If the kiosk screen does not show the decline, keep this reference.</p>
+      {% endif %}
+    </div>
+
+    <div class="pay-dead-actions">
+      <button class="btn btn-secondary wide" type="button" data-copy="{{ ref_value }}">{% if lang == 'lt' %}Kopijuoti nuorodą{% else %}Copy reference{% endif %}</button>
+      <p class="receipt-share-status" data-copy-status aria-live="polite"></p>
+    </div>
+    {% include "pay/_trust_line.html" %}
+  </div>
+</main>
+<script src="/static/pay.js?v=2"></script>
+{% endblock %}

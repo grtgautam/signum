@@ -1,6 +1,7 @@
 """SQLAlchemy models. One shared schema, organisation_id on every owned row."""
 
-from datetime import datetime
+import re
+from datetime import datetime, timezone
 
 from sqlalchemy import (
     BigInteger,
@@ -36,11 +37,20 @@ class Organisation(Base):
         CheckConstraint(
             "status IN ('active', 'suspended', 'closed')", name="organisations_status_ck"
         ),
+        CheckConstraint(
+            "plan IN ('free', 'pro', 'business')", name="organisations_plan_ck"
+        ),
     )
 
     id: Mapped[str] = mapped_column(String(16), primary_key=True)
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     status: Mapped[str] = mapped_column(String(16), nullable=False, server_default="active")
+    # Pricing plan label (FR-31), assigned by the operator. It is a proposal
+    # only: no billing is connected and no limit is enforced from this value.
+    # See app/services/plans.py.
+    plan: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="free", server_default="free"
+    )
     signing_key_id: Mapped[str | None] = mapped_column(
         String(16), ForeignKey("signing_keys.key_id", name="organisations_signing_key_fk"), nullable=True
     )
@@ -51,6 +61,7 @@ class Organisation(Base):
     logo_updated_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    is_demo: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
     created_at: Mapped[datetime] = _ts()
 
 
@@ -76,9 +87,86 @@ class User(Base):
     failed_attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     is_operator: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    is_demo: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
     created_at: Mapped[datetime] = _ts()
 
+    # Mandatory TOTP two-factor authentication (FR-28, SEC-16): every
+    # real organisation sign-in needs the password and a code, every
+    # time. The only exceptions are a seeded demo account
+    # (totp_demo_exempt below) and the operator, both labelled as
+    # exempt wherever they are shown. The secret
+    # is AES-256-GCM encrypted under PLATFORM_KEK (security/totp.py) and
+    # is never returned by a route after enrolment. A pending secret is
+    # kept apart until a code proves the app was set up, so a half-done
+    # enrolment cannot lock the account. totp_last_step makes each code
+    # single-use: only a strictly later step is accepted.
+    totp_secret_enc: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    totp_pending_secret_enc: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    totp_pending_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    totp_enabled_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    totp_last_step: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    # Separate from the password lockout: guessing codes must not be
+    # counted as guessing passwords, or the other way round.
+    totp_failed_attempts: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default="0"
+    )
+    totp_locked_until: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    # Seeded-demo exemption from mandatory TOTP. Only scripts/seed.py
+    # and the landing-page demo service set this, at creation time, on
+    # accounts they create; registration and invitation acceptance
+    # never set it, so nobody can claim the exemption by registering a
+    # demo-looking email address. It applies only while the account is
+    # not enrolled: a demo account that sets TOTP up is then asked for
+    # a code at every sign-in like any other account.
+    totp_demo_exempt: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    # Bumped on sign-out, password change and 2FA change. A session
+    # cookie carries the version it was issued with, so an old cookie
+    # stops working at once instead of living until its 8-hour expiry.
+    session_version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default="1"
+    )
+
     __table_args__ = (Index("users_email_uq", text("lower(email)"), unique=True),)
+
+    @property
+    def totp_enabled(self) -> bool:
+        return self.totp_enabled_at is not None and self.totp_secret_enc is not None
+
+    @property
+    def totp_exempt(self) -> bool:
+        """Seeded demo account, not enrolled: the only TOTP exemption."""
+        return bool(self.totp_demo_exempt) and not self.totp_enabled
+
+
+class RecoveryCode(Base):
+    """One single-use recovery code for TOTP (FR-29). Hash only.
+
+    The fourteenth table. Codes are shown once at enrolment; the row is
+    marked used in the same conditional update that accepts it, so one
+    code can never sign in twice, even in parallel requests.
+    """
+
+    __tablename__ = "recovery_codes"
+    __table_args__ = (
+        Index("recovery_codes_user_idx", "user_id"),
+        Index("recovery_codes_hash_uq", "code_hash", unique=True),
+    )
+
+    id: Mapped[str] = mapped_column(String(16), primary_key=True)
+    user_id: Mapped[str] = mapped_column(
+        String(16), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    code_hash: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = _ts()
 
 
 class Location(Base):
@@ -108,8 +196,12 @@ class Kiosk(Base):
             "max_amount_minor IS NULL OR max_amount_minor > 0", name="kiosks_max_amount_ck"
         ),
         CheckConstraint(
-            "background_scene IS NULL OR background_scene IN ('cafe', 'parking', 'store')",
+            "background_scene IS NULL OR background_scene IN ('cafe', 'parking', 'library')",
             name="kiosks_background_scene_ck",
+        ),
+        CheckConstraint(
+            "context_type IN ('none', 'parking_plate', 'order_number', 'table', 'custom')",
+            name="kiosks_context_type_ck",
         ),
         UniqueConstraint("location_id", "name", name="kiosks_loc_name_uq"),
         Index("kiosks_org_idx", "organisation_id"),
@@ -132,8 +224,10 @@ class Kiosk(Base):
     fixed_amount_minor: Mapped[int | None] = mapped_column(Integer, nullable=True)
     fixed_label: Mapped[str | None] = mapped_column(String(80), nullable=True)
     max_amount_minor: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    # A list of {"label": str, "amount_minor": int}, at most six. JSONB keeps the
-    # schema at thirteen tables; the list is always replaced, never edited in place.
+    # A list of {"label": str, "amount_minor": int} with an optional
+    # "duration_minutes": int (1..43200, stored only when set), at most
+    # six. JSONB keeps the schema at fourteen tables; the list is always
+    # replaced, never edited in place.
     amount_presets: Mapped[list] = mapped_column(
         JSONB, nullable=False, server_default=text("'[]'::jsonb")
     )
@@ -148,6 +242,16 @@ class Kiosk(Base):
     # A built-in scene from the shipped set, used when no picture was uploaded.
     # NULL means the plain default scene.
     background_scene: Mapped[str | None] = mapped_column(String(16), nullable=True)
+
+    # What the payment is for (FR-32): a vehicle plate, an order or table
+    # number, a custom reference, or nothing. The customer enters the value
+    # on the kiosk before a code is issued. context_label is the effective
+    # label the customer was asked (the default for known types, staff text
+    # for custom) and is NULL only when context_type is "none".
+    context_type: Mapped[str] = mapped_column(
+        String(16), nullable=False, server_default="none"
+    )
+    context_label: Mapped[str | None] = mapped_column(String(40), nullable=True)
 
 
 class Membership(Base):
@@ -219,10 +323,53 @@ class PaymentRequest(Base):
             name="payment_requests_status_ck",
         ),
         CheckConstraint("expires_at > issued_at", name="payment_requests_expiry_ck"),
+        CheckConstraint(
+            "context_type IS NULL OR context_type IN "
+            "('parking_plate', 'order_number', 'table', 'custom')",
+            name="payment_requests_context_type_ck",
+        ),
+        # A snapshot is whole or absent: never a value without its label.
+        CheckConstraint(
+            "(context_type IS NULL AND context_label IS NULL AND context_value IS NULL) "
+            "OR (context_type IS NOT NULL AND context_label IS NOT NULL "
+            "AND context_value IS NOT NULL)",
+            name="payment_requests_context_ck",
+        ),
+        CheckConstraint(
+            "duration_minutes IS NULL OR duration_minutes BETWEEN 1 AND 43200",
+            name="payment_requests_duration_ck",
+        ),
+        CheckConstraint(
+            "grace_minutes_snapshot BETWEEN 0 AND 43200",
+            name="payment_requests_grace_ck",
+        ),
+        # A validity end only exists for a timed, approved payment.
+        CheckConstraint(
+            "valid_until IS NULL OR (duration_minutes IS NOT NULL "
+            "AND status = 'paid' AND valid_until > issued_at)",
+            name="payment_requests_valid_until_ck",
+        ),
         Index("payment_requests_nonce_uq", "nonce", unique=True),
         UniqueConstraint("organisation_id", "ref", name="payment_requests_ref_uq"),
+        # One idempotency key per kiosk issues at most one code; NULL
+        # (no key supplied) rows never collide.
+        UniqueConstraint(
+            "kiosk_id", "issue_idempotency_key_hash",
+            name="payment_requests_issue_idem_uq",
+        ),
         Index("payment_requests_kiosk_time_idx", "kiosk_id", text("issued_at DESC")),
         Index("payment_requests_org_idx", "organisation_id"),
+        # The operator console aggregates per organisation over a time window.
+        Index(
+            "payment_requests_org_issued_idx",
+            "organisation_id", text("issued_at DESC"),
+        ),
+        # Dashboard search matches upper(context_value) exactly, so the
+        # index is on that expression, not the raw (mixed-case custom) value.
+        Index(
+            "payment_requests_org_context_idx", "organisation_id",
+            text("upper(context_value)"),
+        ),
     )
 
     id: Mapped[str] = mapped_column(String(16), primary_key=True)
@@ -241,6 +388,54 @@ class PaymentRequest(Base):
     scanned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     session_token_hash: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     session_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # When the current "paying" claim was taken, and the hash of the
+    # claim token that owns it. The reclaim lease runs from the claim
+    # time, never from scanned_at: a phone may scan, wait minutes and
+    # only then pay, and that first claim must not be stealable the
+    # instant it is taken. Only the claim-token holder may finalise or
+    # release the claim, so a stale holder whose lease was reclaimed
+    # cannot overwrite the new holder's result.
+    pay_claimed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    pay_claim_token_hash: Mapped[bytes | None] = mapped_column(
+        LargeBinary, nullable=True
+    )
+    # Hash of the kiosk-supplied issue idempotency key (never the key
+    # itself). A retry with the same key returns this same code
+    # instead of issuing a second live one.
+    issue_idempotency_key_hash: Mapped[bytes | None] = mapped_column(
+        LargeBinary, nullable=True
+    )
+    # Set when the phone holder or the kiosk cancels the code. This
+    # distinguishes a cancelled code from one that simply expired
+    # unscanned, without overloading scanned_at.
+    cancelled_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    # Context snapshot at issue time (FR-32, FR-33). Database only: the
+    # signed payload stays nine fields and never carries the value, so
+    # changing the kiosk setting later cannot rewrite this history. Plates
+    # are stored compact (ABC123) and grouped for display (ABC 123).
+    context_type: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    context_label: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    context_value: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # Timed-preset snapshot at issue time (staff check): the matched
+    # preset's duration, or NULL for an untimed payment. Changing the
+    # preset later cannot rewrite what this payment bought.
+    # grace_minutes_snapshot is 10 for a timed parking plate, else 0,
+    # frozen at issue so a later rule change cannot move old grace.
+    # valid_until is set only when an approved payment is finalised:
+    # paid time + duration. Declined and unpaid rows keep it NULL.
+    # Stacked extensions are computed by services/staff_check.py from
+    # duration + paid time, so this column stays the single-payment end.
+    duration_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    grace_minutes_snapshot: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    valid_until: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = _ts()
 
 
@@ -264,7 +459,22 @@ class Transaction(Base):
 
 class SecurityEvent(Base):
     __tablename__ = "security_events"
-    __table_args__ = (Index("security_events_org_time_idx", "organisation_id", text("created_at DESC")),)
+    __table_args__ = (
+        Index("security_events_org_time_idx", "organisation_id", text("created_at DESC")),
+        # the cleanup on every event write looks rows up by hash expiry and
+        # by age, so both predicates need their own index
+        Index("security_events_source_hash_expiry_idx", "source_hash_expires_at"),
+        Index("security_events_created_at_idx", "created_at"),
+        CheckConstraint(
+            "source_hash IS NULL OR source_hash ~ '^[0-9a-f]{16}$'",
+            name="security_events_source_hash_ck",
+        ),
+        CheckConstraint(
+            "(source_hash IS NULL AND source_hash_expires_at IS NULL)"
+            " OR (source_hash IS NOT NULL AND source_hash_expires_at IS NOT NULL)",
+            name="security_events_source_hash_expiry_ck",
+        ),
+    )
 
     id: Mapped[str] = mapped_column(String(16), primary_key=True)
     organisation_id: Mapped[str | None] = mapped_column(
@@ -276,8 +486,80 @@ class SecurityEvent(Base):
     # claimed, not verified: it comes from an untrusted payload, so no foreign key
     kiosk_id_claimed: Mapped[str | None] = mapped_column(String(16), nullable=True)
     type: Mapped[str] = mapped_column(String(32), nullable=False)
+    # Deprecated: the raw address is no longer stored. The column is kept,
+    # always NULL, so old rows and old code paths cannot resurrect it; the
+    # migration scrubbed every value it held. Do not write or read it.
     source_ip: Mapped[str | None] = mapped_column(INET, nullable=True)
+    # Pseudonymous source reference (security/ip.py): a daily-keyed hash of
+    # the normalised address, bound to the organisation. Shown for 30 days,
+    # then masked here and removed by the cleanup on event writes.
+    source_hash: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    source_hash_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = _ts()
+
+    @property
+    def source_ref(self) -> str | None:
+        """The display reference, or ``None`` when it must not be shown.
+
+        Fail-closed: a missing or malformed hash, a missing expiry and an
+        expiry that has passed all mask the reference, even if the cleanup
+        has not removed the stored hash yet. A naive expiry is read as UTC.
+        """
+        if not self.source_hash or not re.fullmatch(r"[0-9a-f]{16}", self.source_hash):
+            return None
+        expires_at = self.source_hash_expires_at
+        if expires_at is None:
+            return None
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
+        if expires_at <= datetime.now(timezone.utc):
+            return None
+        return f"src-{self.source_hash[:10]}"
+
+
+class TrustedDevice(Base):
+    """A shared tablet allowed to open the standalone staff check page.
+
+    Enrolled only from a full password + TOTP session by an owner or a
+    manager. Only the SHA-256 hash of the 256-bit device token is
+    stored; the raw token lives in the device cookie only. The device
+    authorises the standalone staff check page for this organisation
+    and the enrolling user's live role and location scope, nothing
+    else. It expires after 30 days and can be revoked at once.
+    """
+
+    __tablename__ = "trusted_devices"
+    __table_args__ = (
+        Index("trusted_devices_token_uq", "token_hash", unique=True),
+        Index("trusted_devices_org_idx", "organisation_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(16), primary_key=True)
+    organisation_id: Mapped[str] = mapped_column(
+        String(16), ForeignKey("organisations.id"), nullable=False
+    )
+    created_by: Mapped[str] = mapped_column(
+        String(16), ForeignKey("users.id"), nullable=False
+    )
+    label: Mapped[str] = mapped_column(String(80), nullable=False)
+    token_hash: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    # The location scope the device was enrolled with, kept as a record.
+    # Enforcement always uses the enrolling user's live scope.
+    location_ids: Mapped[list] = mapped_column(
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
+    )
+    created_at: Mapped[datetime] = _ts()
+    last_used_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    revoked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
 
 class AuditLog(Base):

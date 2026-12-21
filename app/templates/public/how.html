@@ -2,97 +2,58 @@
 {% block title %}How it works · Signum{% endblock %}
 {% block body_class %}page-public{% endblock %}
 {% block body %}
+{% set lang = 'lt' if request.query_params.get('lang') == 'lt' else 'en' %}
 {% include "_topbar.html" %}
 <main>
   <section class="how-hero">
     <div class="lp-wrap how-hero-grid">
       <div class="how-hero-copy">
-        <p class="lp-eyebrow">How it works</p>
-        <h1 class="lp-h1">From the kiosk to the phone</h1>
-        <p class="lp-lede">Four steps, and a signature that holds them together.</p>
+        <p class="lp-eyebrow">{% if lang == 'lt' %}Kaip tai veikia{% else %}How it works{% endif %}</p>
+        <h1 class="lp-h1">{% if lang == 'lt' %}Nuo kiosko iki telefono{% else %}From the kiosk to the phone{% endif %}</h1>
+        <p class="lp-lede">A signed QR code on the kiosk screen, checked on the customer's phone before paying. This demo uses a simulated payment gateway.</p>
+        {% include "public/_note.html" %}
       </div>
-
       <figure class="how-hero-figure">
-        <img src="/static/img/hero-parking.webp" alt="A driver at a street-side smart parking payment kiosk scans the QR code on the screen with a smartphone, with no coin slot or card reader." width="1344" height="756" fetchpriority="high" decoding="async">
+        <img src="/static/img/hero-parking.webp" alt="A driver scans the live QR code on a self-service kiosk screen with a phone." width="1344" height="756" fetchpriority="high" decoding="async">
       </figure>
     </div>
   </section>
 
   <section class="how-steps">
     <div class="lp-wrap">
-      <div class="how-rail" aria-hidden="true">
-        <span class="how-rail-step"><b>01</b> Ask</span>
-        <span class="how-rail-step"><b>02</b> Sign</span>
-        <span class="how-rail-step"><b>03</b> Check</span>
-        <span class="how-rail-step"><b>04</b> Pay</span>
-      </div>
-
       <div class="how-grid">
         <article class="how-card">
           <span class="how-num">01</span>
-          <h2>The kiosk asks for a code</h2>
-          <p>The kiosk holds its own device secret and never a signing key. It sends the amount and
-            the service label to the server and receives a signed payment address back.</p>
+          <h2>The kiosk asks for details</h2>
+          <p>If this kiosk asks for a plate, order, table or job code, the customer enters it first and presses Continue. Kiosks with no extra entry skip this step. Then the customer chooses or confirms the amount.</p>
         </article>
-
         <article class="how-card">
           <span class="how-num">02</span>
-          <h2>The server signs the amount</h2>
-          <p>The server signs nine fields with the organisation's private key: the format version, the
-            organisation, the kiosk, the amount, the currency, the issue time, the expiry, a single-use
-            nonce and the key id. The signature is made over the exact bytes a phone will read.</p>
+          <h2>The server signs the code</h2>
+          <p>The server signs the organisation, kiosk, amount, a one-time value and the expiry time with the organisation's private key. The code lasts 90 seconds and works once.</p>
         </article>
-
         <article class="how-card">
           <span class="how-num">03</span>
-          <h2>The phone checks before it trusts</h2>
-          <p>The code opens a page with the amount and the service label. The phone checks the
-            signature on its own device with the published public key, then the server checks it again:
-            signature, stored fields, the state of the shop, the kiosk and the location, the expiry and
-            the single use.</p>
+          <h2>The phone checks first</h2>
+          <p>The phone checks the signature and shows the organisation, location, amount and plate or order. If anything does not match, do not pay. The payment page asks for no card number.</p>
         </article>
-
         <article class="how-card">
           <span class="how-num">04</span>
           <h2>One payment, once</h2>
-          <p>The phone that scanned first may reopen its own page until it pays. A second phone is
-            refused. The payment is claimed once, and the kiosk sees the result within a second.</p>
+          <p>The phone that scanned first may pay. A second phone is refused. If the code expires or is already used, go back to the kiosk screen and get a new code.</p>
         </article>
       </div>
-    </div>
-  </section>
-
-  <section class="how-shop-band">
-    <div class="lp-wrap">
-      <div class="how-shop">
-        <div class="how-shop-main">
-          <p class="lp-eyebrow lp-eyebrow-light">Controls</p>
-          <h2 class="lp-h2 lp-h2-light">What the shop controls</h2>
-          <p>An owner or a manager chooses one fixed amount for one service, or up to six presets and a
-            maximum for an amount the customer types. The same page holds the screen picture. Every
-            change is written to the audit log.</p>
-        </div>
-
-        <ul class="how-shop-list">
-          <li>One fixed amount for one service</li>
-          <li>Up to six presets, or a maximum for a typed amount</li>
-          <li>The screen picture and the service label</li>
-          <li>Every change written to the audit log</li>
-        </ul>
-      </div>
+      <p class="muted">Published public keys can be checked on the <a href="/verify">Verify page</a>. Full limits and safety rules are on <a href="/safety">Safety</a>.</p>
+      <p class="lp-hero-link lp-faq-line">Questions? <a href="/faq">Read the FAQ</a>.</p>
     </div>
   </section>
 
   <section class="lp-close">
     <div class="lp-wrap lp-close-inner">
-      <p class="lp-close-line">Open an account and make your first code.</p>
-      <a class="lp-btn lp-btn-primary" href="/register">Open an account</a>
-    </div>
-    <div class="lp-wrap">
-      <p class="lp-hero-link lp-faq-line">Questions? <a href="/faq">Read the FAQ</a>.</p>
+      <p class="lp-close-line">Create an organisation account and make your first code.</p>
+      <a class="lp-btn lp-btn-primary" href="/register">Create organisation account</a>
     </div>
   </section>
 </main>
-
 {% include "public/_footer.html" %}
 {% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Set up two-factor authentication · Signum{% endblock %}
+{% block body_class %}page-public page-auth{% endblock %}
+{% block body %}
+<main class="totp-modal-backdrop">
+  <section class="auth-panel totp-modal" role="dialog" aria-modal="true" aria-labelledby="totp-setup-title">
+    {% if error %}<div class="banner banner-danger" role="alert">{{ error }}</div>{% endif %}
+    <div class="auth-card">
+      <img class="auth-mark" src="/static/img/signum-mark.svg" alt="Signum mark" width="44" height="44">
+      {% if recovery_codes is not none %}
+        <h1 id="totp-setup-title">Save your recovery codes</h1>
+        <p class="auth-sub">Set up for {{ user.email }}. Each code works once — keep them offline; they are shown only now.</p>
+        {% if recovery_codes %}
+          <p class="auth-note">Lose your password, phone and these codes and you are locked out — there is no email reset.</p>
+          <ul class="secret-block" id="recovery-codes">
+          {% for code in recovery_codes %}<li><code>{{ code }}</code></li>{% endfor %}
+          </ul>
+          <div class="secret-tools">
+            <button class="btn btn-secondary btn-sm" type="button" data-copy-target="recovery-codes">Copy codes</button>
+            <button class="btn btn-secondary btn-sm" type="button" data-download-target="recovery-codes" data-download-name="signum-recovery-codes.txt" data-download-heading="Signum recovery codes for {{ user.email }} - each code works once. Keep offline.">Download .txt</button>
+            <button class="btn btn-secondary btn-sm" type="button" data-print-page>Print</button>
+          </div>
+        {% else %}
+          <p class="auth-note">Codes are shown once only. Make a new set under My account if needed.</p>
+        {% endif %}
+        <form method="post" action="/signin/totp/setup/continue">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          {% if recovery_codes %}
+          <label class="save-tick"><input type="checkbox" required data-save-gate="recovery-saved">
+            <span>I saved these codes offline. They will not be shown again.</span></label>
+          {% endif %}
+          <button class="btn btn-primary wide" type="submit" data-gated-by="recovery-saved">I saved them, continue</button>
+        </form>
+      {% else %}
+        <h1 id="totp-setup-title">Set up two-factor authentication</h1>
+        <p class="auth-sub">Scan with your authenticator app, then enter the 6-digit code it shows.</p>
+        {% if qr %}
+          <p class="totp-qr"><img src="{{ qr }}" alt="QR code for authenticator app setup" width="220" height="220"></p>
+          <p class="totp-key"><span>Cannot scan? Enter this key:</span><code>{{ secret_text }}</code></p>
+          <div class="secret-tools">
+            <button class="btn btn-secondary btn-sm" type="button" data-copy-text="{{ secret_text }}">Copy the key</button>
+          </div>
+          <p class="auth-note"><strong>Same phone?</strong> Copy the key, paste it in the app under “enter a setup key”, then come back. Never screenshot the QR code.</p>
+          <p class="auth-note">Expires in 10 minutes: the QR code and key. This setup step itself lasts 15 minutes. Five wrong codes lock entry for 15 minutes.</p>
+          <form method="post" action="/signin/totp/setup/confirm">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <label class="field code-field"><span>6-digit code from the app</span>
+              <input type="text" name="code" required autocomplete="one-time-code" inputmode="numeric" autofocus></label>
+            <button class="btn btn-primary wide" type="submit">Confirm and continue</button>
+          </form>
+        {% else %}
+          <p class="muted">This setup has expired. <a href="/signin/totp/setup">Start setup again</a>.</p>
+        {% endif %}
+        <p class="auth-alt"><a href="/signin">Back to sign in</a></p>
+      {% endif %}
+    </div>
+  </section>
+</main>
+{% include "public/_footer.html" %}
+<script src="/static/secret_tools.js?v=1"></script>
+{% endblock %}

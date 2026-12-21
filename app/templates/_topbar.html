@@ -1,14 +1,42 @@
+{# Public/customer chrome. The EN/LT toggle is plain links with ?lang= :
+   no third-party translator script ever runs on these pages (see
+   docs/TRANSLATOR.md). It is shown only on public and customer pages,
+   never on sign-in or dashboard pages, and it keeps the other query
+   values (for example a result token) while changing only the language.
+   Plate, reference and session values are never sent anywhere to be
+   translated; they are not part of these links. #}
+{% set lang = 'lt' if request.query_params.get('lang') == 'lt' else 'en' %}
+{% set path = request.url.path %}
+{# Public body text is English only, so the public EN/LT switch is hidden
+   until the long pages are translated. Kiosk and phone pages keep their
+   own built-in EN/LT core lines. #}
+{% set show_toggle = path.startswith('/pay/') or path.startswith('/p/') or path in ['/kiosk', '/kiosk/screen'] %}
+{% set lang_q = '?lang=lt' if lang == 'lt' else '' %}
 <header class="lp-header">
   <div class="lp-wrap lp-header-inner">
-    <a class="wordmark" href="/">Signum</a>
+    <a class="wordmark" href="/{{ lang_q }}">Signum</a>
 
-    <nav class="lp-nav" aria-label="Main navigation">
-      <a href="/how">How it works</a>
-      <a href="/safety">Safety</a>
+    <nav class="lp-nav" aria-label="{% if lang == 'lt' %}Pagrindinė navigacija{% else %}Main navigation{% endif %}">
+      <a href="/how{{ lang_q }}">{% if lang == 'lt' %}Kaip tai veikia{% else %}How it works{% endif %}</a>
+      <a href="/safety{{ lang_q }}">{% if lang == 'lt' %}Saugumas{% else %}Safety{% endif %}</a>
     </nav>
 
     <div class="lp-header-actions">
-      <a class="lp-btn lp-btn-outline" href="/signin">Sign in</a>
+      {% if show_toggle %}
+      <nav class="lang-toggle" aria-label="{% if lang == 'lt' %}Kalba{% else %}Language{% endif %}">
+        <a href="{{ path }}?lang=en{% for k, v in request.query_params.multi_items() if k != 'lang' %}&amp;{{ k | urlencode }}={{ v | urlencode }}{% endfor %}"
+           hreflang="en" lang="en"{% if lang == 'en' %} aria-current="true" class="is-active"{% endif %}>{% if lang == 'en' %}✓ {% endif %}EN</a>
+        <a href="{{ path }}?lang=lt{% for k, v in request.query_params.multi_items() if k != 'lang' %}&amp;{{ k | urlencode }}={{ v | urlencode }}{% endfor %}"
+           hreflang="lt" lang="lt"{% if lang == 'lt' %} aria-current="true" class="is-active"{% endif %}>{% if lang == 'lt' %}✓ {% endif %}Lietuvių</a>
+      </nav>
+      {% endif %}
+      {% if user is defined and user %}
+      <a class="lp-btn lp-btn-outline" href="{{ '/ops' if user.is_operator else '/app' }}">{% if user.is_operator %}Ops{% else %}Dashboard{% endif %}</a>
+      <a class="lp-btn lp-btn-outline" href="/signout">Sign out</a>
+      {% else %}
+      <a class="lp-btn lp-btn-outline" href="/signin">{% if lang == 'lt' %}Prisijungti{% else %}Sign in{% endif %}</a>
+      <a class="lp-btn lp-btn-primary" href="/register">Create organisation account</a>
+      {% endif %}
     </div>
   </div>
 </header>

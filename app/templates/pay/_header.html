@@ -1,0 +1,18 @@
+{# Slim phone header: brand + built-in EN/LT toggle only. No site nav and
+   no sign-in link push the payment check below the fold, and the brand is
+   not a link home a customer can tap by mistake mid-payment. The toggle
+   keeps only the receipt token (t) when there is one; plate, reference
+   and session values are never part of these links, and no third-party
+   translator script runs on these pages. #}
+{% set lang = 'lt' if request.query_params.get('lang') == 'lt' else 'en' %}
+{% set path = request.url.path %}
+{% set t_param = request.query_params.get('t') %}
+<header class="pay-header">
+  <span class="wordmark">Signum</span>
+  <nav class="lang-toggle" aria-label="{% if lang == 'lt' %}Kalba{% else %}Language{% endif %}">
+    <a href="{{ path }}?lang=en{% if t_param %}&amp;t={{ t_param | urlencode }}{% endif %}"
+       hreflang="en" lang="en"{% if lang == 'en' %} aria-current="true" class="is-active"{% endif %}>{% if lang == 'en' %}✓ {% endif %}EN</a>
+    <a href="{{ path }}?lang=lt{% if t_param %}&amp;t={{ t_param | urlencode }}{% endif %}"
+       hreflang="lt" lang="lt"{% if lang == 'lt' %} aria-current="true" class="is-active"{% endif %}>{% if lang == 'lt' %}✓ {% endif %}Lietuvių</a>
+  </nav>
+</header>

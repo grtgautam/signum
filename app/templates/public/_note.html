@@ -1,0 +1,9 @@
+{# One short line for main screens. Full wording lives on Safety and
+   Privacy; the footer links to them once. `lang` is set by the page. #}
+<p class="short-note" role="note">
+  {% if lang == 'lt' %}
+  <strong>Niekada nemokėkite pagal QR kodo nuotrauką, atspausdintą kodą ar lipduką</strong> &mdash; tik gyvas kodas ekrane.{% if show_sim is defined and show_sim %} Mokėjimai imituojami, tikrų nuskaičiavimų nėra.{% endif %}
+  {% else %}
+  <strong>Never pay from a photo, printout or sticker of a QR code</strong> &mdash; only the live code on the screen.{% if show_sim is defined and show_sim %} Payments are simulated; no real charges.{% endif %}
+  {% endif %}
+</p>

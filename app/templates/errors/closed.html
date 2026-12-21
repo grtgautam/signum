@@ -2,11 +2,14 @@
 {% block title %}Shop closed · Signum{% endblock %}
 {% block body_class %}page-public{% endblock %}
 {% block body %}
+{% set lang = 'lt' if request.query_params.get('lang') == 'lt' else 'en' %}
 {% include "_topbar.html" %}
 <main class="shell narrow">
   <div class="card centred">
     <h1 class="h2">{{ organisation.name }} is closed</h1>
     <p class="muted">The owner closed this shop. Its kiosks cannot issue codes, the payment pages refuse its codes, and the console is not open. Every record is kept.</p>
+    <p class="muted">No payment can be taken while the shop is closed, and no payment was taken on this page.</p>
+    <p class="next-step"><strong>Next step:</strong> if you came to pay, try again when the shop reopens, then start on the kiosk screen and scan the new live code. Never pay from a photo, printout or sticker of a QR code.</p>
     {% if is_owner %}
       <p class="muted small">You are signed in as the owner. Reopen the shop to use the console again.</p>
       <form method="post" action="/app/settings/reopen" class="pay-action">

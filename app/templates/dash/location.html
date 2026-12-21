@@ -2,33 +2,38 @@
 {% set active = 'locations' %}
 {% block page_title %}{{ location.name }}{% endblock %}
 {% block heading %}{{ location.name }}{% endblock %}
-{% block subhead %}<p class="page-sub">Kiosks at this site, their last contact and any inspection mark.</p>{% endblock %}
+{% block subhead %}<p class="page-sub"><a href="/app/locations">← All locations</a> · {{ kiosks | length }} kiosk{{ 's' if kiosks | length != 1 }} at this location.</p>{% endblock %}
 {% block content %}
+{% set needs = [] %}
+{% for kiosk in kiosks %}{% if marks.get(kiosk.id, {}).get('needs_inspection') %}{% set _ = needs.append(kiosk.id) %}{% endif %}{% endfor %}
+{% set any_inspection = needs %}
 <div class="dash-split">
   <div class="dash-main">
     <div class="card table-card">
       <div class="table-card-head">
-        <h2 class="h3">Kiosks at this site</h2>
+        <h2 class="h3">Kiosks at this location</h2>
         {% if can_manage %}
-        <a class="btn btn-primary btn-sm" href="/app/locations/{{ location.id }}/kiosks/new">Enrol a kiosk</a>
+        <a class="btn btn-primary btn-sm" href="/app/locations/{{ location.id }}/kiosks/new">Create a kiosk</a>
         {% endif %}
       </div>
       {% if kiosks %}
+      <div class="cfg-table-wrap">
       <table class="table">
-        <thead><tr><th scope="col">Name</th><th scope="col">Status</th><th scope="col">Last seen</th><th scope="col">Risk</th></tr></thead>
+        <thead><tr><th scope="col">Name</th><th scope="col">Status</th><th scope="col">Last seen</th>{% if any_inspection %}<th scope="col">Inspection</th>{% endif %}</tr></thead>
         <tbody>
         {% for kiosk in kiosks %}
-          <tr>
+          <tr class="row-link" data-row-href="/app/kiosks/{{ kiosk.id }}">
             <td><a href="/app/kiosks/{{ kiosk.id }}">{{ kiosk.name }}</a></td>
-            <td><span class="badge {{ 'badge-ok' if kiosk.status == 'active' else 'badge-muted' }}">{{ kiosk.status }}</span></td>
-            <td>{{ kiosk.last_seen_at | local_time }}</td>
-            <td>{% if marks.get(kiosk.id, {}).get('needs_inspection') %}<span class="badge badge-warn">needs inspection</span>{% else %}—{% endif %}</td>
+            <td>{% if kiosk.status == 'active' and not kiosk.last_seen_at %}<span class="badge badge-muted">Not connected yet</span>{% elif kiosk.status == 'active' %}<span class="badge badge-ok">Active</span>{% else %}<span class="badge badge-muted">{{ kiosk.status|capitalize }}</span>{% endif %}</td>
+            <td class="stamp">{% if kiosk.last_seen_at %}{{ kiosk.last_seen_at | local_time }}{% else %}Not connected yet{% endif %}</td>
+            {% if any_inspection %}<td>{% if marks.get(kiosk.id, {}).get('needs_inspection') %}<span class="badge badge-warn">needs inspection</span>{% else %}—{% endif %}</td>{% endif %}
           </tr>
         {% endfor %}
         </tbody>
       </table>
+      </div>
       {% else %}
-      <p class="empty">No kiosks at this location yet.</p>
+      <p class="empty">No kiosks at this location yet.{% if can_manage %} Enrol the first one with the button above.{% endif %}</p>
       {% endif %}
     </div>
   </div>
@@ -36,38 +41,33 @@
   <aside class="dash-side">
     <div class="card">
       <h2 class="h3">Location details</h2>
-      <dl class="facts">
-        <div><dt>Address</dt><dd>{{ location.address or 'No address' }}</dd></div>
-        <div><dt>Status</dt><dd><span class="badge {{ 'badge-ok' if location.status == 'active' else 'badge-muted' }}">{{ location.status }}</span></dd></div>
-        <div><dt>Kiosks</dt><dd>{{ kiosks | length }}</dd></div>
-        <div><dt>Location ID</dt><dd><code>{{ location.id }}</code></dd></div>
-      </dl>
-    </div>
-
-    {% if can_manage and ctx.is_owner %}
-    <div class="card">
-      <h2 class="h3">Rename</h2>
+      <p class="muted small">Status: <span class="badge {{ 'badge-ok' if location.status == 'active' else 'badge-muted' }}">{{ location.status }}</span></p>
+      {% if can_manage and ctx.is_owner %}
       {% if name_error is defined and name_error %}<div class="banner banner-danger" role="alert">{{ name_error }}</div>{% endif %}
       <form method="post" action="/app/locations/{{ location.id }}/rename">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <label class="field"><span>Name</span><input type="text" name="name" value="{{ location.name }}" required maxlength="120"></label>
-        <button class="btn btn-secondary" type="submit">Save name</button>
+        <button class="btn btn-secondary btn-sm" type="submit">Save name</button>
       </form>
-    </div>
-    {% endif %}
-
-    {% if can_manage %}
-    <div class="card">
-      <h2 class="h3">Address</h2>
+      {% endif %}
+      {% if can_manage %}
       {% if address_error %}<div class="banner banner-danger" role="alert">{{ address_error }}</div>{% endif %}
-      <form method="post" action="/app/locations/{{ location.id }}/address">
+      <form method="post" action="/app/locations/{{ location.id }}/address" class="cfg-form-gap">
         <input type="hidden" name="csrf" value="{{ csrf }}">
-        <label class="field"><span>Street address (optional, at most 245 bytes)</span>
-          <input type="text" name="address" value="{{ address if address is defined else (location.address or '') }}" maxlength="200"></label>
-        <button class="btn btn-secondary" type="submit">Save address</button>
+        <label class="field"><span>Street address (optional)</span>
+          <input type="text" name="address" value="{{ address if address is defined else (location.address or '') }}" maxlength="200" placeholder="No address"></label>
+        <button class="btn btn-secondary btn-sm" type="submit">Save address</button>
       </form>
+      {% else %}
+      <dl class="facts">
+        <div><dt>Address</dt><dd>{{ location.address or 'No address' }}</dd></div>
+      </dl>
+      {% endif %}
+      <details class="cfg-details">
+        <summary>Technical details</summary>
+        <p class="muted small">Location ID <code>{{ location.id }}</code></p>
+      </details>
     </div>
-    {% endif %}
   </aside>
 </div>
 {% endblock %}

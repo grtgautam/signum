@@ -1,0 +1,12 @@
+{# Reference + copy button for dead-end pages. The including template sets
+   `ref_value` only when a real reference variable exists; nothing is
+   invented here. The value itself is never translated. #}
+{% if ref_value %}
+<p class="dead-ref">
+  <span>{% if lang == 'lt' %}Mokėjimo nuoroda{% else %}Payment reference{% endif %}:
+    <code translate="no">{{ ref_value }}</code></span>
+  <button class="btn btn-secondary dead-copy" type="button" data-copy="{{ ref_value }}">
+    {% if lang == 'lt' %}Kopijuoti{% else %}Copy reference{% endif %}
+  </button>
+</p>
+{% endif %}

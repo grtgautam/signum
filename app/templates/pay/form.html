@@ -1,67 +1,100 @@
 {% extends "base.html" %}
-{% block title %}Pay {{ request_row.amount_minor | money(request_row.currency) }} · Signum{% endblock %}
-{% block body_class %}page-public{% endblock %}
+{% block title %}{% if request.query_params.get('lang') == 'lt' %}Mokėti{% else %}Pay{% endif %} {{ request_row.amount_minor | money(request_row.currency) }} · Signum{% endblock %}
+{% block body_class %}page-public page-pay{% endblock %}
+{# Phone pages preload only the font they use for body text. The display
+   font in the shared preloads is not used here, and the mono font is only
+   a reference/countdown, so neither is worth a preload on a phone. #}
+{% block font_preloads %}
+  <link rel="preload" href="/static/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+{% endblock %}
 {% block body %}
-{% include "_topbar.html" %}
-<div class="demo-banner" role="status">Demo build — payments are simulated.</div>
-<main class="shell narrow">
-  <div class="shell-head">
-    <p class="eyebrow">Payment</p>
-    <h1 class="h2">Pay {{ request_row.amount_minor | money(request_row.currency) }}</h1>
-  </div>
-
-  <div class="step-pipeline" aria-label="Verification checks">
-    <div class="pipe-step is-ok"><strong>01 · Signature</strong><span>ECDSA valid</span></div>
-    <div class="pipe-step is-ok"><strong>02 · Payload</strong><span>Fields matched</span></div>
-    <div class="pipe-step is-ok"><strong>03 · Parties</strong><span>Kiosk active</span></div>
-    <div class="pipe-step is-ok"><strong>04 · Nonce</strong><span>Locked once</span></div>
-  </div>
-
-  <div class="banner banner-ok">
-    <p class="banner-line">✓ Code verified</p>
-    <p class="small">The signature, the expiry and the single-use rule were checked before this page opened.</p>
-  </div>
-
+{% set lang = 'lt' if request.query_params.get('lang') == 'lt' else 'en' %}
+{% set ctx_labels_lt = {'Vehicle plate': 'Transporto priemonės numeris', 'Order number': 'Užsakymo numeris', 'Table number': 'Staliuko numeris'} %}
+{% set ctx_label = ctx_labels_lt.get(request_row.context_label, request_row.context_label) if lang == 'lt' else request_row.context_label %}
+<link rel="stylesheet" href="/static/pay.css?v=3">
+{% include "pay/_header.html" %}
+{# No demo banner here: the simulated note sits once, in the sticky bar
+   with the Pay button it describes, so the check starts at the top. #}
+<main class="shell narrow pay-shell">
   <div class="card pay-card">
-    <p class="muted small">Pay {{ organisation.name }}</p>
-    <p class="muted small">{{ location.name if location }}{% if kiosk %} · {{ kiosk.name }}{% endif %}</p>
-    <p class="amount">{{ request_row.amount_minor | money(request_row.currency) }}</p>
+    <h1 class="pay-eyebrow">{% if lang == 'lt' %}Prieš mokėdami patikrinkite{% else %}Check before you pay{% endif %}</h1>
 
-    <dl class="rows">
-      {% if request_row.description %}
-      <div><dt>For</dt><dd>{{ request_row.description }}</dd></div>
+    <div class="payee">
+      {% if organisation and organisation.logo_image %}
+      <img class="payee-logo" src="/org/{{ organisation.id }}/logo" alt="" width="72" height="36">
+      {% else %}
+      <span class="payee-initials" aria-hidden="true">{{ org_initials }}</span>
       {% endif %}
-      <div><dt>Reference</dt><dd class="mono">{{ request_row.ref }}</dd></div>
-      <div><dt>Time left</dt><dd><span id="countdown" data-seconds="{{ session_seconds }}">5:00</span></dd></div>
+      <div>
+        <p class="payee-label">{% if lang == 'lt' %}Mokama{% else %}Paying{% endif %}</p>
+        <p class="payee-name" translate="no">{{ organisation.name }}</p>
+        <p class="muted small payee-place" translate="no">{{ location.name if location }}{% if kiosk %} · {{ kiosk.name }}{% endif %}</p>
+      </div>
+    </div>
+
+    <p class="amount pay-amount-huge">{{ request_row.amount_minor | money(request_row.currency) }}</p>
+
+    {% if request_row.context_value %}
+    <div class="banner banner-warn pay-context-question" role="status">
+      {% if lang == 'lt' %}
+      <p class="banner-line">{% if request_row.context_type == 'parking_plate' %}Transporto priemonės numeris <span translate="no">{{ request_row | context_value }}</span> — ar tai jūsų automobilis?{% elif request_row.context_type == 'order_number' %}Užsakymo numeris <span translate="no">{{ request_row | context_value }}</span> — ar tai jūsų užsakymas?{% elif request_row.context_type == 'table' %}Staliuko numeris <span translate="no">{{ request_row | context_value }}</span> — ar tai jūsų staliukas?{% else %}{{ ctx_label }} <span translate="no">{{ request_row | context_value }}</span> — ar tai jūsų?{% endif %}</p>
+      <p class="small">Įvesta kioske, nepatikrinta. Jei ne jūsų — „Tai ne mano“, nemokėkite.</p>
+      {% else %}
+      <p class="banner-line">{{ context_question }}</p>
+      <p class="small">Entered on the kiosk, not verified. If it is not yours, tap “This is not mine” — do not pay.</p>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <p class="pay-verified-line">{% if lang == 'lt' %}✓ Serveris patikrino šį kodą (parašas, galiojimas, vienkartinis naudojimas).{% else %}✓ Server verified this code (signature, expiry, single use).{% endif %}</p>
+
+    {# Only what the check above has not already said: the context value
+       is in the question banner, so it is not repeated as a row. #}
+    <dl class="rows pay-rows">
+      {% if request_row.description and not (request_row.context_value and request_row.description in [request_row.context_label ~ ' ' ~ (request_row | context_value), request_row | context_display]) %}
+      <div><dt>{% if lang == 'lt' %}Mokama už{% else %}Paying for{% endif %}</dt><dd>{{ request_row.description }}</dd></div>
+      {% endif %}
+      <div><dt>{% if lang == 'lt' %}Nuoroda{% else %}Reference{% endif %}</dt><dd class="mono" translate="no">{{ request_row.ref }}</dd></div>
+      <div><dt>{% if lang == 'lt' %}Likęs laikas mokėti{% else %}Time left to pay{% endif %}</dt><dd><span id="countdown" data-seconds="{{ session_seconds }}" data-session-expires-at="{{ session_expires_at }}">{{ countdown_text }}</span></dd></div>
     </dl>
+    <p class="pay-countdown-warning" id="countdown-warning" aria-live="polite"></p>
 
-    <form method="post" action="/pay/session/pay" class="wallet-form" data-payform>
-      <button class="btn btn-secondary wide" type="submit" id="walletbutton">Pay with wallet — demo</button>
-    </form>
+    {% include "pay/_trust_line.html" %}
 
-    <form method="post" action="/pay/session/pay" id="payform" data-payform>
-      <button class="btn btn-primary wide pay-action" type="submit" id="paybutton">
-        Pay {{ request_row.amount_minor | money(request_row.currency) }}
-      </button>
-    </form>
-    <p class="demo-line">Demo payment. No money moves.</p>
+    {# Pay and "This is not mine" stay on screen together in a sticky bar,
+       so neither decision is ever below the fold or separated from the
+       other by the trust and check text. #}
+    <div class="pay-sticky-bar">
+      <p class="pay-unknown" id="pay-unknown" aria-live="polite" hidden>
+        {% if lang == 'lt' %}Vis dar tikrinama… Dar nežinome, ar mokėjimas pavyko. Nemokėkite dar kartą ir dar neuždarykite šio puslapio. Jei tai nesibaigia, išsaugokite nuorodą <span class="mono" translate="no">{{ request_row.ref }}</span>.{% else %}Still checking… We do not know yet if this payment went through. Do not pay again and do not close this page yet. If this does not finish, keep the reference <span class="mono" translate="no">{{ request_row.ref }}</span>.{% endif %}
+      </p>
+      <form method="post" action="/pay/session/pay{% if lang == 'lt' %}?lang=lt{% endif %}" id="payform" data-payform>
+        <button class="btn btn-primary wide pay-action" type="submit" id="paybutton"{% if session_seconds <= 0 %} disabled{% endif %}>
+          {% if lang == 'lt' %}Mokėti{% else %}Pay{% endif %} {{ request_row.amount_minor | money(request_row.currency) }} ({% if lang == 'lt' %}imituojama{% else %}simulated{% endif %})
+        </button>
+      </form>
+      <form method="post" action="/pay/session/cancel{% if lang == 'lt' %}?lang=lt{% endif %}" id="cancelform" data-cancelform>
+        <button class="btn btn-secondary wide pay-cancel" type="submit" id="cancelbutton"{% if session_seconds <= 0 %} disabled{% endif %}>
+          {% if lang == 'lt' %}Tai ne mano{% else %}This is not mine{% endif %}
+        </button>
+      </form>
+      <p class="pay-simulated-line">{% if lang == 'lt' %}Imituojamas mokėjimas — pinigai nejuda. Programėlės nereikia.{% else %}Simulated payment — no money moves. No app needed.{% endif %}</p>
+    </div>
 
     <section class="verify verify-mini" id="pay-check" data-state="idle" aria-live="polite">
       <div class="verify-head">
         <div class="verify-icon" id="pay-check-icon" aria-hidden="true">·</div>
         <div>
-          <p class="verify-title" id="pay-check-title">Verify this code</p>
-          <p class="verify-sub" id="pay-check-sub">Checking the signature on this device…</p>
+          <h2 class="verify-title" id="pay-check-title">{% if lang == 'lt' %}Patikra naršyklėje (patariamoji){% else %}Browser check (advisory){% endif %}</h2>
+          <p class="verify-sub" id="pay-check-sub">{% if lang == 'lt' %}Tikrinamas parašas šiame įrenginyje… Patariamoji — sprendžia serverio patikra aukščiau.{% else %}Checking the signature on this device… advisory only — the server check above decides.{% endif %}</p>
         </div>
       </div>
     </section>
   </div>
 </main>
 
-{% include "public/_footer.html" %}
-
 <script type="application/json" id="keys">{{ key_map | safe }}</script>
 <script type="application/json" id="config">{{ {"base": settings.app_base_url} | tojson }}</script>
-<script src="/static/pay_verify.js"></script>
-<script src="/static/ui.js"></script>
+<script src="/static/pay_verify.js?v=2"></script>
+<script src="/static/pay.js?v=2"></script>
 {% endblock %}

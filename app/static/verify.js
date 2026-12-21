@@ -54,7 +54,7 @@
     subtitle.textContent = reason;
     details.hidden = true;
     continueBtn.hidden = true;
-    footnote.textContent = "Do not pay. Tell the staff.";
+    footnote.textContent = "Do not pay. Only scan a live code shown on the kiosk screen.";
     footnote.hidden = false;
   }
 
@@ -82,7 +82,7 @@
     subtitle.textContent = "Nothing was checked.";
     details.hidden = true;
     continueBtn.hidden = true;
-    footnote.textContent = "Do not pay. Tell the staff.";
+    footnote.textContent = "Do not pay. Only scan a live code shown on the kiosk screen.";
     footnote.hidden = false;
   }
 
@@ -199,7 +199,11 @@
 
   var fromHash = "";
   if (window.location.hash.indexOf("#u=") === 0) {
-    fromHash = decodeURIComponent(window.location.hash.slice(3));
+    try {
+      fromHash = decodeURIComponent(window.location.hash.slice(3));
+    } catch (e) {
+      fromHash = window.location.hash.slice(3);
+    }
   }
   var fromQuery = new URLSearchParams(window.location.search).get("u") || "";
   var address = fromHash || fromQuery;

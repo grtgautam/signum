@@ -11,15 +11,66 @@
       <dl class="facts">
         <div><dt>Amount</dt><dd>{{ request_row.amount_minor | money(request_row.currency) }}</dd></div>
         <div><dt>Status</dt><dd>{{ request_row.status }}</dd></div>
-        <div><dt>Issued</dt><dd>{{ request_row.issued_at | local_time }}</dd></div>
-        <div><dt>Expired</dt><dd>{{ request_row.expires_at | local_time }}</dd></div>
         {% if request_row.description %}<div><dt>Description</dt><dd>{{ request_row.description }}</dd></div>{% endif %}
+        {% if request_row.context_value %}<div><dt>{{ request_row.context_label }}</dt><dd>{{ request_row | context_value }} <span class="muted small">(entered on the kiosk, not verified)</span></dd></div>{% endif %}
+        <div><dt>Payment reference</dt><dd>
+          <p class="copy-line"><code>{{ request_row.ref }}</code>
+            <button class="btn btn-quiet btn-sm" type="button" data-copy="{{ request_row.ref }}">Copy payment reference</button></p>
+        </dd></div>
         {% if transaction %}
-          <div><dt>Gateway reference</dt><dd>{{ transaction.reference }}</dd></div>
-          <div><dt>Recorded</dt><dd>{{ transaction.created_at | local_time }}</dd></div>
+        <div><dt>Gateway reference</dt><dd>
+          <p class="copy-line"><code>{{ transaction.reference }}</code>
+            <button class="btn btn-quiet btn-sm" type="button" data-copy="{{ transaction.reference }}">Copy gateway reference</button></p>
+          <span class="muted small">This is the reference on the customer's receipt. Either reference finds this payment in the transactions search.</span>
+        </dd></div>
         {% endif %}
       </dl>
     </div>
+
+    <div class="card">
+      <h2 class="h3">Timeline</h2>
+      <ol class="timeline">
+        {% for step in timeline %}
+        <li class="timeline-step is-{{ step.state }}">
+          <span class="timeline-dot" aria-hidden="true"></span>
+          <div class="timeline-body">
+            <strong>{{ step.label }}</strong>
+            {% if step.at %}<span class="stamp">{{ step.at | local_time }}</span>{% endif %}
+            {% if step.note %}<span class="muted small">{{ step.note }}</span>{% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+      <p class="muted small">Issued {{ request_row.issued_at | local_time }} · code expires {{ request_row.expires_at | local_time }}{% if transaction %} · gateway answer recorded {{ transaction.created_at | local_time }}{% endif %}.</p>
+    </div>
+
+    {% if request_row.context_value %}
+    <div class="card table-card">
+      <div class="table-card-head">
+        <h2 class="h3">Other payments for {{ request_row | context_display }}</h2>
+        {% if other_count > other_rows | length %}<span class="muted small">Showing newest {{ other_rows | length }} of {{ other_count }}</span>{% endif %}
+      </div>
+      {% if other_rows %}
+      <table class="table">
+        <thead><tr><th scope="col">Time</th><th scope="col">Reference</th><th scope="col">Kiosk</th><th scope="col" class="num">Amount</th><th scope="col">Status</th></tr></thead>
+        <tbody>
+        {% for other_transaction, other_request, other_kiosk in other_rows %}
+          <tr>
+            <td class="stamp">{{ other_transaction.created_at | local_time }}</td>
+            <td><a class="mono" href="/app/transactions/{{ other_request.id }}">{{ other_transaction.reference }}</a><span class="ref-sub muted small mono">{{ other_request.ref }}</span></td>
+            <td>{{ other_kiosk.name }}</td>
+            <td class="num">{{ other_transaction.amount_minor | money(other_request.currency) }}</td>
+            <td><span class="badge {{ 'badge-ok' if other_transaction.status == 'approved' else 'badge-danger' }}">{{ other_transaction.status }}</span></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <p class="table-card-foot muted small">The same {{ request_row.context_label | lower }} can be paid more than once — for example two people splitting one bill — and the value was entered on the kiosk, not verified. Check the location, kiosk, amount and time before calling one of these a duplicate. For a plate, also check look-alikes: letter O against number 0, letter I against number 1.</p>
+      {% else %}
+      <p class="empty muted">No other payments for this {{ request_row.context_label | lower }} in your scope.</p>
+      {% endif %}
+    </div>
+    {% endif %}
   </div>
 
   <aside class="dash-side">

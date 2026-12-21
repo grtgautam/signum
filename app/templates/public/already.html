@@ -2,16 +2,26 @@
 {% block title %}Payment already handled · Signum{% endblock %}
 {% block body_class %}page-public{% endblock %}
 {% block body %}
-{% set simple = true %}
+{% set lang = 'lt' if request.query_params.get('lang') == 'lt' else 'en' %}
 {% include "_topbar.html" %}
 <main class="shell narrow">
   <div class="card centred">
     <div class="mark" aria-hidden="true">·</div>
+    {% if lang == 'lt' %}
+    <h1 class="h2">Šis mokėjimas jau sutvarkytas.</h1>
+    <p class="muted">Antras mokėjimas čia nebuvo paimtas ir daugiau nieko nebus nuskaičiuota.</p>
+    <p class="next-step"><strong>Kitas žingsnis:</strong> patikrinkite kiosko ekraną ir neišsaugokite mokėjimo dar kartą. Jei mokėjimas nerodomas kaip baigtas, grįžkite prie kiosko ekrano ir gaukite naują kodą.</p>
+    {% else %}
     <h1 class="h2">This payment has already been handled.</h1>
-    <p class="muted">Nothing more will be charged. If you did not expect this, ask the staff.</p>
-    <a class="btn btn-secondary" href="/">Close</a>
+    <p class="muted">No second payment was taken here. Nothing more will be charged.</p>
+    <p class="next-step"><strong>Next step:</strong> check the kiosk screen. If it does not show the payment as finished, do not pay again. Go back to the kiosk screen and get a new code.</p>
+    {% endif %}
+    {% set ref_value = (transaction.reference if transaction is defined and transaction else (request_row.ref if request_row is defined and request_row else '')) %}
+    {% include "public/_reference.html" %}
+    <a class="btn btn-secondary wide" href="/safety{% if lang == 'lt' %}?lang=lt{% endif %}">{% if lang == 'lt' %}Kaip patikrinti kodą{% else %}How to check a code{% endif %}</a>
   </div>
 </main>
 
 {% include "public/_footer.html" %}
+<script src="/static/ui.js?v=3"></script>
 {% endblock %}

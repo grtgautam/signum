@@ -2,7 +2,7 @@
 {% set active = 'overview' %}
 {% block page_title %}Overview{% endblock %}
 {% block heading %}Overview{% endblock %}
-{% block subhead %}<p class="page-sub">Today's payments, the codes that were refused, and the kiosks that need a look.</p>{% endblock %}
+{% block subhead %}<p class="page-sub">Payments today, kiosk status and the latest payments.</p>{% endblock %}
 {% block content %}
 {% if marked %}
   <div class="banner banner-warn" role="status">
@@ -10,31 +10,74 @@
   </div>
 {% endif %}
 
-{% set attempts = paid_count + refused %}
+{% if show_onboarding %}
+  {% set done_steps = (1 if has_location else 0) + (1 if has_kiosk else 0) + (1 if kiosk_connected else 0) + (1 if has_paid_payment else 0) %}
+  <div class="card" aria-label="Getting started">
+    <h2 class="h3">Getting started <span class="muted small">· {{ done_steps }} of 4 steps done</span></h2>
+    <ol class="checklist">
+      <li>
+        {% if has_location %}<span class="badge badge-ok">Done</span> Add your first location.
+        {% else %}<span class="badge badge-warn">To do</span> Add your first location.
+          {% if ctx.is_owner %}<a class="btn btn-primary btn-sm" href="/app/locations">Add a location</a>
+          {% else %}<span class="muted small">Ask an owner to add one.</span>{% endif %}
+        {% endif %}
+      </li>
+      <li>
+        {% if has_kiosk %}<span class="badge badge-ok">Done</span> Add your first kiosk.
+        {% else %}<span class="badge badge-warn">To do</span> Add your first kiosk.
+          {% if can_manage_kiosks and first_location_id %}
+            <a class="btn btn-primary btn-sm" href="/app/locations/{{ first_location_id }}/kiosks/new">Create a kiosk</a>
+          {% elif can_manage_kiosks %}
+            <a class="btn btn-primary btn-sm" href="/app/locations">Choose a location first</a>
+          {% else %}<span class="muted small">Ask an owner or a manager to add one.</span>{% endif %}
+        {% endif %}
+      </li>
+      <li>
+        {% if kiosk_connected %}<span class="badge badge-ok">Done</span> Connect the kiosk on its device with the kiosk ID and secret shown once.
+        {% elif has_kiosk %}<span class="badge badge-warn">To do</span> Connect the kiosk on its device with the kiosk ID and secret shown once. Lost the secret? Rotate it on the kiosk page.
+          <a class="btn btn-secondary btn-sm" href="/app/kiosks">Open your kiosks</a>
+        {% else %}<span class="badge badge-muted">Waiting</span> Connect the kiosk once it is added.{% endif %}
+      </li>
+      <li>
+        {% if has_paid_payment %}<span class="badge badge-ok">Done</span> Take your first payment.
+        {% elif has_kiosk %}<span class="badge badge-warn">To do</span> Take your first payment: open the kiosk screen, show a code and scan it with a phone.
+          <a class="btn btn-secondary btn-sm" href="/app/kiosks">Open your kiosks</a>
+        {% else %}<span class="badge badge-muted">Waiting</span> Take your first payment once a kiosk is added.{% endif %}
+      </li>
+      <li>
+        {% if owner_count > 1 %}<span class="badge badge-ok">Done</span> A second owner can get in if you lose your phone and recovery codes.
+        {% elif pending_invites %}<span class="badge badge-warn">Waiting</span> Recommended: a second owner. {{ pending_invites }} invitation{{ 's are' if pending_invites != 1 else ' is' }} waiting to be accepted.
+          {% if ctx.is_owner %}<a class="btn btn-secondary btn-sm" href="/app/users">See pending invitations</a>{% endif %}
+        {% else %}<span class="badge badge-muted">Recommended</span> Invite a second owner. There is no email reset, so a second owner is the way back in if you lose your password, phone and recovery codes.
+          {% if ctx.is_owner %}<a class="btn btn-secondary btn-sm" href="/app/users">Invite a second owner</a>{% endif %}
+        {% endif %}
+      </li>
+    </ol>
+  </div>
+{% endif %}
+
+{% set never = [] %}
+{% for k in kiosks %}{% if k.status == 'active' and not k.last_seen_at %}{% set _ = never.append(k.id) %}{% endif %}{% endfor %}
 <div class="kpi-grid">
   <div class="kpi">
     <p class="kpi-label">Payments today</p>
-    <p class="kpi-value">{{ paid_count }}</p>
-    <p class="kpi-cap">One code, one payment</p>
-    <p class="kpi-tech">{% if tech.key_id %}key {{ tech.key_id }} · fp {{ tech.fingerprint }}{% else %}no signing key{% endif %}</p>
+    <p class="kpi-value">{{ paid_count }} approved · {{ declined_count }} declined</p>
+    <p class="kpi-cap">Simulated payments in this view.</p>
   </div>
   <div class="kpi">
     <p class="kpi-label">Amount today</p>
     <p class="kpi-value">{{ paid_amount | money('EUR') }}</p>
-    <p class="kpi-cap">Approved payments in your scope</p>
-    <p class="kpi-tech">ECDSA P-256 · SHA-256</p>
+    <p class="kpi-cap">Approved EUR payments only; other currencies are not added in.</p>
   </div>
   <div class="kpi">
-    <p class="kpi-label">Success rate</p>
-    <p class="kpi-value">{% if attempts %}{{ ((paid_count * 100 / attempts) | round(0) | int) }}%{% else %}—{% endif %}</p>
-    <p class="kpi-cap">{{ refused }} refused today</p>
-    <p class="kpi-tech">code life {{ tech.ttl }} s</p>
+    <p class="kpi-label">Kiosks needing a look</p>
+    <p class="kpi-value">{{ marked | length + never | length }}</p>
+    <p class="kpi-cap">{{ active_kiosk_count }} active · {{ never | length }} not connected yet{% if marked %} · {{ marked | length }} marked{% endif %}.</p>
   </div>
   <div class="kpi">
-    <p class="kpi-label">Active kiosks</p>
-    <p class="kpi-value">{{ kiosks | length }}</p>
-    <p class="kpi-cap">{% if marked %}{{ marked | length }} need a look{% else %}All reporting normally{% endif %}</p>
-    <p class="kpi-tech">{% if tech.qr_version %}last code QR v{{ tech.qr_version }} · {{ tech.qr_bytes }} B{% else %}no code in scope yet{% endif %}</p>
+    <p class="kpi-label">Security events today</p>
+    <p class="kpi-value">{{ refused }}</p>
+    <p class="kpi-cap">Not counted as payments. <a href="/app/security-events">Security events</a></p>
   </div>
 </div>
 
@@ -43,94 +86,59 @@
     {% if payments %}
     <div class="card table-card">
       <div class="table-card-head">
-        <h2 class="h3">Today's payments</h2>
+        <h2 class="h3">Latest payments</h2>
         <a class="inline-cta" href="/app/transactions">All transactions</a>
       </div>
-      <table class="table">
-        <thead><tr><th scope="col">Time</th><th scope="col">Kiosk</th><th scope="col">Reference</th><th scope="col">Key</th><th scope="col" class="num">Amount</th><th scope="col">Status</th></tr></thead>
+      <table class="table table-today">
+        <thead><tr><th scope="col">Time</th><th scope="col">Kiosk</th><th scope="col">Reference</th><th scope="col" class="num">Amount</th><th scope="col">Status</th></tr></thead>
         <tbody>
-        {% for transaction, request_row, kiosk in payments %}
+        {% for transaction, request_row, kiosk in payments[:3] %}
           <tr>
-            <td class="stamp">{{ transaction.created_at | clock }}</td>
-            <td>{{ kiosk.name }}</td>
-            <td><a class="mono" href="/app/transactions/{{ request_row.id }}" data-drawer>{{ transaction.reference }}</a></td>
-            <td class="mono">{{ request_row.key_id }}</td>
-            <td class="num">{{ transaction.amount_minor | money(request_row.currency) }}</td>
-            <td><span class="badge {{ 'badge-ok' if transaction.status == 'approved' else 'badge-danger' }}">{{ transaction.status }}</span></td>
+            <td class="stamp" data-label="Time">{{ transaction.created_at | local_time }}</td>
+            <td data-label="Kiosk">{{ kiosk.name }}</td>
+            <td data-label="Reference"><a class="mono nowrap" href="/app/transactions/{{ request_row.id }}" data-drawer>{{ transaction.reference }}</a></td>
+            <td class="num" data-label="Amount">{{ transaction.amount_minor | money(request_row.currency) }}</td>
+            <td data-label="Status"><span class="badge {{ 'badge-ok' if transaction.status == 'approved' else 'badge-danger' }}">{{ transaction.status }}</span></td>
           </tr>
         {% endfor %}
         </tbody>
       </table>
     </div>
     {% else %}
-    <div class="empty-state">
-      <img src="/static/img/empty-transactions.webp" alt="" width="420" height="420" loading="lazy">
-      <strong>No payments today yet</strong>
-      <p>The first accepted code appears here with its amount, kiosk and reference.</p>
+    <div class="card empty-compact">
+      <p>No payments today yet. <a href="/app/transactions">All transactions</a></p>
     </div>
     {% endif %}
 
-    {% if recent %}
-    <div class="card table-card">
-      <div class="table-card-head">
-        <h2 class="h3">Recent security events</h2>
-        <a class="inline-cta" href="/app/security-events">All events</a>
-      </div>
-      <table class="table">
-        <thead><tr><th scope="col">Time</th><th scope="col">Kiosk</th><th scope="col">Type</th><th scope="col">Source</th></tr></thead>
-        <tbody>
-        {% for e in recent %}
-          <tr>
-            <td class="stamp">{{ e.created_at | clock }}</td>
-            <td>{% if e.kiosk_id_verified %}{{ kiosk_names.get(e.kiosk_id_verified, e.kiosk_id_verified) }}{% elif e.kiosk_id_claimed %}<code>{{ e.kiosk_id_claimed }}</code> <span class="badge badge-warn">claimed</span>{% else %}—{% endif %}</td>
-            <td>{{ labels.get(e.type, e.type) }}</td>
-            <td class="stamp">{{ e.source_ip or '—' }}</td>
-          </tr>
-        {% endfor %}
-        </tbody>
-      </table>
+    <div class="card empty-compact">
+      <p><strong>Staff check:</strong> search a plate, order or job code or open <a href="/app/check">staff check</a> to see paid, grace or expired.</p>
     </div>
-    {% else %}
-    <div class="empty-state">
-      <img src="/static/img/empty-events.webp" alt="" width="420" height="420" loading="lazy">
-      <strong>No refusals today</strong>
-      <p>A refused code appears here with its type, its kiosk and its source address.</p>
-    </div>
-    {% endif %}
   </div>
 
   <aside class="dash-side">
-    <div class="spark-card">
-      <div>
-        <p class="spark-title">Approved payments, 30 days</p>
-        <p class="spark-meta">{{ spark_total }} payments{% if selected %} · one location{% endif %}</p>
-        <p class="kpi-tech">query {{ tech.latency_ms }} ms</p>
-      </div>
-      <svg class="sparkline" viewBox="0 0 280 48" width="280" height="48" role="img" aria-label="Approved payments per day for the last 30 days">
-        <line class="grid-line" x1="0" y1="44" x2="280" y2="44"></line>
-        <line class="grid-line" x1="0" y1="24" x2="280" y2="24"></line>
-        <polygon class="area" points="0,48 {{ spark_line }} 280,48"></polygon>
-        <polyline class="line" points="{{ spark_line }}"></polyline>
-        <circle class="dot" cx="{{ spark[-1].x }}" cy="{{ spark[-1].y }}" r="2.4"></circle>
-      </svg>
-    </div>
-
     <div class="card">
-      <h2 class="h3">Kiosks in scope</h2>
+      <h2 class="h3">Your kiosks</h2>
       {% if kiosks %}
       <dl class="facts">
         {% for k in kiosks %}
         <div>
           <dt>{{ k.name }}</dt>
           <dd>
-            <span class="badge {{ 'badge-ok' if k.status == 'active' else 'badge-muted' }}">{{ k.status }}</span>
+            {% if k.status == 'active' and not k.last_seen_at %}
+              <span class="badge badge-muted">Not connected yet</span>
+            {% elif k.status == 'active' %}
+              <span class="badge badge-ok">Active</span>
+            {% else %}
+              <span class="badge badge-muted">{{ k.status|capitalize }}</span>
+            {% endif %}
             {% if k in marked %}<span class="badge badge-warn">needs inspection</span>{% endif %}
           </dd>
         </div>
         {% endfor %}
       </dl>
       {% else %}
-      <p class="muted small">No kiosks in this view.</p>
+      <p class="muted small">No kiosks yet.</p>
+      {% if can_manage_kiosks and first_location_id %}<p><a class="btn btn-primary btn-sm" href="/app/locations/{{ first_location_id }}/kiosks/new">Create a kiosk</a></p>{% endif %}
       {% endif %}
       <p><a class="btn btn-quiet btn-sm" href="/app/kiosks">All kiosks</a></p>
     </div>

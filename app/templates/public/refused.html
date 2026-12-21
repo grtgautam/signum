@@ -2,27 +2,51 @@
 {% block title %}This code cannot be used · Signum{% endblock %}
 {% block body_class %}page-public{% endblock %}
 {% block body %}
-{% set simple = true %}
+{% set lang = 'lt' if request.query_params.get('lang') == 'lt' else 'en' %}
 {% include "_topbar.html" %}
 <main class="shell narrow">
   <div class="shell-head">
-    <p class="eyebrow">Refused</p>
-    <h1 class="h2">This payment code cannot be used</h1>
+    <p class="eyebrow">{% if lang == 'lt' %}Atmesta{% else %}Refused{% endif %}</p>
+    <h1 class="h2">{% if lang == 'lt' %}Šio mokėjimo kodo naudoti negalima{% else %}This payment code cannot be used{% endif %}</h1>
   </div>
 
   <div class="card centred">
     <div class="mark mark-danger" aria-hidden="true">!</div>
 
+    {# The route passes English refusal lines; the Lithuanian lines for the
+       same known reasons live here so the customer page can switch language
+       without any translator script. Unknown reasons keep the route text. #}
+    {% set lt_copy = {
+      'used': ('Šis kodas jau panaudotas.', 'Grįžkite prie kiosko ekrano ir gaukite naują kodą.'),
+      'bad-signature': ('Šis kodas nėra tikras.', 'Nemokėkite. Skenuokite tik gyvą kodą kiosko ekrane.'),
+      'changed': ('Šis kodas buvo pakeistas.', 'Nemokėkite. Skenuokite tik gyvą kodą kiosko ekrane.'),
+      'inactive': ('Šis kodas nebegalioja.', 'Grįžkite prie kiosko ekrano ir gaukite naują kodą.'),
+      'closed': ('Ši parduotuvė uždaryta.', 'Nemokėkite. Bandykite dar kartą, kai parduotuvė bus atidaryta.'),
+      'unknown': ('Šis kodas neatpažintas.', 'Grįžkite prie kiosko ekrano ir gaukite naują kodą.')
+    } %}
     <div class="banner banner-danger" role="alert">
+      {% if lang == 'lt' and reason is defined and reason in lt_copy %}
+      <p class="banner-line">{{ lt_copy[reason][0] }}</p>
+      <p class="banner-line">{{ lt_copy[reason][1] }}</p>
+      {% else %}
       <p class="banner-line">{{ line1 }}</p>
       <p class="banner-line">{{ line2 }}</p>
+      {% endif %}
     </div>
 
+    {% if lang == 'lt' %}
+    <p class="muted small">Joks mokėjimas nebuvo paimtas.<br>Pinigai iš jūsų sąskaitos neišėjo.</p>
+    <p class="next-step"><strong>Kitas žingsnis:</strong> grįžkite prie kiosko ekrano, pradėkite iš naujo ir nuskenuokite naują gyvą kodą. Šiame puslapyje nėra mokėjimo mygtuko. Niekada nemokėkite pagal QR kodo nuotrauką, atspausdintą kodą ar lipduką.</p>
+    {% else %}
     <p class="muted small">No payment was taken.<br>No money has left your account.</p>
-    <p class="muted small">There is no payment control on this page.</p>
-    <a class="btn btn-secondary wide" href="/">Close</a>
+    <p class="next-step"><strong>Next step:</strong> check the kiosk screen and ask for a new live code on the kiosk screen. There is no payment control on this page. Never pay from a photo, printout or sticker of a QR code.</p>
+    {% endif %}
+    {% set ref_value = (request_row.ref if request_row is defined and request_row else '') %}
+    {% include "public/_reference.html" %}
+    <a class="btn btn-secondary wide" href="/safety{% if lang == 'lt' %}?lang=lt{% endif %}">{% if lang == 'lt' %}Kaip patikrinti kodą{% else %}How to check a code{% endif %}</a>
   </div>
 </main>
 
 {% include "public/_footer.html" %}
+<script src="/static/ui.js?v=3"></script>
 {% endblock %}

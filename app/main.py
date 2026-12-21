@@ -6,13 +6,14 @@ import uuid
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy.exc import DBAPIError
+from sqlalchemy.exc import DBAPIError, OperationalError, ProgrammingError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .access import ShopClosed
-from .routes import account, auth, dash, kiosk, operator, pay, public
+from .routes import account, auth, dash, kiosk, operator, pay, public, staff
 from .security import sessions
 from .security.sessions import CsrfError
+from .services import trusted_devices
 from .settings import get_settings
 from .templating import TEMPLATES_DIR, templates
 
@@ -24,16 +25,34 @@ CSP = (
 )
 
 
-def database_down(exc: BaseException) -> bool:
-    """True when the failure came from the database driver, not from the code."""
+def database_problem(exc: BaseException) -> str | None:
+    """Classify a database failure: connection, schema or other DB error.
+
+    A missing column or an unmigrated database is a schema problem, not
+    an unreachable database. The error page must not claim the database
+    is down when the real cause is a pending migration.
+    """
     seen: set[int] = set()
     current: BaseException | None = exc
     while current is not None and id(current) not in seen:
         seen.add(id(current))
+        text = str(current).lower()
+        if "undefinedcolumn" in text or "undefinedtable" in text \
+                or "does not exist" in text or "no such column" in text:
+            return "schema"
+        if isinstance(current, ProgrammingError):
+            return "schema"
+        if isinstance(current, (OperationalError, OSError, TimeoutError, ConnectionError)):
+            return "connection"
         if isinstance(current, DBAPIError):
-            return True
+            return "database"
         current = current.__cause__ or current.__context__
-    return False
+    return None
+
+
+def database_down(exc: BaseException) -> bool:
+    """True only when the failure is a real database connection problem."""
+    return database_problem(exc) == "connection"
 
 
 def create_app() -> FastAPI:
@@ -49,6 +68,7 @@ def create_app() -> FastAPI:
     app.include_router(pay.router)
     app.include_router(kiosk.router)
     app.include_router(dash.router)
+    app.include_router(staff.router)
     app.include_router(operator.router)
     app.include_router(operator.legacy)
 
@@ -56,16 +76,52 @@ def create_app() -> FastAPI:
     async def headers(request: Request, call_next):
         request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:12]
         request.state.request_id = request_id
-        response: Response = await call_next(request)
+        # A trusted staff-check device cookie may open the standalone
+        # staff-check page only. On every other route (dashboard,
+        # settings, CSV export, invitations, /ops, every mutation) a
+        # request that carries it is refused, even before routing.
+        path = request.url.path
+        device_cookie = request.cookies.get(trusted_devices.COOKIE)
+        if device_cookie and not (
+            path == trusted_devices.COOKIE_PATH
+            or path.startswith(trusted_devices.COOKIE_PATH + "/")
+        ):
+            response: Response = templates.TemplateResponse(
+                request, "errors/403.html", {"settings": settings}, status_code=403
+            )
+        else:
+            response = await call_next(request)
         response.headers["Content-Security-Policy"] = CSP
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
         response.headers["X-Request-ID"] = request_id
+        # The console, operator console, auth/invite pages, kiosk API and
+        # payment pages carry account, invitation or payment details
+        # (amounts, plates, references): never let a browser or proxy
+        # cache them, so Back after sign-out or after paying cannot
+        # redisplay them. Public pages keep their own caching.
+        private = (
+            path in ("/app", "/pay", "/p", "/ops", "/operator",
+                     "/signin", "/register", "/signout")
+            or path.startswith((
+                "/app/", "/pay/", "/p/", "/ops/", "/operator/",
+                "/signin/", "/register/", "/invite/", "/kiosk/api",
+            ))
+            or path.startswith("/staff-check")
+        )
+        if private:
+            response.headers["Cache-Control"] = "no-store"
         if settings.is_prod:
             response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         return response
+
+    @app.exception_handler(trusted_devices.DeviceRefused)
+    async def device_refused(request: Request, exc: trusted_devices.DeviceRefused):
+        return templates.TemplateResponse(
+            request, "errors/403.html", {"settings": settings}, status_code=403
+        )
 
     @app.exception_handler(CsrfError)
     async def csrf_handler(request: Request, exc: CsrfError):
@@ -119,6 +175,7 @@ def create_app() -> FastAPI:
             {
                 "request_id": getattr(request.state, "request_id", "?"),
                 "db_down": database_down(exc),
+                "db_problem": database_problem(exc),
             },
             status_code=500,
         )

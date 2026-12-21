@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Staff check · Signum{% endblock %}
+{% block body_class %}page-public page-staff-check{% endblock %}
+{% block body %}
+<main class="staff-standalone">
+  <header class="staff-standalone-head">
+    <div>
+      <p class="staff-standalone-brand">Signum · Staff check</p>
+      <h1 class="h2">Is it paid?</h1>
+    </div>
+    {% if not device %}<a class="btn btn-quiet btn-sm" href="/app">Dashboard</a>{% endif %}
+  </header>
+
+  {% if device %}
+  <p class="staff-standalone-device" data-trusted-device>
+    Trusted device: <strong>{{ device.label }}</strong>.
+    Enrolled by <strong>{{ device_creator.email if device_creator else 'a removed account' }}</strong>
+    on {{ device.created_at | local_time }}. Expires {{ device.expires_at | local_time }}.
+  </p>
+  {% endif %}
+
+  {% if enrolled %}
+  <div class="banner banner-ok" role="status" data-device-enrolled>
+    This device is now trusted for staff check: <strong>{{ enrolled.label }}</strong>.
+    Enrolled by {{ enrolled_by.email }} on {{ enrolled.created_at | local_time }}.
+    It expires on {{ enrolled.expires_at | local_time }}.
+  </div>
+  {% endif %}
+
+  {% if error %}<div class="banner banner-danger" role="alert">{{ error }}</div>{% endif %}
+
+  <form class="card staff-check-form staff-standalone-form" method="post" action="/staff-check" data-staff-check-form>
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="field"><span>What are you checking?</span>
+      <select name="context_type" data-check-type>
+        {% set option_values = context_options | map(attribute='value') | list %}
+        {% if context_options and context_type not in option_values %}
+        <option value="{{ context_type }}" selected
+                data-label="{{ context_label }}" data-placeholder="{{ context_placeholder }}"
+                data-help="{{ context_help }}" data-inputmode="{{ context_inputmode }}">{{ context_label }}</option>
+        {% endif %}
+        {% for option in context_options %}
+        <option value="{{ option.value }}" {{ 'selected' if context_type == option.value }}
+                data-label="{{ option.label }}" data-placeholder="{{ option.placeholder }}"
+                data-help="{{ option.help }}" data-inputmode="{{ option.inputmode }}">{{ option.label }}</option>
+        {% endfor %}
+      </select></label>
+    <label class="field"><span data-check-label>{{ context_label }} (exact)</span>
+      <input class="staff-standalone-input" type="text" name="value" value="{{ value or '' }}" maxlength="64"
+             placeholder="{{ context_placeholder }}" inputmode="{{ context_inputmode }}"
+             autocomplete="off" autocapitalize="characters" spellcheck="false"
+             enterkeyhint="search" autofocus data-check-value required></label>
+    <p class="muted small staff-check-help" data-check-help>{{ context_help }}</p>
+    {% if check_locations | length > 1 %}
+    <label class="field"><span>Location</span>
+      <select name="location_id">
+        <option value="" {{ 'selected' if not selected_location }}>All my locations</option>
+        {% for location in check_locations %}
+        <option value="{{ location.id }}" {{ 'selected' if location.id == selected_location }}>{{ location.name }}</option>
+        {% endfor %}
+      </select></label>
+    {% elif check_locations %}
+    <input type="hidden" name="location_id" value="{{ selected_location }}">
+    <p class="muted small">Location: {{ check_locations[0].name }}</p>
+    {% else %}
+    <p class="muted small">No locations are assigned to you, so no payments can be found.</p>
+    {% endif %}
+    <button class="btn btn-primary wide staff-check-submit" type="submit">Check</button>
+    <p class="muted small">Exact match only. The value is sent privately, never appears in the page address, and the check is rate limited and audited without the value. The result clears itself after 60 seconds.</p>
+  </form>
+
+  {% if result %}
+  <section class="staff-check-result is-{{ result.state | lower }}" data-staff-check-result
+           data-state="{{ result.state }}" data-auto-clear="60" role="status" aria-live="polite" tabindex="-1">
+    <p class="staff-check-for">{{ context_label }}: <strong>{{ display_value }}</strong></p>
+    {% if result.state == 'PAID' %}
+      <h2 class="staff-check-headline">Paid</h2>
+      <p class="staff-check-until">Valid until <strong>{{ vilnius_time(result.coverage_end) }}</strong></p>
+    {% elif result.state == 'GRACE' %}
+      <h2 class="staff-check-headline">Grace time</h2>
+      <p class="staff-check-until">Paid time ended {{ vilnius_time(result.coverage_end) }}.
+        Grace ({{ result.grace_minutes }} minutes) runs until <strong>{{ vilnius_time(result.grace_end) }}</strong>.</p>
+    {% elif result.state == 'EXPIRED' %}
+      <h2 class="staff-check-headline">Paid time ended</h2>
+      <p class="staff-check-until">Valid until was <strong>{{ vilnius_time(result.coverage_end) }}</strong>{% if result.grace_minutes %}, grace until {{ vilnius_time(result.grace_end) }}{% endif %}.</p>
+    {% elif result.state == 'UNKNOWN' %}
+      <h2 class="staff-check-headline">Paid today — end time unknown</h2>
+      <p class="staff-check-until">An approved payment was found today, but it has no duration, so no valid-until time can be shown.</p>
+    {% else %}
+      <h2 class="staff-check-headline">No approved payment found</h2>
+      <p class="staff-check-until">No timed payment in the last 30 days and no payment today matched this exact value in your locations.</p>
+    {% endif %}
+
+    {% if result.duplicate_untimed %}
+    <p class="staff-check-duplicate">Possible duplicate: {{ result.untimed_today_count }} approved payments today with no duration.</p>
+    {% endif %}
+    {% if result.timed_count > 1 and result.state in ('PAID', 'GRACE', 'EXPIRED') %}
+    <p class="staff-check-duplicate">{{ result.timed_count }} timed payments counted together.</p>
+    {% endif %}
+
+    {% if result.latest and result.state != 'NO_PAYMENT' %}
+    <dl class="staff-check-facts">
+      <div><dt>Latest payment</dt><dd>{{ vilnius_time(result.latest_paid_at) }}{% if result.latest.description %} · {{ result.latest.description }}{% endif %}{% if result.latest.amount_minor is not none %} · {{ result.latest.amount_minor | money(result.latest.currency) }}{% endif %}</dd></div>
+      {% if result.latest.location_name %}<div><dt>Location</dt><dd>{{ result.latest.location_name }}{% if result.latest.kiosk_name %} · {{ result.latest.kiosk_name }}{% endif %}</dd></div>{% endif %}
+      {% if result.coverage_start and result.state in ('PAID', 'GRACE', 'EXPIRED') %}<div><dt>Coverage from</dt><dd>{{ vilnius_time(result.coverage_start) }}</dd></div>{% endif %}
+    </dl>
+    {% endif %}
+    <p class="staff-check-checked">Checked at {{ vilnius_time(result.checked_at) }} (Europe/Vilnius). This result clears in <span data-clear-countdown>60</span> seconds.</p>
+    <p class="staff-check-note">This check is not proof of payment or non-payment. Do not use it alone for a fine — check the value again and follow your normal process.</p>
+    <button class="btn btn-secondary staff-check-again" type="button" data-staff-check-again>Check another</button>
+  </section>
+  <p class="staff-check-cleared" data-staff-check-cleared role="status" hidden>Result cleared. Check again if you still need it.</p>
+  {% endif %}
+
+  {% if can_enroll %}
+  <section class="card staff-standalone-enroll" id="trusted-device">
+    <h2 class="h3">Use this device for staff check</h2>
+    <p class="muted small">Trust this shared tablet for 30 days so staff can check payments here without typing a code every time. It opens only this page, for this organisation and your locations. An owner or manager can revoke it from the dashboard.</p>
+    <form method="post" action="/staff-check/device" class="row-form">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label class="field"><span>Device name</span>
+        <input type="text" name="label" value="Staff check tablet" maxlength="80" required></label>
+      <button class="btn btn-secondary" type="submit">Use this device for staff check</button>
+    </form>
+  </section>
+  {% endif %}
+</main>
+<script src="/static/staff_check.js?v=3"></script>
+{% endblock %}

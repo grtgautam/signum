@@ -7,12 +7,18 @@ file that is not a picture fails before anything is written.
 """
 
 import io
+import warnings
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 MAX_BYTES = 5 * 1024 * 1024
 MAX_WIDTH = 1600
 MAX_HEIGHT = 900
+# Pixel cap checked from the header, before decoding: a small file
+# can declare enormous dimensions (decompression bomb), and the
+# stored picture is at most 1600x900 anyway.
+MAX_PIXELS = 40_000_000
+MAX_SIDE = 12_000
 QUALITY = 80
 ACCEPTED = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}
 SUFFIXES = (".jpg", ".jpeg", ".png", ".webp")
@@ -24,9 +30,26 @@ SIZE_ERROR = "The image must be 5 MB or smaller."
 # A company logo is small: it sits in the kiosk header at about 44 px high.
 MAX_LOGO_BYTES = 2 * 1024 * 1024
 MAX_LOGO_SIDE = 512
+MAX_LOGO_PIXELS = 16_000_000
+MAX_LOGO_INPUT_SIDE = 8_000
 LOGO_QUALITY = 85
 LOGO_TYPE_ERROR = "The logo must be a JPEG, PNG or WebP file."
 LOGO_SIZE_ERROR = "The logo must be 2 MB or smaller."
+
+
+def _open(raw: bytes):
+    # Our explicit pixel cap below decides; Pillow's own warning at
+    # a different threshold would only add noise before it runs.
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", Image.DecompressionBombWarning)
+        return Image.open(io.BytesIO(raw))
+
+
+def _check_pixels(opened, *, max_pixels: int, max_side: int, message: str) -> None:
+    width, height = opened.size
+    if width <= 0 or height <= 0 or width > max_side or height > max_side \
+            or width * height > max_pixels:
+        raise ImageError(message)
 
 
 class ImageError(Exception):
@@ -50,10 +73,12 @@ def prepare(raw: bytes, filename: str | None = None) -> tuple[bytes, str]:
         raise ImageError(SIZE_ERROR)
 
     try:
-        with Image.open(io.BytesIO(raw)) as opened:
+        with _open(raw) as opened:
             kind = (opened.format or "").upper()
             if kind not in ACCEPTED:
                 raise ImageError(TYPE_ERROR)
+            _check_pixels(opened, max_pixels=MAX_PIXELS, max_side=MAX_SIDE,
+                          message="The image is too large. Use a smaller picture.")
             opened.load()
             picture = ImageOps.exif_transpose(opened)
             picture = picture.convert("RGB")
@@ -80,10 +105,13 @@ def prepare_logo(raw: bytes, filename: str | None = None) -> tuple[bytes, str]:
         raise ImageError(LOGO_SIZE_ERROR)
 
     try:
-        with Image.open(io.BytesIO(raw)) as opened:
+        with _open(raw) as opened:
             kind = (opened.format or "").upper()
             if kind not in ACCEPTED:
                 raise ImageError(LOGO_TYPE_ERROR)
+            _check_pixels(opened, max_pixels=MAX_LOGO_PIXELS,
+                          max_side=MAX_LOGO_INPUT_SIDE,
+                          message="The logo is too large. Use a smaller picture.")
             opened.load()
             picture = ImageOps.exif_transpose(opened)
             has_alpha = picture.mode in ("RGBA", "LA") or "transparency" in opened.info

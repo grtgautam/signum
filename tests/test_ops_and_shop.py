@@ -127,18 +127,24 @@ async def test_csv_export_has_one_row_per_transaction(client):
     kiosk_id, secret = await enrol_kiosk(client, await first_location(client))
     issued = await _pay_once(client, kiosk_id, secret)
 
-    response = await client.get("/app/transactions/export")
+    page = await client.get("/app/transactions")
+    response = await client.post(
+        "/app/transactions/export", data={"csrf": csrf(page.text)}
+    )
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/csv")
     assert "signum-evertas-uab-" in response.headers["content-disposition"]
 
     rows = list(csv.reader(io.StringIO(response.text)))
-    assert rows[0] == ["created_at", "amount", "currency", "status", "location", "kiosk", "request_id"]
+    assert rows[0] == ["created_at", "amount", "currency", "status", "location", "kiosk",
+                       "request_id", "context_type", "context_label", "context_value",
+                       "context_display", "payment_ref", "gateway_reference"]
     assert len(rows) == 2
     row = rows[1]
     assert row[1] == "5.00" and row[2] == "EUR" and row[3] == "approved"
     assert row[4] == "Parking, Kaunas" and row[5] == "Kiosk 2"
     assert row[6] == issued["request_id"]
+    assert row[7:11] == ["", "", "", ""]  # this kiosk asks for no context
 
 
 async def test_csv_export_is_owner_only(client):
@@ -156,15 +162,20 @@ async def test_csv_export_is_owner_only(client):
         await session.commit()
 
     await signin(client, "viewer@example.test")
-    response = await client.get("/app/transactions/export")
+    page = await client.get("/app/transactions")
+    response = await client.post(
+        "/app/transactions/export", data={"csrf": csrf(page.text)}
+    )
     assert response.status_code == 403
 
 
 async def test_csv_export_refuses_more_than_a_year(client):
     await make_org()
     await signin(client)
-    response = await client.get(
-        "/app/transactions/export?start=2024-01-01&end=2026-01-01"
+    page = await client.get("/app/transactions")
+    response = await client.post(
+        "/app/transactions/export",
+        data={"csrf": csrf(page.text), "start": "2024-01-01", "end": "2026-01-01"},
     )
     assert response.status_code == 400
     assert "one year or less" in response.text
@@ -180,7 +191,8 @@ async def test_operator_actions_are_written_and_shown(client):
     await signin(client, "ops@example.test")
     page = await client.get("/ops")
     assert page.status_code == 200
-    assert "ops.signin" in page.text
+    assert "Signed in to the operator console" in page.text
+    assert "ops.signin" not in page.text
     token = csrf(page.text)
 
     suspended = await client.post(
@@ -188,7 +200,8 @@ async def test_operator_actions_are_written_and_shown(client):
     )
     assert suspended.status_code == 303
     page = await client.get("/ops")
-    assert "ops.shop_suspended" in page.text
+    assert "Suspended organisation" in page.text
+    assert "ops.shop_suspended" not in page.text
     assert "Evertas, UAB" in page.text
 
     async with SessionLocal() as session:
@@ -224,4 +237,6 @@ async def test_the_500_page_says_when_the_database_is_down():
 
     assert response.status_code == 500
     assert "database is not reachable" in response.text
-    assert "reference" in response.text.lower()
+    assert "Error code" in response.text
+    assert "Payment reference" not in response.text
+    assert "data-copy" not in response.text

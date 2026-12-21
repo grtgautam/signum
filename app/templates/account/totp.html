@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Two-factor authentication · Signum{% endblock %}
+{% block body_class %}page-public{% endblock %}
+{% block body %}
+{% set home = '/ops' if user.is_operator else '/app' %}
+<main class="shell narrow">
+  <div class="card">
+    <h1 class="h2">Two-factor authentication</h1>
+    <p class="muted">Signed in as {{ user.email }}. Two-factor authentication is mandatory for real organisation accounts: every sign-in needs the password and a 6-digit code from an authenticator app (for example Google Authenticator, Microsoft Authenticator, Authy or Apple Passwords), or one recovery code. It cannot be turned off. Demo and operator accounts are exempt and labelled once on this page.</p>
+
+    {% if done %}<div class="banner banner-ok" role="status">{{ done }}</div>{% endif %}
+    {% if error %}<div class="banner banner-danger" role="alert">{{ error }}</div>{% endif %}
+
+    {% if recovery_codes %}
+      <h2 class="h3">Save your recovery codes</h2>
+      <p class="muted">Each code works once if you lose your phone. They are shown only now and cannot be shown again. Keep them offline, not in a screenshot next to your password. There is no email reset: if you lose your password, your phone and these codes, you are locked out.</p>
+      <ul class="secret-block" id="recovery-codes">
+      {% for code in recovery_codes %}<li><code>{{ code }}</code></li>{% endfor %}
+      </ul>
+      <div class="secret-tools">
+        <button class="btn btn-secondary btn-sm" type="button" data-copy-target="recovery-codes">Copy codes</button>
+        <button class="btn btn-secondary btn-sm" type="button" data-download-target="recovery-codes" data-download-name="signum-recovery-codes.txt" data-download-heading="Signum recovery codes for {{ user.email }} - each code works once. Keep offline.">Download .txt</button>
+        <button class="btn btn-secondary btn-sm" type="button" data-print-page>Print</button>
+      </div>
+      <label class="save-tick"><input type="checkbox" data-save-gate="recovery-saved">
+        <span>I saved these recovery codes somewhere safe and offline. I understand they will not be shown again.</span></label>
+      <div class="hero-actions"><a class="btn btn-primary" href="{{ home }}" data-gated-by="recovery-saved">Back to the dashboard</a></div>
+    {% elif qr %}
+      <h2 class="h3">Scan this code</h2>
+      <p class="muted">Scan with your authenticator app, then enter the 6-digit code it shows. This setup expires in 10 minutes.{% if user.totp_enabled %} Your old app and old recovery codes keep working until you confirm the new one.{% endif %}</p>
+      <p><img src="{{ qr }}" alt="QR code for authenticator app setup" width="220" height="220"></p>
+      <p class="muted small">Cannot scan? Type this key into the app instead:<br><code>{{ secret_text }}</code></p>
+      <div class="secret-tools">
+        <button class="btn btn-secondary btn-sm" type="button" data-copy-text="{{ secret_text }}">Copy the key</button>
+      </div>
+      <p class="field-help"><strong>Same phone for everything?</strong> Copy the key, switch to your authenticator app, choose “enter a setup key” (the words differ per app) and paste it. Then come back here and type the 6-digit code the app shows. Do not screenshot the QR code: anyone with that picture can make your codes.</p>
+      <p class="field-help">This QR code and key expire in 10 minutes. If it expires, start again with your password{% if user.totp_enabled %} and a current code{% endif %}; your old app keeps working until the new one is confirmed. Five wrong codes lock code entry for 15 minutes.</p>
+      <form method="post" action="/app/me/totp/confirm">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label class="field"><span>6-digit code from the app</span>
+          <input type="text" name="code" required autocomplete="one-time-code" inputmode="numeric" autofocus></label>
+        <button class="btn btn-primary" type="submit">Confirm two-factor authentication</button>
+      </form>
+    {% elif confirm_retry %}
+      <h2 class="h3">Enter the code from the app</h2>
+      <p class="muted">The QR code and secret key are shown only once, when setup or reset starts with your password{% if user.totp_enabled %} and a current code{% endif %}, so they are not shown again here. Enter the next 6-digit code from the app you scanned. If you did not scan it, <a href="/app/me/totp">start again</a>; that needs your password{% if user.totp_enabled %} and a current code{% endif %} again.</p>
+      <form method="post" action="/app/me/totp/confirm">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label class="field"><span>6-digit code from the app</span>
+          <input type="text" name="code" required autocomplete="one-time-code" inputmode="numeric" autofocus></label>
+        <button class="btn btn-primary" type="submit">Confirm two-factor authentication</button>
+      </form>
+    {% elif user.is_operator %}
+      <p><strong>Operator exemption:</strong> this operator account is password-only by decision; this is a known limitation. Real organisation accounts still require the code at every sign-in.</p>
+    {% elif user.totp_enabled %}
+      <p><strong>Status: on, mandatory.</strong> Recovery codes left: {{ recovery_left }}.{% if not settings.feature_totp %} Two-factor authentication is switched off on this installation as an emergency bypass, so the sign-in code step is currently skipped.{% endif %}</p>
+      <h2 class="h3">New recovery codes</h2>
+      <p class="muted small">Makes a fresh set and cancels the old codes. Needs your password and a current code.</p>
+      <form method="post" action="/app/me/totp/recovery">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label class="field"><span>Password</span>
+          <input type="password" name="password" required autocomplete="current-password"></label>
+        <label class="field"><span>6-digit code or one recovery code</span>
+          <input type="text" name="code" required autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="123456 or XXXX-XXXX-XXXX"></label>
+        <p class="field-help">A recovery code has letters, so this box uses the normal keyboard. Five wrong codes lock code entry for 15 minutes.</p>
+        <button class="btn btn-secondary" type="submit">Make new recovery codes</button>
+      </form>
+      <h2 class="h3">Reset: set up a new app</h2>
+      <p class="muted small">New phone, or lost phone with a recovery code left? Reset needs your password and a current 6-digit code or one recovery code, never the password alone. There is no turn-off. The old app and old recovery codes keep working until the new setup is confirmed; confirming signs out your other sessions.</p>
+      <form method="post" action="/app/me/totp/reset">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label class="field"><span>Password</span>
+          <input type="password" name="password" required autocomplete="current-password"></label>
+        <label class="field"><span>6-digit code or one recovery code</span>
+          <input type="text" name="code" required autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="123456 or XXXX-XXXX-XXXX"></label>
+        <p class="field-help">A recovery code has letters, so this box uses the normal keyboard. Five wrong codes lock code entry for 15 minutes.</p>
+        <button class="btn btn-secondary" type="submit">Reset and set up a new app</button>
+      </form>
+    {% elif not settings.feature_totp %}
+      <p><strong>Status: not set up.</strong> Two-factor authentication is switched off on this installation as an emergency bypass, so new setup is not available and the code step is currently skipped. When it is switched back on, setup is forced at the next sign-in.</p>
+    {% elif user.totp_exempt %}
+      <p><strong>demo exemption:</strong> this demo account signs in with the password only. Real organisation accounts are not exempt.</p>
+    {% else %}
+      <p><strong>Status: setup required.</strong> Enter your password to start setup. The dashboard does not open for a real organisation account until setup is confirmed.</p>
+      <form method="post" action="/app/me/totp/start">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label class="field"><span>Password</span>
+          <input type="password" name="password" required autocomplete="current-password"></label>
+        <button class="btn btn-primary" type="submit">Set up authenticator app</button>
+      </form>
+    {% endif %}
+    <p class="form-note"><a href="{{ '/ops' if user.is_operator else '/app/me' }}">Back to {{ 'the operator console' if user.is_operator else 'my account' }}</a></p>
+  </div>
+</main>
+{% include "public/_footer.html" %}
+<script src="/static/secret_tools.js?v=1"></script>
+{% endblock %}

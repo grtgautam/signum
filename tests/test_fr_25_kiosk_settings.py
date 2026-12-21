@@ -230,7 +230,7 @@ async def test_fr_25_a_preset_reaches_the_payment_request(client):
     location_id = await first_location(client)
     kiosk_id, secret, _ = await enrol(
         client, location_id, amount_mode="customer", max_amount="20.00",
-        preset_label_1="Coffee", preset_amount_1="2.50",
+        show_presets="1", preset_label_1="Coffee", preset_amount_1="2.50",
         preset_label_2="Parking 1 hour", preset_amount_2="1.20",
     )
 
@@ -322,7 +322,7 @@ async def test_fr_25_every_change_is_audited(client, db):
 
     await save_settings(
         client, kiosk_id, amount_mode="customer", max_amount="20.00",
-        preset_label_1="Coffee", preset_amount_1="2.50",
+        show_presets="1", preset_label_1="Coffee", preset_amount_1="2.50",
         background=("scene.png", picture(), "image/png"),
     )
 
@@ -338,4 +338,5 @@ async def test_fr_25_every_change_is_audited(client, db):
     assert update.actor_user_id is not None
 
     page = await client.get("/app/audit")
-    assert "kiosk.settings_updated" in page.text
+    assert "Kiosk settings changed" in page.text
+    assert "kiosk.settings_updated" not in page.text

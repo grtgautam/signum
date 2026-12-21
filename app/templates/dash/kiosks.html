@@ -3,81 +3,50 @@
 {% block body_class %}page-app page-kiosks{% endblock %}
 {% block page_title %}Kiosks{% endblock %}
 {% block heading %}Kiosks{% endblock %}
-{% block subhead %}<p class="page-sub">Every device that may ask for a signed code, its location, its last contact and its state.</p>{% endblock %}
+{% block subhead %}<p class="page-sub">Open a kiosk to change its price, screen and secret.</p>{% endblock %}
 {% block content %}
-{% set active_devices = rows | selectattr('status', 'equalto', 'active') | list | length %}
 {% set needs = [] %}
 {% for kiosk in rows %}
   {% if marks.get(kiosk.id, {}).get('needs_inspection') %}{% set _ = needs.append(kiosk.id) %}{% endif %}
 {% endfor %}
-<div class="dash-split">
-  <div class="dash-main">
-    {% if rows %}
-    <div class="card table-card">
-      <div class="table-card-head">
-        <h2 class="h3">Devices</h2>
-        <span class="muted small">{{ rows | length }} in total</span>
-      </div>
-      <table class="table">
-        <thead><tr><th scope="col">Kiosk</th><th scope="col">Location</th><th scope="col">Status</th><th scope="col">Last seen</th><th scope="col">Inspection</th><th scope="col">Action</th></tr></thead>
-        <tbody>
-        {% for kiosk in rows %}
-          <tr class="row-link" data-row-href="/app/kiosks/{{ kiosk.id }}">
-            <td><a href="/app/kiosks/{{ kiosk.id }}">{{ kiosk.name }}</a></td>
-            <td>{{ names.get(kiosk.location_id, '—') }}</td>
-            <td><span class="badge {{ 'badge-ok' if kiosk.status == 'active' else 'badge-muted' }}">{{ kiosk.status }}</span></td>
-            <td class="stamp">{{ kiosk.last_seen_at | local_time }}</td>
-            <td>{% if marks.get(kiosk.id, {}).get('needs_inspection') %}<span class="badge badge-warn">needs inspection</span>{% else %}—{% endif %}</td>
-            <td><a class="btn btn-quiet btn-sm" href="/app/kiosks/{{ kiosk.id }}">Open</a></td>
-          </tr>
-        {% endfor %}
-        </tbody>
-      </table>
-    </div>
-
-    <section class="kiosk-lines" aria-labelledby="kiosk-lines-title">
-      <h2 class="kiosk-lines-title" id="kiosk-lines-title">Kiosk status</h2>
-      <ul class="kiosk-lines-list">
-      {% for kiosk in rows %}
-        {% set last = last_codes.get(kiosk.id) %}
-        <li>
-          <strong>{{ kiosk.name }}</strong>
-          {% if last %}
-            <span class="stamp">last code {{ last | local_time }}</span>
-            {% if (now - last).total_seconds() <= 300 %}<span class="badge badge-ok">online</span>{% endif %}
-          {% else %}
-            <span class="muted small">no code yet</span>
-          {% endif %}
-        </li>
-      {% endfor %}
-      </ul>
-    </section>
-    {% else %}
-    <div class="empty-state">
-      <img src="/static/img/empty-kiosks.webp" alt="" width="420" height="420" loading="lazy">
-      <strong>No kiosks in this view</strong>
-      <p>Open a location and enrol the first device. Its secret is shown once.</p>
-    </div>
+{% if rows %}
+<div class="card table-card">
+  <div class="table-card-head">
+    <h2 class="h3">Devices <span class="muted small">· {{ rows | length }} in total{% if needs %} · {{ needs | length }} needs inspection{% endif %}</span></h2>
+    {% if locations and can_manage %}
+    <nav class="inline-actions" aria-label="Create a kiosk at a location">
+      {% for loc in locations %}<a class="btn btn-primary btn-sm" href="/app/locations/{{ loc.id }}/kiosks/new">Create at {{ loc.name }}</a>{% endfor %}
+    </nav>
     {% endif %}
   </div>
-
-  <aside class="dash-side">
-    <div class="card">
-      <h2 class="h3">Summary</h2>
-      <dl class="facts">
-        <div><dt>Kiosks</dt><dd>{{ rows | length }}</dd></div>
-        <div><dt>Active</dt><dd>{{ active_devices }}</dd></div>
-        <div><dt>Needs inspection</dt><dd>{{ needs | length }}</dd></div>
-      </dl>
-    </div>
-
-    {% if locations and can_manage %}
-    <div class="card">
-      <h2 class="h3">Enrol a kiosk</h2>
-      <p class="muted small">Open a site and enrol the device there. Its secret is shown once.</p>
-      <a class="btn btn-secondary" href="/app/locations">Choose a location</a>
-    </div>
-    {% endif %}
-  </aside>
+  <div class="cfg-table-wrap">
+  <table class="table">
+    <thead><tr><th scope="col">Kiosk</th><th scope="col">Location</th><th scope="col">Status</th><th scope="col">Last code</th>{% if needs %}<th scope="col">Inspection</th>{% endif %}<th scope="col">Action</th></tr></thead>
+    <tbody>
+    {% for kiosk in rows %}
+      {% set last = last_codes.get(kiosk.id) %}
+      <tr class="row-link" data-row-href="/app/kiosks/{{ kiosk.id }}">
+        <td><a href="/app/kiosks/{{ kiosk.id }}">{{ kiosk.name }}</a></td>
+        <td>{{ names.get(kiosk.location_id, '—') }}</td>
+        <td>{% if kiosk.status == 'active' and not kiosk.last_seen_at %}<span class="badge badge-muted">Not connected yet</span>{% elif kiosk.status == 'active' and kiosk.last_seen_at and (now - kiosk.last_seen_at).days >= 7 %}<span class="badge badge-warn">Stale</span>{% elif kiosk.status == 'active' %}<span class="badge badge-ok">Active</span>{% else %}<span class="badge badge-muted">{{ kiosk.status|capitalize }}</span>{% endif %}</td>
+        <td class="stamp">{% if last %}{{ last | local_time }}{% if (now - last).total_seconds() <= 300 %} <span class="badge badge-ok">online</span>{% endif %}{% else %}<span class="muted small">no code yet</span>{% endif %}</td>
+        {% if needs %}<td>{% if marks.get(kiosk.id, {}).get('needs_inspection') %}<span class="badge badge-warn">needs inspection</span>{% else %}—{% endif %}</td>{% endif %}
+        <td><a class="btn btn-quiet btn-sm" href="/app/kiosks/{{ kiosk.id }}">Open</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if locations and can_manage %}
+  <div class="table-card-foot"><p class="muted small">Choose the location first — the new kiosk secret is shown once.</p></div>
+  {% endif %}
 </div>
+{% else %}
+<div class="empty-state">
+  <img src="/static/img/empty-kiosks.webp" alt="" width="420" height="420" loading="lazy">
+  <strong>No kiosks in this view</strong>
+  <p>Choose the location for this kiosk first. Its secret is shown once.</p>
+  {% if locations and can_manage %}<p>{% for loc in locations %}<a class="btn btn-secondary btn-sm" href="/app/locations/{{ loc.id }}/kiosks/new">Create at {{ loc.name }}</a> {% endfor %}</p>{% endif %}
+</div>
+{% endif %}
 {% endblock %}
