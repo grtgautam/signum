@@ -8,9 +8,9 @@
   <section class="lp-hero">
     <div class="lp-wrap lp-hero-grid">
       <div class="lp-hero-copy">
-        <p class="lp-eyebrow">Information system for self-service payment</p>
+        <p class="lp-eyebrow">Signed QR payments for self-service kiosks</p>
         <h1 class="lp-h1">Pay from your phone with a code that changes every time.</h1>
-        <p class="lp-lede">Printed QR codes can be swapped, do not expire, and do not show which car or order paid. Signum shows a fresh signed code on a kiosk screen. The customer scans it, checks the organisation, amount and plate or order on the phone, then pays. The code lasts 90 seconds and works once.</p>
+        <p class="lp-lede">A fresh signed QR code on the kiosk screen. The customer scans it, checks the organisation, amount and plate or order on the phone, then pays once. The code lasts 90 seconds.</p>
         <p class="lp-demo-note"><strong>Demo system — payments are simulated.</strong> No real money moves and no billing is connected.</p>
         <div class="lp-hero-actions">
           <a class="lp-btn lp-btn-primary" href="/register">Create organisation account</a>
@@ -20,7 +20,7 @@
         {% include "public/_note.html" %}
       </div>
       <figure class="lp-hero-figure">
-        <img src="/static/img/hero-parking.webp" alt="A driver at a street-side self-service kiosk scans the live QR code on its screen with a phone; there is no card terminal." width="1344" height="756" fetchpriority="high" decoding="async">
+        <img src="/static/img/kiosk-amount.png" alt="The live Signum kiosk screen at the amount step: Evertas, UAB, Parking kiosk 1, vehicle plate ABC 123 and preset amounts of 2.50, 5.00 and 7.00 EUR." width="1440" height="900" fetchpriority="high" decoding="async">
       </figure>
     </div>
   </section>
@@ -32,17 +32,109 @@
       <ol class="lp-steps">
         <li>
           <h3>1. Enter your plate, order or job code, then choose the amount</h3>
-          <p>If the kiosk asks for a plate, order or table number, the customer types that first. Kiosks with no extra entry go straight to the amount. The kiosk then shows one fresh QR code on its screen.</p>
+          <p>If the kiosk asks for a vehicle plate, order number, table number or print job code, the customer types that first. Kiosks with no extra entry go straight to the amount. Preset amounts or a custom amount come next, and the kiosk shows one fresh QR code.</p>
         </li>
         <li>
           <h3>2. Scan the fresh QR code with your phone</h3>
-          <p>The code contains the amount, the organisation and a one-time signature. It lasts 90 seconds and cannot be used twice. Do not scan a photo, printout or sticker.</p>
+          <p>The code contains the organisation, kiosk, amount and a one-time signature. It lasts 90 seconds and cannot be used twice. Do not scan a photo, printout or sticker.</p>
         </li>
         <li>
           <h3>3. Check, then pay on your phone</h3>
-          <p>The phone shows the organisation, location, amount and your plate or order before you pay. If anything does not match, do not pay.</p>
+          <p>The phone shows the organisation, location, amount and your plate or order before you pay. If anything does not match, do not pay. The pay page asks for no card number.</p>
         </li>
       </ol>
+    </div>
+  </section>
+
+  <section class="lp-showcase" aria-label="Inside Signum">
+    <div class="lp-wrap">
+      <div class="lp-band-head">
+        <p class="lp-eyebrow">Inside Signum</p>
+        <h2 class="lp-band-title">The real screens, start to finish</h2>
+        <p class="lp-band-lede">Current screens from the demo system: the public site, the owner console, the kiosk, the phone, staff check and the operator view.</p>
+      </div>
+
+      <div class="lp-showcase-grid">
+        <figure class="lp-showcase-card">
+          <div class="lp-showcase-frame">
+            <img src="/static/img/landing-hero.png" alt="The Signum public landing page hero with the headline, demo notice and a kiosk screen showing parking amounts." width="1440" height="900" loading="lazy" decoding="async">
+          </div>
+          <figcaption class="lp-showcase-cap">
+            <strong>Public site</strong>
+            <span>Plain copy, the demo notice, and clear actions to create an organisation account or sign in.</span>
+          </figcaption>
+        </figure>
+
+        <figure class="lp-showcase-card">
+          <div class="lp-showcase-frame">
+            <img src="/static/img/owner-overview.png" alt="Signum owner overview showing payments today, amount today, kiosks needing a look, security events and the latest payments." width="1440" height="900" loading="lazy" decoding="async">
+          </div>
+          <figcaption class="lp-showcase-cap">
+            <strong>Owner overview</strong>
+            <span>Today's payments, kiosk status, security events and the latest payments in one calm view.</span>
+          </figcaption>
+        </figure>
+
+        <figure class="lp-showcase-card">
+          <div class="lp-showcase-frame">
+            <img src="/static/img/transactions.png" alt="Signum transactions list filtered to parking kiosk 2 today, showing four approved vehicle plate payments and filters." width="1440" height="900" loading="lazy" decoding="async">
+          </div>
+          <figcaption class="lp-showcase-cap">
+            <strong>Transactions</strong>
+            <span>Filter by period, location, kiosk or status. Staff search a plate or order by exact match, and owners export CSV.</span>
+          </figcaption>
+        </figure>
+
+        <figure class="lp-showcase-card">
+          <div class="lp-showcase-frame">
+            <img src="/static/img/kiosk-settings.png" alt="Signum kiosk settings for Parking kiosk 1 with the vehicle plate option, preset amounts and a live preview of the kiosk screen." width="1440" height="900" loading="lazy" decoding="async">
+          </div>
+          <figcaption class="lp-showcase-cap">
+            <strong>Kiosk settings</strong>
+            <span>Choose what the customer enters, set preset amounts, pick a scene and preview the kiosk before saving.</span>
+          </figcaption>
+        </figure>
+
+        <figure class="lp-showcase-card">
+          <div class="lp-showcase-frame">
+            <img src="/static/img/kiosk-screen.png" alt="Signum kiosk screen showing a 2.50 EUR Parking 30 minutes code, vehicle plate ABC 123, a fresh QR code and a 90-second countdown." width="1440" height="900" loading="lazy" decoding="async">
+          </div>
+          <figcaption class="lp-showcase-cap">
+            <strong>Kiosk screen</strong>
+            <span>A fresh signed QR code with a 90-second countdown, preset amount and plate shown for the customer to check.</span>
+          </figcaption>
+        </figure>
+
+        <figure class="lp-showcase-card is-phone">
+          <div class="lp-showcase-frame">
+            <img src="/static/img/phone-payment.png" alt="Signum phone payment page checking a 2.50 EUR parking code before payment, showing Evertas, UAB, vehicle plate ABC 123 and no card field." width="390" height="844" loading="lazy" decoding="async">
+          </div>
+          <figcaption class="lp-showcase-cap">
+            <strong>Phone payment</strong>
+            <span>The phone checks the signature first and shows the organisation, amount and plate before Pay.</span>
+          </figcaption>
+        </figure>
+
+        <figure class="lp-showcase-card">
+          <div class="lp-showcase-frame">
+            <img src="/static/img/staff-check.png" alt="Signum staff check page after an exact vehicle plate search, showing the result Paid with valid until time and latest payment details." width="1440" height="900" loading="lazy" decoding="async">
+          </div>
+          <figcaption class="lp-showcase-cap">
+            <strong>Staff check</strong>
+            <span>Exact-match plate or order lookup shows paid, grace or expired time. The check is audited and the value never appears in the address.</span>
+          </figcaption>
+        </figure>
+
+        <figure class="lp-showcase-card">
+          <div class="lp-showcase-frame">
+            <img src="/static/img/ops.png" alt="Signum operator console showing platform health, non-demo totals and a separate demo subtotal with three demo organisations." width="1440" height="900" loading="lazy" decoding="async">
+          </div>
+          <figcaption class="lp-showcase-cap">
+            <strong>Operator console</strong>
+            <span>Platform health and non-demo totals, with demo data shown separately and no payer data or raw IP addresses.</span>
+          </figcaption>
+        </figure>
+      </div>
     </div>
   </section>
 
@@ -53,18 +145,18 @@
       <div class="lp-use-grid">
         <article>
           <h3>Parking</h3>
-          <p>Enter the vehicle plate, pick a parking duration and pay. Staff check can show paid, grace or expired time.</p>
+          <p>Enter the vehicle plate, choose 30 minutes, 1 hour, 2 hours or another amount, and pay. Staff check shows paid, grace or expired time.</p>
         </article>
         <article>
           <h3>Cafe</h3>
-          <p>Enter the order number, choose the amount and pay at the table or counter.</p>
+          <p>Enter the order number, tap a preset such as espresso, coffee and cake or lunch, and pay at the counter or table.</p>
         </article>
         <article>
           <h3>Library</h3>
-          <p>No plate needed. Enter a short print job code and choose the printing amount.</p>
+          <p>No plate needed. The customer enters a print job name or code, picks a printing preset and pays.</p>
         </article>
       </div>
-      <p class="muted">The system manages organisations, locations, kiosks, signed QR payment sessions, staff check and security records. It works with a screen or tablet you already have and the customer's phone — no card terminal is needed.</p>
+      <p class="muted">The system manages organisations, locations, kiosks, signed QR payment sessions, staff check, security events and the audit log. Each kiosk can show a parking, cafe or library scene, ask for a plate, order, table or custom reference, and switch between English and Lithuanian. It works with a screen or tablet you already have and the customer's phone — no card terminal is needed.</p>
       <p class="muted">Staff search the plate or order, or use <a href="/staff-check">staff check</a>, to see paid, grace or expired. Printing the code is never enough: only the live code on the screen works.</p>
     </div>
   </section>
@@ -74,11 +166,26 @@
       <p class="lp-eyebrow">Pricing proposal</p>
       <h2 class="lp-h2">Priced by locations and kiosks, not by payment percentage</h2>
       <p>Signum does not handle the payment itself, so there is no percentage fee. This is a proposal only and no billing is connected in the demo. Prices exclude VAT.</p>
-      <ul class="lp-price-list">
-        <li><strong>Free — EUR 0:</strong> 1 location and 1 kiosk.</li>
-        <li><strong>Pro — EUR 9 base:</strong> includes 1 location and 1 kiosk, plus EUR 6 per extra kiosk and EUR 4 per extra location.</li>
-        <li><strong>Business — EUR 19 base:</strong> includes 1 location and 1 kiosk, plus EUR 12 per extra kiosk and EUR 8 per extra location.</li>
-      </ul>
+      <div class="lp-price-grid">
+        <article class="lp-price-card">
+          <p class="lp-price-name">Free</p>
+          <p class="lp-price-amount">EUR 0</p>
+          <p class="lp-price-desc">1 location and 1 kiosk.</p>
+          <p class="lp-price-extra">For trying the demo.</p>
+        </article>
+        <article class="lp-price-card">
+          <p class="lp-price-name">Pro</p>
+          <p class="lp-price-amount">EUR 9 <span>base</span></p>
+          <p class="lp-price-desc">Includes 1 location and 1 kiosk.</p>
+          <p class="lp-price-extra">Extra kiosk EUR 6 &middot; extra location EUR 4.</p>
+        </article>
+        <article class="lp-price-card">
+          <p class="lp-price-name">Business</p>
+          <p class="lp-price-amount">EUR 19 <span>base</span></p>
+          <p class="lp-price-desc">Includes 1 location and 1 kiosk.</p>
+          <p class="lp-price-extra">Extra kiosk EUR 12 &middot; extra location EUR 8.</p>
+        </article>
+      </div>
       <p class="muted">Only active estate is counted. Suspended or closed organisations have an estimate of EUR 0.</p>
     </div>
   </section>

@@ -9,7 +9,7 @@
     <div class="lp-wrap">
       <p class="lp-eyebrow">{% if lang == 'lt' %}DUK{% else %}FAQ{% endif %}</p>
       <h1 class="lp-h1">{% if lang == 'lt' %}Dažni klausimai{% else %}Common questions{% endif %}</h1>
-      <p class="lp-lede">{% if lang == 'lt' %}Penki atsakymai, atitinkantys šios versijos veikimą.{% else %}Five answers that match how this build works.{% endif %}</p>
+      <p class="lp-lede">{% if lang == 'lt' %}Trumpi atsakymai, atitinkantys šios versijos veikimą.{% else %}Short answers that match how this build works.{% endif %}</p>
       {% if lang == 'lt' %}<p class="lang-note">Pagrindinės antraštės ir saugumo taisyklės pateikiamos lietuviškai; išsamus tekstas žemiau &mdash; angliškai.</p>{% endif %}
       {% include "public/_note.html" %}
     </div>
@@ -25,6 +25,10 @@
           <a href="#q3"><b>3</b> What happens if the phone has no internet?</a>
           <a href="#q4"><b>4</b> What does the shop see?</a>
           <a href="#q5"><b>5</b> Does Signum take money today?</a>
+          <a href="#q6"><b>6</b> What does the kiosk ask for?</a>
+          <a href="#q7"><b>7</b> How do accounts and two-factor sign-in work?</a>
+          <a href="#q8"><b>8</b> What data does Signum store?</a>
+          <a href="#q9"><b>9</b> Does the site use cookies?</a>
         </nav>
       </aside>
 
@@ -58,21 +62,49 @@
           <details class="faq-item" id="q4">
             <summary>What does the shop see?</summary>
             <div class="faq-answer">
-              <p>The console lists each kiosk, each code and each payment. It shows the status of a code, from issued to scanned, paying, paid, declined or expired. It shows each payment with its reference and time. It never shows card data.</p>
+              <p>The console lists each location and kiosk, the codes it issues and every payment with its reference and time. Owners can filter and export transactions, staff can search a plate or order through staff check, and the organisation can see security events and its audit log. Staff check shows paid, grace or expired time. It never shows card data, and the security event log stores only a pseudonymised source reference, never the raw IP address. <a href="/privacy#source-refs">Privacy: source references</a>.</p>
             </div>
           </details>
 
           <details class="faq-item" id="q5">
             <summary>Does Signum take money today?</summary>
             <div class="faq-answer">
-              <p>No. Signum does not take payments in this build, and no card details are collected. <a href="/privacy#gateway">Privacy: the payment gateway</a>.</p>
+              <p>No. This build uses a simulated payment gateway: no real money moves, no card details are collected, and no billing is connected. Plan labels and prices are a proposal only. <a href="/privacy#gateway">Privacy: the payment gateway</a>.</p>
+            </div>
+          </details>
+
+          <details class="faq-item" id="q6">
+            <summary>What does the kiosk ask for?</summary>
+            <div class="faq-answer">
+              <p>Each kiosk can ask for a vehicle plate, an order number or table number, a custom reference, or nothing extra. The customer types the value on the kiosk before the code appears, and it is saved with that one payment; Signum does not verify it against a till or other system. Preset amounts can be set per kiosk, for example parking 30 minutes, 1 hour or 2 hours, cafe items, or library print jobs, and a kiosk can also allow a custom amount up to the set limit. Each kiosk can show a parking, cafe or library scene and switch between English and Lithuanian.</p>
+            </div>
+          </details>
+
+          <details class="faq-item" id="q7">
+            <summary>How do accounts and two-factor sign-in work?</summary>
+            <div class="faq-answer">
+              <p>Each organisation has its own account, locations, kiosks and staff. Users sign in with email and password, then a 6-digit code from an authenticator app or one recovery code. Two-factor authentication is mandatory for every real organisation account at every sign-in and cannot be turned off, only reset. Recovery codes are shown once and work once; keep them offline, because there is no reset by email. The only exemptions are a seeded demo account that is not enrolled and the platform operator, both labelled where they sign in.</p>
+            </div>
+          </details>
+
+          <details class="faq-item" id="q8">
+            <summary>What data does Signum store?</summary>
+            <div class="faq-answer">
+              <p>Organisation name and status; user email, password hash, role, assigned locations, encrypted authenticator secret and hashes of unused recovery codes; kiosk name, location, secret hash and last contact; each code and payment with amount, reference, description, time, status and any plate, order or reference entered on the kiosk; security events with a pseudonymised source reference instead of a raw IP address; and the audit log. There is no name field and no card data. See <a href="/privacy">Privacy</a> for what is kept and for how long.</p>
+            </div>
+          </details>
+
+          <details class="faq-item" id="q9">
+            <summary>Does the site use cookies?</summary>
+            <div class="faq-answer">
+              <p>Only the cookies needed to run the site: a signed session cookie after sign-in, a form token that protects forms from cross-site requests, a short pending cookie during two-factor sign-in or setup, a payment-session cookie for the phone that scanned a code first, and an optional 30-day trusted-device cookie for a shared staff-check tablet. There are no analytics, advertising or third-party tracking cookies, and no third-party translator scripts. Kiosk credentials stay in the browser tab's session storage, not in a cookie. <a href="/privacy#cookies">Privacy: cookies</a>.</p>
             </div>
           </details>
         </div>
 
         <section class="doc-card doc-contact">
           <h2>Still have a question?</h2>
-          <p>See how a scan works, or check what protects the payment.</p>
+          <p>Contact the organisation that showed the code about its payment record. For a problem with the platform, contact the operator who runs this installation. You can also see <a href="/privacy#contact">who to contact</a>, how a scan works, or what protects the payment.</p>
           <div class="doc-contact-actions">
             <a class="lp-btn lp-btn-outline" href="/how">How it works</a>
             <a class="lp-btn lp-btn-outline" href="/safety">Safety</a>

@@ -23,7 +23,9 @@ async def test_landing_page_has_the_required_copy(client):
     assert "Pricing proposal" in text
     assert "EUR 9" in text and "EUR 19" in text
     assert "proposal only" in text
-    assert "hero-parking.webp" in text
+    assert "kiosk-amount.png" in text
+    assert "landing-hero.png" in text
+    assert "phone-payment.png" in text
     assert "Every code is signed by the organisation, lasts 90 seconds and works once." in text
     assert "Never pay from a photo, printout or sticker of a QR code" in text
     assert "Open an account" not in text

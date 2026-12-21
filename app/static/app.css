@@ -5602,3 +5602,91 @@ body.page-staff-check { background: var(--color-surface, #F7F7F5); }
 @media (max-width: 640px) {
   .doc-toc-nav a { white-space: normal; max-width: 100%; border-radius: 12px; }
 }
+
+/* ---------------------------------------------- product screenshots + pricing (2026-12-21) */
+.lp-showcase-card.is-phone .lp-showcase-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 16 / 10;
+  padding: 18px;
+  background: #F1F6F3;
+}
+.lp-showcase-card.is-phone .lp-showcase-frame img {
+  width: auto;
+  max-width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  object-fit: contain;
+  border: 1px solid #DEDCD4;
+  border-radius: 12px;
+  box-shadow: 0 10px 24px rgba(11, 15, 20, .12);
+}
+.lp-price-grid {
+  margin: 24px 0 18px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.lp-price-card {
+  padding: 22px 22px 24px;
+  background: #FFFFFF;
+  border: 1px solid #E2E6E2;
+  border-radius: 14px;
+}
+.lp-price-name {
+  margin: 0 0 8px;
+  font-size: .74rem;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #0E6B4F;
+}
+.lp-price-amount {
+  margin: 0 0 10px;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #0B0F14;
+}
+.lp-price-amount span {
+  font-size: .82rem;
+  font-weight: 500;
+  color: #5A6068;
+}
+.lp-price-desc {
+  margin: 0 0 6px;
+  font-size: .94rem;
+  line-height: 1.55;
+  color: #0B0F14;
+}
+.lp-price-extra {
+  margin: 0;
+  font-size: .88rem;
+  line-height: 1.55;
+  color: #4B5158;
+}
+.how-hero-figure.is-phone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: #F1F6F3;
+  aspect-ratio: 16 / 10;
+}
+.how-hero-figure.is-phone img {
+  width: auto;
+  max-width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border: 1px solid #DEDCD4;
+  border-radius: 14px;
+  box-shadow: 0 12px 28px rgba(11, 15, 20, .12);
+}
+@media (max-width: 900px) {
+  .lp-price-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .lp-showcase-card.is-phone .lp-showcase-frame { padding: 14px; }
+  .how-hero-figure.is-phone { aspect-ratio: auto; height: 430px; }
+}

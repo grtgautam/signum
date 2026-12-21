@@ -31,7 +31,7 @@
       <div class="doc-main">
         <section id="payments">
           <h2>1. Payments and billing</h2>
-          <p>Signum does not handle the payment itself. No card data is collected, and an approved amount is not revenue. Plan billing is a proposal: no card is asked for, no invoice is created and no plan limit is enforced.</p>
+          <p>Signum does not handle the payment itself. This build uses a simulated payment gateway: no real money moves, no card data is collected, and an approved amount is not revenue. Plan billing is a proposal: no card is asked for, no invoice is created and no plan limit is enforced.</p>
         </section>
         <section id="codes">
           <h2>2. Signed codes and their limits</h2>
@@ -39,7 +39,7 @@
         </section>
         <section id="context">
           <h2>3. Plate, order and table values</h2>
-          <p>A vehicle plate, order number or table number is entered on the kiosk and saved with that one payment so staff can find it. Signum records what was entered; it does not verify the plate, order or table. The value is not inside the signed QR code. A plate can identify a person, so an organisation should only ask for it where the payment needs it. See <a href="/privacy">Privacy</a>.</p>
+          <p>A vehicle plate, order number, table number or custom reference is entered on the kiosk and saved with that one payment so staff can find it. Signum records what was entered; it does not verify the plate, order, table or reference against a till or other system. The value is not inside the signed QR code. A plate can identify a person, so an organisation should only ask for it where the payment needs it. See <a href="/privacy">Privacy</a>.</p>
         </section>
         <section id="accounts">
           <h2>4. Accounts and two-factor sign-in</h2>
@@ -51,7 +51,7 @@
         </section>
         <section id="pricing">
           <h2>6. Pricing proposal</h2>
-          <p>Plans are priced by locations and kiosks because Signum does not handle the payment itself. Free covers 1 location and 1 kiosk. Prices shown in the product are a proposal before VAT unless stated otherwise, and a real payment processor would charge separately.</p>
+          <p>Plans are priced by locations and kiosks because Signum does not handle the payment itself. Free is EUR 0 and covers 1 location and 1 kiosk. Pro is EUR 9 base and Business is EUR 19 base, each including 1 location and 1 kiosk; extra kiosks and locations are charged at the rates shown in the product. Prices shown in the product are a proposal before VAT unless stated otherwise: no billing is connected, no card is asked for and no plan limit is enforced. Only active estate is counted; suspended or closed organisations estimate at EUR 0. A real payment processor would charge separately.</p>
         </section>
       </div>
     </div>

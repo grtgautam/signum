@@ -24,6 +24,7 @@
           <li>90-second code</li>
           <li>No stored IP address</li>
           <li>Gateway reference and status</li>
+          <li>No tracking cookies</li>
         </ul>
       </div>
     </div>
@@ -41,7 +42,8 @@
           <a href="#lifetime"><b>5</b> How long a code lives</a>
           <a href="#context"><b>6</b> Plates, orders and tables</a>
           <a href="#limits"><b>7</b> Limits of this demo</a>
-          <a href="#contact"><b>8</b> Who to contact</a>
+          <a href="#cookies"><b>8</b> Cookies</a>
+          <a href="#contact"><b>9</b> Who to contact</a>
         </nav>
       </aside>
 
@@ -96,7 +98,7 @@
         <div class="doc-pair">
           <section class="doc-card" id="gateway">
             <h2>4. The payment gateway</h2>
-            <p>The gateway records a reference and a status for each payment, and that is all.</p>
+            <p>This build uses a simulated payment gateway, so no real money moves. The gateway records a reference and a status for each payment, and that is all.</p>
           </section>
 
           <section class="doc-card" id="lifetime">
@@ -123,8 +125,21 @@
           </ul>
         </section>
 
+        <section class="doc-card" id="cookies">
+          <h2>8. Cookies</h2>
+          <p>Signum sets only the cookies needed to keep the site working. It sets no analytics, advertising or third-party tracking cookies, and the site loads no third-party translator or tracking scripts.</p>
+          <ul>
+            <li><strong>sess</strong> &mdash; signed session cookie after sign-in. It is HttpOnly and SameSite=Lax, lasts up to 8 hours and is cleared on sign-out.</li>
+            <li><strong>fcsrf</strong> &mdash; signed one-page form token that protects sign-in, registration and invitation forms from cross-site requests. It lasts up to 1 hour.</li>
+            <li><strong>totp_pending</strong> &mdash; signed pending cookie between the password step and the authenticator or recovery code, or first-time setup. It lasts 5 minutes for a code and up to 15 minutes for setup, and grants no session by itself.</li>
+            <li><strong>psess</strong> &mdash; payment-session cookie for the phone that scanned a live code first. It is scoped to <code>/pay</code>, lasts for that payment session (5 minutes by default) and is deleted when the payment finishes.</li>
+            <li><strong>sc_device</strong> &mdash; optional trusted staff-check device cookie for a shared counter tablet. It is scoped to <code>/staff-check</code>, lasts 30 days, is set only when an owner or manager enrols that device, and can be revoked in the dashboard.</li>
+          </ul>
+          <p>Kiosk credentials are kept in the browser tab's session storage, not in a cookie. Outside Signum, the hosting provider may keep its own access logs (section 2).</p>
+        </section>
+
         <section class="doc-card doc-contact" id="contact">
-          <h2>8. Who to contact</h2>
+          <h2>9. Who to contact</h2>
           <p>Contact the organisation that showed the code. It holds the record of your payment. For a problem with the platform itself, contact the operator who runs this installation.</p>
           <div class="doc-contact-actions">
             <a class="lp-btn lp-btn-outline" href="/how">See how it works</a>
