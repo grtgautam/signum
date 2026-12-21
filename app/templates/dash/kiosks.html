@@ -26,12 +26,12 @@
     {% for kiosk in rows %}
       {% set last = last_codes.get(kiosk.id) %}
       <tr class="row-link" data-row-href="/app/kiosks/{{ kiosk.id }}">
-        <td><a href="/app/kiosks/{{ kiosk.id }}">{{ kiosk.name }}</a></td>
-        <td>{{ names.get(kiosk.location_id, '—') }}</td>
-        <td>{% if kiosk.status == 'active' and not kiosk.last_seen_at %}<span class="badge badge-muted">Not connected yet</span>{% elif kiosk.status == 'active' and kiosk.last_seen_at and (now - kiosk.last_seen_at).days >= 7 %}<span class="badge badge-warn">Stale</span>{% elif kiosk.status == 'active' %}<span class="badge badge-ok">Active</span>{% else %}<span class="badge badge-muted">{{ kiosk.status|capitalize }}</span>{% endif %}</td>
-        <td class="stamp">{% if last %}{{ last | local_time }}{% if (now - last).total_seconds() <= 300 %} <span class="badge badge-ok">online</span>{% endif %}{% else %}<span class="muted small">no code yet</span>{% endif %}</td>
-        {% if needs %}<td>{% if marks.get(kiosk.id, {}).get('needs_inspection') %}<span class="badge badge-warn">needs inspection</span>{% else %}—{% endif %}</td>{% endif %}
-        <td><a class="btn btn-quiet btn-sm" href="/app/kiosks/{{ kiosk.id }}">Open</a></td>
+        <td data-label="Kiosk"><a href="/app/kiosks/{{ kiosk.id }}">{{ kiosk.name }}</a></td>
+        <td data-label="Location">{{ names.get(kiosk.location_id, '—') }}</td>
+        <td data-label="Status">{% if kiosk.status == 'active' and not kiosk.last_seen_at %}<span class="badge badge-muted">Not connected yet</span>{% elif kiosk.status == 'active' and kiosk.last_seen_at and (now - kiosk.last_seen_at).days >= 7 %}<span class="badge badge-warn">Stale</span>{% elif kiosk.status == 'active' %}<span class="badge badge-ok">Active</span>{% else %}<span class="badge badge-muted">{{ kiosk.status|capitalize }}</span>{% endif %}</td>
+        <td class="stamp" data-label="Last code">{% if last %}{{ last | local_time }}{% if (now - last).total_seconds() <= 300 %} <span class="badge badge-ok">online</span>{% endif %}{% else %}<span class="muted small">no code yet</span>{% endif %}</td>
+        {% if needs %}<td data-label="Inspection">{% if marks.get(kiosk.id, {}).get('needs_inspection') %}<span class="badge badge-warn">needs inspection</span>{% else %}—{% endif %}</td>{% endif %}
+        <td data-label="Action"><a class="btn btn-quiet btn-sm" href="/app/kiosks/{{ kiosk.id }}">Open</a></td>
       </tr>
     {% endfor %}
     </tbody>

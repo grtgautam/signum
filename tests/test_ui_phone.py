@@ -60,8 +60,9 @@ def pay_form(query=""):
 def test_pay_form_check_first_one_trust_line_no_banner():
     text = pay_form()
     # Check first: payee, amount, context question, then the decisions.
-    markers = ["Evertas, UAB", "pay-amount-huge",
-               "Vehicle plate ABC 123 — is this your car?",
+    markers = ["Paying to", "Evertas, UAB, Parking, Kaunas", "pay-amount-huge",
+               "Vehicle plate", "pay-plate-value", "ABC 123",
+               "Is this your car?", "pay-verified-line", "How to check",
                TRUST, 'id="paybutton"', 'id="cancelbutton"']
     positions = [text.index(m) for m in markers]
     assert positions == sorted(positions)
@@ -75,8 +76,30 @@ def test_pay_form_check_first_one_trust_line_no_banner():
     assert text.count("Simulated payment — no money moves.") == 1
     assert text.index("pay-sticky-bar") < text.index(
         "Simulated payment — no money moves.")
-    # Context is in the question, not repeated as a row.
+    # The plate is shown once, large, with its question.
     assert text.count("ABC 123") == 1
+    assert text.count("Server verified") == 1
+    assert text.count("Browser check (advisory)") == 1
+    assert 'id="pay-check-details"' in text
+    assert "Not mine" in text
+
+
+def test_display_name_capitalises_names_and_keeps_acronyms():
+    from app.templating import display_name
+
+    assert display_name("akropolis") == "Akropolis"
+    assert display_name("parking, kaunas") == "Parking, Kaunas"
+    assert display_name("Evertas, UAB") == "Evertas, UAB"
+    assert display_name("") == ""
+    text = render(
+        "pay/form.html", request_row=row(),
+        organisation=SimpleNamespace(id="ORG1", name="akropolis", logo_image=None),
+        location=SimpleNamespace(name="parking, kaunas"), kiosk=KIOSK,
+        org_initials="AK", session_seconds=272, countdown_text="4:32",
+        session_expires_at="", key_map="{}",
+    )
+    assert "Paying to" in text
+    assert '<span translate="no">Akropolis, Parking, Kaunas</span>' in text
 
 
 def test_pay_form_lt_trust_line_and_simulated_once():

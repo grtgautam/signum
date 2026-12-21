@@ -106,6 +106,22 @@ def test_one_short_safety_line_plus_link_no_disclaimer_clutter():
     assert en.index("kiosk-choice-footer") > en.index('id="show-code-bar"')
 
 
+def test_plate_placeholder_countdown_seconds_and_bigger_qr():
+    en = render()
+    assert 'placeholder="AB 123 CD"' in en
+    assert 'id="countdown-text"' in en and "90 s left" in en
+    assert 'id="kiosk-name"' in en and "hidden" in en
+    lt = render("lang=lt")
+    assert "Liko 90 s" in lt
+    assert "countdownLeft" in JS and "{n} s left" in JS and "Liko {n} s" in JS
+    assert ".page-kiosk-screen .kiosk-countdown-text" in CSS
+    assert "width: min(38vh, 380px, 80vw)" in CSS
+    # Language switch stays visible on the code steps; paid marks Done.
+    assert '.kiosk[data-phase="code"] .kiosk-lang { display: inline-flex; }' in CSS
+    assert '.kiosk .qr-box[hidden] { display: none !important; }' in CSS
+    assert 'options.paid ? "done" : "scan"' in JS
+
+
 def test_compact_pills_and_card_css():
     # Wizard step styles are scoped: they cannot inflate the pills.
     assert ".kiosk-wizard .kiosk-step {" in CSS

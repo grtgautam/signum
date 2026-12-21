@@ -278,7 +278,9 @@ async def test_fr_32_custom_context_needs_a_label_then_works(client, db):
     )
 
     form, _receipt = await pay_through(client, issued.json()["address"])
-    assert "Locker number A-12 — is this yours?" in form.text
+    assert "Locker number" in form.text
+    assert "A-12" in form.text
+    assert "Is this yours?" in form.text
 
 
 async def test_fr_32_fixed_mode_still_needs_context_before_issue(client):
@@ -322,7 +324,9 @@ async def test_fr_33_pay_page_and_receipt_show_the_snapshot(client):
     assert issued.status_code == 200, issued.text
 
     form, receipt = await pay_through(client, issued.json()["address"])
-    assert "Vehicle plate ABC 123 — is this your car?" in form.text
+    assert "Vehicle plate" in form.text
+    assert "ABC 123" in form.text
+    assert "Is this your car?" in form.text
     assert "Vehicle plate" in receipt.text
     assert "ABC 123" in receipt.text
 
@@ -342,7 +346,8 @@ async def test_fr_33_config_change_does_not_rewrite_history(client, db):
     )
 
     form, _receipt = await pay_through(client, issued.json()["address"])
-    assert "Vehicle plate ABC 123 — is this your car?" in form.text
+    assert "Vehicle plate" in form.text and "ABC 123" in form.text
+    assert "Is this your car?" in form.text
 
     # The next code follows the new configuration.
     refused = await issue_raw(client, kiosk_id, secret, context_value="ABC123")

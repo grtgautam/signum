@@ -35,7 +35,7 @@
       <a class="lp-btn lp-btn-outline" href="/signout">Sign out</a>
       {% else %}
       <a class="lp-btn lp-btn-outline" href="/signin">{% if lang == 'lt' %}Prisijungti{% else %}Sign in{% endif %}</a>
-      <a class="lp-btn lp-btn-primary" href="/register">Create organisation account</a>
+      <a class="lp-btn lp-btn-primary" href="/register">{% if lang == 'lt' %}Sukurti paskyrą{% else %}Create organisation account{% endif %}</a>
       {% endif %}
     </div>
   </div>

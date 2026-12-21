@@ -110,12 +110,95 @@
     });
   });
 
-  /* Forms that change state ask once before they go. */
+  /* Give every dashboard table cell a data-label from its column heading,
+     so narrow screens can stack rows cleanly without cutting columns. */
+  Array.prototype.forEach.call(document.querySelectorAll(".page-app .table"), function (table) {
+    var heads = Array.prototype.map.call(table.querySelectorAll("thead th"), function (th) {
+      return (th.textContent || "").trim();
+    });
+    if (!heads.length) return;
+    Array.prototype.forEach.call(table.querySelectorAll("tbody td"), function (cell) {
+      if (cell.hasAttribute("data-label")) return;
+      var index = 0;
+      var node = cell;
+      while ((node = node.previousElementSibling)) index += 1;
+      if (heads[index]) cell.setAttribute("data-label", heads[index]);
+    });
+  });
+
+  /* Forms that change state ask once in a real dialog with Cancel and
+     Confirm. Falls back to window.confirm only when <dialog> is absent. */
+  var confirmDialog = null;
+  function ensureConfirmDialog() {
+    if (confirmDialog) return confirmDialog;
+    confirmDialog = document.createElement("dialog");
+    confirmDialog.className = "confirm-dialog";
+    confirmDialog.id = "confirm-dialog";
+    confirmDialog.setAttribute("aria-labelledby", "confirm-dialog-title");
+    var body = document.createElement("div");
+    body.className = "confirm-dialog-body";
+    var title = document.createElement("h2");
+    title.className = "confirm-dialog-title";
+    title.id = "confirm-dialog-title";
+    title.textContent = "Confirm action";
+    var message = document.createElement("p");
+    message.className = "confirm-dialog-message";
+    var actions = document.createElement("div");
+    actions.className = "confirm-dialog-actions";
+    var cancel = document.createElement("button");
+    cancel.className = "btn btn-secondary";
+    cancel.type = "button";
+    cancel.setAttribute("data-confirm-cancel", "");
+    cancel.textContent = "Cancel";
+    var ok = document.createElement("button");
+    ok.className = "btn btn-primary";
+    ok.type = "button";
+    ok.setAttribute("data-confirm-ok", "");
+    ok.textContent = "Confirm";
+    actions.appendChild(cancel);
+    actions.appendChild(ok);
+    body.appendChild(title);
+    body.appendChild(message);
+    body.appendChild(actions);
+    confirmDialog.appendChild(body);
+    document.body.appendChild(confirmDialog);
+    return confirmDialog;
+  }
   Array.prototype.forEach.call(document.querySelectorAll("form[data-confirm]"), function (form) {
     form.addEventListener("submit", function (event) {
-      if (!window.confirm(form.getAttribute("data-confirm"))) {
-        event.preventDefault();
+      if (form.getAttribute("data-confirmed") === "1") return;
+      var text = form.getAttribute("data-confirm") || "Are you sure?";
+      if (typeof HTMLDialogElement !== "function" || !("showModal" in HTMLDialogElement.prototype)) {
+        if (!window.confirm(text)) event.preventDefault();
+        return;
       }
+      event.preventDefault();
+      var dialog = ensureConfirmDialog();
+      dialog.querySelector(".confirm-dialog-message").textContent = text;
+      var cancelButton = dialog.querySelector("[data-confirm-cancel]");
+      var okButton = dialog.querySelector("[data-confirm-ok]");
+      function close() {
+        cancelButton.removeEventListener("click", onCancel);
+        okButton.removeEventListener("click", onOk);
+        if (dialog.open) dialog.close();
+      }
+      function onCancel() { close(); }
+      function onOk() {
+        close();
+        form.setAttribute("data-confirmed", "1");
+        if (typeof form.requestSubmit === "function") {
+          form.requestSubmit();
+        } else {
+          HTMLFormElement.prototype.submit.call(form);
+        }
+      }
+      cancelButton.addEventListener("click", onCancel);
+      okButton.addEventListener("click", onOk);
+      dialog.addEventListener("close", function () {
+        cancelButton.removeEventListener("click", onCancel);
+        okButton.removeEventListener("click", onOk);
+      }, { once: true });
+      dialog.showModal();
     });
   });
 

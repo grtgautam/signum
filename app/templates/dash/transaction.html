@@ -1,7 +1,7 @@
 {% extends "dash/layout.html" %}
 {% set active = 'transactions' %}
 {% block page_title %}Transaction{% endblock %}
-{% block heading %}Transaction {{ request_row.ref }}{% endblock %}
+{% block heading %}Transaction {{ transaction.reference if transaction else request_row.ref }}{% endblock %}
 {% block subhead %}<p class="page-sub">One payment request, its gateway response and the times recorded for it.</p>{% endblock %}
 {% block content %}
 <div class="dash-split">
@@ -13,18 +13,24 @@
         <div><dt>Status</dt><dd>{{ request_row.status }}</dd></div>
         {% if request_row.description %}<div><dt>Description</dt><dd>{{ request_row.description }}</dd></div>{% endif %}
         {% if request_row.context_value %}<div><dt>{{ request_row.context_label }}</dt><dd>{{ request_row | context_value }} <span class="muted small">(entered on the kiosk, not verified)</span></dd></div>{% endif %}
-        <div><dt>Payment reference</dt><dd>
+        <div><dt>Reference</dt><dd>
           <p class="copy-line"><code>{{ request_row.ref }}</code>
             <button class="btn btn-quiet btn-sm" type="button" data-copy="{{ request_row.ref }}">Copy payment reference</button></p>
         </dd></div>
-        {% if transaction %}
-        <div><dt>Gateway reference</dt><dd>
-          <p class="copy-line"><code>{{ transaction.reference }}</code>
-            <button class="btn btn-quiet btn-sm" type="button" data-copy="{{ transaction.reference }}">Copy gateway reference</button></p>
-          <span class="muted small">This is the reference on the customer's receipt. Either reference finds this payment in the transactions search.</span>
-        </dd></div>
-        {% endif %}
       </dl>
+      <details class="cfg-details">
+        <summary>Technical details</summary>
+        <dl class="facts">
+          {% if transaction %}
+          <div><dt>Receipt / gateway reference</dt><dd>
+            <p class="copy-line"><code>{{ transaction.reference }}</code>
+              <button class="btn btn-quiet btn-sm" type="button" data-copy="{{ transaction.reference }}">Copy gateway reference</button></p>
+            <span class="muted small">This is the reference on the customer's receipt. Either reference finds this payment in the transactions search.</span>
+          </dd></div>
+          {% endif %}
+          <div><dt>Request ID</dt><dd><code>{{ request_row.id }}</code></dd></div>
+        </dl>
+      </details>
     </div>
 
     <div class="card">
@@ -51,20 +57,22 @@
         {% if other_count > other_rows | length %}<span class="muted small">Showing newest {{ other_rows | length }} of {{ other_count }}</span>{% endif %}
       </div>
       {% if other_rows %}
+      <div class="cfg-table-wrap">
       <table class="table">
         <thead><tr><th scope="col">Time</th><th scope="col">Reference</th><th scope="col">Kiosk</th><th scope="col" class="num">Amount</th><th scope="col">Status</th></tr></thead>
         <tbody>
         {% for other_transaction, other_request, other_kiosk in other_rows %}
           <tr>
-            <td class="stamp">{{ other_transaction.created_at | local_time }}</td>
-            <td><a class="mono" href="/app/transactions/{{ other_request.id }}">{{ other_transaction.reference }}</a><span class="ref-sub muted small mono">{{ other_request.ref }}</span></td>
-            <td>{{ other_kiosk.name }}</td>
-            <td class="num">{{ other_transaction.amount_minor | money(other_request.currency) }}</td>
-            <td><span class="badge {{ 'badge-ok' if other_transaction.status == 'approved' else 'badge-danger' }}">{{ other_transaction.status }}</span></td>
+            <td class="stamp" data-label="Time">{{ other_transaction.created_at | local_time }}</td>
+            <td data-label="Reference"><a class="mono" href="/app/transactions/{{ other_request.id }}">{{ other_transaction.reference }}</a></td>
+            <td data-label="Kiosk">{{ other_kiosk.name }}</td>
+            <td class="num" data-label="Amount">{{ other_transaction.amount_minor | money(other_request.currency) }}</td>
+            <td data-label="Status"><span class="badge {{ 'badge-ok' if other_transaction.status == 'approved' else 'badge-danger' }}">{{ other_transaction.status }}</span></td>
           </tr>
         {% endfor %}
         </tbody>
       </table>
+      </div>
       <p class="table-card-foot muted small">The same {{ request_row.context_label | lower }} can be paid more than once — for example two people splitting one bill — and the value was entered on the kiosk, not verified. Check the location, kiosk, amount and time before calling one of these a duplicate. For a plate, also check look-alikes: letter O against number 0, letter I against number 1.</p>
       {% else %}
       <p class="empty muted">No other payments for this {{ request_row.context_label | lower }} in your scope.</p>
@@ -79,7 +87,6 @@
       <dl class="facts">
         <div><dt>Kiosk</dt><dd>{% if kiosk %}<a href="/app/kiosks/{{ kiosk.id }}">{{ kiosk.name }}</a>{% else %}—{% endif %}</dd></div>
         <div><dt>Location</dt><dd>{% if location %}<a href="/app/locations/{{ location.id }}">{{ location.name }}</a>{% else %}—{% endif %}</dd></div>
-        <div><dt>Request</dt><dd><code>{{ request_row.id }}</code></dd></div>
       </dl>
     </div>
 

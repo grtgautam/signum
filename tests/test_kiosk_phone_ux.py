@@ -74,7 +74,8 @@ def pay_form(query=""):
 # ------------------------------------------------------------- phone form
 def test_phone_slim_header_sticky_decisions_and_h1():
     text = pay_form()
-    assert '<h1 class="pay-eyebrow">Check before you pay</h1>' in text
+    assert '<h1 class="pay-title">' in text
+    assert "Paying to" in text and "Evertas, UAB, Parking, Kaunas" in text
     assert 'class="pay-header"' in text
     assert "lp-header" not in text and "lp-nav" not in text
     assert "Sign in" not in text
@@ -90,9 +91,9 @@ def test_phone_slim_header_sticky_decisions_and_h1():
 def test_phone_form_lithuanian_complete():
     text = pay_form(query="lang=lt")
     for lt in (
-        "Prieš mokėdami patikrinkite", "Mokama", "ar tai jūsų automobilis?",
+        "Mokama", "Evertas, UAB, Parking, Kaunas", "Ar tai jūsų automobilis?",
         "Tai ne mano", "Mokėti 5.00 EUR (imituojama)", "Nuoroda",
-        "Likęs laikas mokėti", "Patikra naršyklėje",
+        "Likęs laikas mokėti", "Kaip patikrinti", "Patikra naršyklėje",
         "Dar nežinome, ar mokėjimas pavyko", "Programėlės nereikia",
         'action="/pay/session/pay?lang=lt"',
         'action="/pay/session/cancel?lang=lt"',
@@ -100,7 +101,7 @@ def test_phone_form_lithuanian_complete():
         assert lt in text, lt
     for en in (
         "Check before you pay", "This is not mine", "Browser check",
-        "Server verified", "is this your car", "Time left to pay",
+        "Server verified", "Is this your car", "Time left to pay",
     ):
         assert en not in text, en
     assert '<html lang="lt">' in text
@@ -284,7 +285,7 @@ async def test_qr_carries_lang_hint_and_phone_opens_lithuanian(client):
     assert opened.headers["location"].startswith("/pay/session?lang=lt#u=")
     form = await client.get("/pay/session?lang=lt")
     assert form.status_code == 200
-    assert "Prieš mokėdami patikrinkite" in form.text
+    assert "Mokama" in form.text
     assert "Tai ne mano" in form.text
 
     paid = await client.post(

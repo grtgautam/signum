@@ -44,7 +44,7 @@
     <p class="muted small">No locations are assigned to you, so no payments can be found.</p>
     {% endif %}
     <button class="btn btn-primary wide staff-check-submit" type="submit">Check</button>
-    <p class="muted small">Exact match only. The value is sent privately, never appears in the page address, and the check is rate limited and audited without the value. The result clears itself after 60 seconds.</p>
+    <p class="muted small">Exact match only. The value is sent privately and never appears in the page address. Checks are rate limited and audited without storing the value. The result clears itself after 60 seconds.</p>
   </form>
 
   {% if result %}
@@ -57,11 +57,11 @@
       <p class="staff-check-until">Valid until <strong>{{ vilnius_time(result.coverage_end) }}</strong>, {{ [left_min, 0] | max }} minutes left</p>
     {% elif result.state == 'GRACE' %}
       <h2 class="staff-check-headline">Grace time</h2>
-      <p class="staff-check-until">Time ended <strong>{{ vilnius_time(result.coverage_end) }}</strong>, leave by <strong>{{ vilnius_time(result.grace_end) }}</strong></p>
+      <p class="staff-check-until">Paid time ended at <strong>{{ vilnius_time(result.coverage_end) }}</strong>. Leave by <strong>{{ vilnius_time(result.grace_end) }}</strong>.</p>
     {% elif result.state == 'EXPIRED' %}
       <h2 class="staff-check-headline">Expired</h2>
       {% set over_min = [(((result.checked_at - result.coverage_end).total_seconds() // 60) | int), 0] | max %}
-      <p class="staff-check-until">Expired <strong>{{ vilnius_time(result.coverage_end) }}</strong>, overstay {{ over_min // 60 }} h {{ over_min % 60 }} min{% if result.grace_minutes %} (grace ended {{ vilnius_time(result.grace_end) }}){% endif %}</p>
+      <p class="staff-check-until">Expired at <strong>{{ vilnius_time(result.coverage_end) }}</strong>. Overstay: {{ over_min // 60 }} h {{ over_min % 60 }} min{% if result.grace_minutes %} (grace ended at {{ vilnius_time(result.grace_end) }}){% endif %}.</p>
     {% elif result.state == 'UNKNOWN' %}
       <h2 class="staff-check-headline">Paid, no duration recorded — do not fine</h2>
       <p class="staff-check-until">An approved payment was found today, but no duration was recorded, so no valid-until time can be shown.</p>
@@ -85,7 +85,7 @@
     </dl>
     {% endif %}
     <p class="staff-check-checked">Checked at {{ vilnius_time(result.checked_at) }} (Europe/Vilnius). This result clears in <span data-clear-countdown>60</span> seconds.</p>
-    <p class="staff-check-note">This check is advisory, not proof of payment or non-payment. Do not use it alone for a fine — a typo, permit, other payment method or other location can explain no match.</p>
+    <p class="staff-check-note">This check is advisory and is not proof of payment or non-payment. Do not use it alone for a fine — a typo, permit, other payment method or other location can explain a missing match.</p>
     <button class="btn btn-secondary staff-check-again" type="button" data-staff-check-again>Check another</button>
   </section>
   <p class="staff-check-cleared" data-staff-check-cleared role="status" hidden>Result cleared. Check again if you still need it.</p>

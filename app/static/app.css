@@ -910,6 +910,7 @@ dialog.drawer::backdrop { background: rgba(7, 10, 18, .48); backdrop-filter: blu
   justify-content: center; padding: var(--s4); box-shadow: var(--shadow-panel);
 }
 .qr-box img { width: 100%; height: 100%; display: block; }
+.kiosk .qr-box[hidden] { display: none !important; }
 .kiosk-hint { color: var(--muted); font-size: .94rem; text-align: center; padding: 0 var(--s4); margin: 0; }
 .kiosk-right { max-width: 480px; }
 .kiosk-scan { font-family: var(--font-display); font-size: clamp(1.38rem, 1.1rem + 1.1vw, 1.88rem); font-weight: 700; letter-spacing: -.02em; margin: 0 0 var(--s4); }
@@ -2853,7 +2854,7 @@ dialog.drawer::backdrop { background: rgba(7, 10, 18, .48); backdrop-filter: blu
 .kiosk-preview[data-scene-preview="parking"] { background: #DCE6F2; }
 .kiosk-preview[data-scene-preview="library"] { background: #E8E2D4; }
 .kiosk-preview-place { margin: 0; font-size: .78rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
-.kiosk-preview-name { margin: 2px 0 12px; font-weight: 700; font-size: 1.1rem; overflow-wrap: anywhere; }
+.kiosk-preview-name { display: none; margin: 2px 0 12px; font-weight: 700; font-size: 1.1rem; overflow-wrap: anywhere; }
 .kiosk-preview-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
 .kiosk-preview-context { margin: 0 0 10px; font-size: .9rem; }
 .kiosk-preview-context [data-preview-context-label] { display: block; font-weight: 600; margin-bottom: 4px; }
@@ -3649,7 +3650,8 @@ dialog.drawer::backdrop { background: rgba(7, 10, 18, .48); backdrop-filter: blu
 
 /* kiosk: the toggle is for choosing, not for mid-payment */
 .kiosk-lang a { background: rgba(255, 255, 255, .92); }
-.kiosk[data-phase="code"] .kiosk-lang { display: none; }
+.kiosk[data-phase="code"] .kiosk-lang { display: inline-flex; }
+.page-kiosk-screen .kiosk[data-phase="code"] .kiosk-lang { display: inline-flex; }
 .kiosk-trust-rule { order: 11; font-weight: 700; color: var(--ink); text-align: center; }
 .kiosk-code-trust {
   margin: 0; max-width: 420px; text-align: center;
@@ -5146,7 +5148,7 @@ img, svg, video { max-width: 100%; }
   background: var(--warn-soft); border-color: var(--warn); color: #7C2D12;
 }
 .staff-check-result.is-expired {
-  background: var(--danger-soft); border-color: var(--danger); color: #7C1D17;
+  background: var(--warn-soft); border-color: var(--warn); color: #7C2D12;
 }
 .staff-check-result.is-no_payment {
   background: var(--paper); border-color: var(--line-strong, var(--line));
@@ -5574,13 +5576,13 @@ body.page-staff-check { background: var(--color-surface, #F7F7F5); }
 .staff-check-result.is-paid { border-color: #15803D; }
 .staff-check-result.is-grace,
 .staff-check-result.is-unknown { border-color: #B45309; }
-.staff-check-result.is-expired { border-color: #B91C1C; }
+.staff-check-result.is-expired { border-color: #B45309; }
 .staff-check-result.is-no_payment { border-color: #64748B; }
 .staff-check-result .staff-check-headline { color: #0F172A; }
 .staff-check-result.is-paid .staff-check-headline { color: #15803D; }
 .staff-check-result.is-grace .staff-check-headline,
 .staff-check-result.is-unknown .staff-check-headline { color: #B45309; }
-.staff-check-result.is-expired .staff-check-headline { color: #B91C1C; }
+.staff-check-result.is-expired .staff-check-headline { color: #B45309; }
 
 /* QA clean-up 2026-12-21: homepage section rhythm/cards and 320px FAQ TOC. */
 .lp-section { padding: 32px 0; }
@@ -5690,3 +5692,304 @@ body.page-staff-check { background: var(--color-surface, #F7F7F5); }
   .lp-showcase-card.is-phone .lp-showcase-frame { padding: 14px; }
   .how-hero-figure.is-phone { aspect-ratio: auto; height: 430px; }
 }
+
+/* ---------------------------------------------- homepage calm pass (2026-12-21)
+   White page, one idea per block, a three-step slideshow, shorter copy.
+   Scoped to .page-landing so other public pages and the console stay unchanged. */
+.page-landing { background: #FFFFFF; color: #0B0F14; }
+.page-landing .lp-header { background: rgba(255, 255, 255, .96); }
+.page-landing .lp-hero { padding: clamp(52px, 6vw, 80px) 0 clamp(40px, 5vw, 56px); }
+.page-landing .lp-hero-grid { gap: clamp(32px, 5vw, 56px); }
+.page-landing .lp-hero-copy .lp-h1 { max-width: 16ch; }
+.page-landing .lp-hero-copy .lp-lede { margin-bottom: 20px; max-width: 46ch; }
+.page-landing .lp-demo-note {
+  margin: 0 0 22px; padding: 10px 14px; max-width: 46ch;
+  border: 1px solid #E3E1D9; border-radius: 10px; background: #F7F7F5;
+  color: #3B4147; font-size: .9rem; line-height: 1.5;
+}
+.page-landing .lp-demo-note strong { color: #0B0F14; }
+.page-landing .lp-hero-copy .short-note {
+  margin: 18px 0 0; padding: 0 0 0 12px; max-width: 46ch;
+  border: 0; border-left: 3px solid #B45309; border-radius: 0;
+  background: transparent; color: #4B5158; font-size: .84rem; line-height: 1.55;
+}
+.page-landing .lp-hero-copy .short-note strong { color: #0B0F14; }
+.page-landing .lp-hero-figure { box-shadow: 0 18px 40px -30px rgba(11, 15, 20, .28); }
+
+/* trust strip */
+.page-landing .lp-facts { background: #F7F7F5; }
+.page-landing .lp-facts-inner { padding-top: 14px; padding-bottom: 14px; }
+
+/* steps slideshow */
+.page-landing .lp-how { padding: clamp(56px, 7vw, 88px) 0; }
+.page-landing .lp-how .lp-h2 { margin-bottom: 24px; }
+.lp-slideshow { outline: none; }
+.lp-slideshow:focus-visible { box-shadow: var(--focus); border-radius: 16px; }
+.lp-slide-card {
+  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+  gap: clamp(20px, 3vw, 36px); align-items: center; margin: 0;
+  padding: clamp(14px, 2vw, 20px);
+  background: #FFFFFF; border: 1px solid #E3E1D9; border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(11, 15, 20, .04);
+}
+.lp-slide-card[hidden] { display: none; }
+.lp-slide-media {
+  margin: 0; min-width: 0; aspect-ratio: 16 / 10;
+  border: 1px solid #E3E1D9; border-radius: 12px; overflow: hidden;
+  background: #F7F7F5;
+}
+.lp-slide-media img {
+  display: block; width: 100%; height: 100%;
+  object-fit: cover; object-position: center;
+}
+.lp-slide-media.is-phone {
+  display: flex; align-items: center; justify-content: center;
+  aspect-ratio: auto; min-height: 280px; padding: 16px; background: #F1F6F3;
+}
+.lp-slide-media.is-phone img {
+  width: auto; height: auto; max-width: 100%; max-height: 340px;
+  object-fit: contain; border: 1px solid #DEDCD4; border-radius: 10px;
+  box-shadow: 0 10px 24px rgba(11, 15, 20, .12);
+}
+.lp-slide-copy { min-width: 0; padding: 6px clamp(4px, 1vw, 12px) 6px 0; }
+.lp-step-index {
+  margin: 0 0 10px; font-size: .72rem; font-weight: 600;
+  letter-spacing: .12em; text-transform: uppercase; color: #0E6B4F;
+}
+.lp-slide-copy h3 {
+  margin: 0 0 10px; font-size: clamp(1.2rem, 1.05rem + .7vw, 1.6rem);
+  line-height: 1.22; letter-spacing: -.02em; color: #0B0F14;
+}
+.lp-slide-copy p:last-child {
+  margin: 0; max-width: 38ch; font-size: .98rem; line-height: 1.6; color: #4B5158;
+}
+.lp-slideshow-controls {
+  margin-top: 14px; display: flex; align-items: center;
+  justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.lp-slide-arrow, .lp-slide-dot, .lp-slide-toggle {
+  font: inherit; cursor: pointer; touch-action: manipulation;
+}
+.lp-slide-arrow {
+  appearance: none; width: 42px; height: 42px; flex: none;
+  display: grid; place-items: center; padding: 0;
+  border: 1px solid #C9CCC6; border-radius: 50%;
+  background: #FFFFFF; color: #0B0F14;
+  transition: background .16s ease, border-color .16s ease;
+}
+.lp-slide-arrow:hover { background: #F7F7F5; border-color: #0B0F14; }
+.lp-slide-arrow svg {
+  width: 18px; height: 18px; fill: none; stroke: currentColor;
+  stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+.lp-slide-dots { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.lp-slide-dot {
+  appearance: none; border: 0; background: transparent;
+  padding: 8px 5px; min-height: 36px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.lp-slide-dot::before {
+  content: ""; display: block; width: 8px; height: 8px; border-radius: 50%;
+  background: #C9CCC6; transition: background .18s ease, width .18s ease;
+}
+.lp-slide-dot:hover::before { background: #5A6068; }
+.lp-slide-dot.is-active::before,
+.lp-slide-dot[aria-current="true"]::before {
+  width: 22px; border-radius: 999px; background: #0E6B4F;
+}
+.lp-slide-controls-right { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.lp-slide-toggle {
+  appearance: none; min-height: 42px; min-width: 88px; padding: 8px 16px;
+  border: 1px solid #C9CCC6; border-radius: 999px;
+  background: #FFFFFF; color: #3B4147; font-size: .84rem; font-weight: 600;
+  transition: border-color .16s ease, color .16s ease;
+}
+.lp-slide-toggle:hover { border-color: #0B0F14; color: #0B0F14; }
+.lp-slide-toggle[disabled] { opacity: .6; cursor: default; }
+.lp-slideshow { touch-action: pan-y; }
+
+/* kiosk stories */
+.page-landing .lp-section { padding: clamp(48px, 6vw, 76px) 0; }
+.page-landing .lp-use-grid { margin: 24px 0 0; gap: 16px; }
+.page-landing .lp-use-grid article { padding: 22px; border-color: #E3E1D9; }
+.page-landing .lp-use-grid h3 { font-size: 1.02rem; margin-bottom: 8px; }
+.page-landing .lp-use-grid p { color: #4B5158; }
+
+/* inside Signum gallery */
+.page-landing .lp-gallery { padding: clamp(48px, 6vw, 76px) 0; background: #FFFFFF; }
+.lp-gallery-lede { margin: 0; max-width: 56ch; color: #4B5158; font-size: 1rem; line-height: 1.6; }
+.page-landing .lp-gallery .lp-showcase-grid { margin-top: 26px; gap: 18px; }
+.page-landing .lp-gallery .lp-showcase-cap strong { font-size: .96rem; margin-bottom: 3px; }
+.page-landing .lp-gallery .lp-showcase-cap span { font-size: .88rem; line-height: 1.5; }
+
+/* system paragraph */
+.page-landing .lp-system { border-top: 1px solid #E3E1D9; }
+.lp-system-text {
+  margin: 0 0 14px; max-width: 68ch;
+  font-size: 1rem; line-height: 1.65; color: #4B5158;
+}
+.lp-system-links { margin: 0; font-size: .9rem; color: #5A6068; }
+
+/* pricing */
+.page-landing .lp-pricing { border-top: 1px solid #E3E1D9; }
+.lp-pricing-lede { margin: 0; max-width: 60ch; color: #4B5158; font-size: 1rem; line-height: 1.6; }
+.page-landing .lp-price-grid { margin: 26px 0 0; gap: 16px; }
+.page-landing .lp-price-card { padding: 24px; border-color: #E3E1D9; }
+.page-landing .lp-price-amount { font-size: 1.65rem; }
+
+/* closing call to action */
+.page-landing .lp-close { background: #FFFFFF; padding: 0 0 clamp(56px, 7vw, 80px); }
+.page-landing .lp-close-inner { padding-top: 28px; }
+
+@media (max-width: 900px) {
+  .lp-slide-card { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .lp-slide-media { aspect-ratio: 16 / 10; }
+  .lp-slide-media.is-phone { min-height: 300px; aspect-ratio: auto; }
+  .lp-slide-copy { padding: 0 4px 6px; }
+  .lp-slide-copy p:last-child { max-width: 56ch; }
+}
+@media (max-width: 420px) {
+  .lp-slide-media.is-phone { min-height: 270px; padding: 12px; }
+  .lp-slide-media.is-phone img { max-height: 280px; }
+  .lp-slideshow-controls { gap: 8px; }
+  .lp-slide-arrow { width: 40px; height: 40px; }
+  .lp-slide-toggle { padding: 8px 12px; }
+}
+
+/* =====================================================================
+   2026-12-21 UI/UX review fixes (interface and wording only)
+   ===================================================================== */
+
+/* Confirm / unsaved dialogs: real in-page dialog with Cancel and Confirm. */
+.confirm-dialog {
+  width: min(440px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 24px 60px -20px rgba(11, 15, 20, .55);
+}
+.confirm-dialog::backdrop { background: rgba(11, 15, 20, .55); }
+.confirm-dialog[open] { animation: dialog-in .12s ease-out; }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.confirm-dialog-body {
+  display: grid; gap: 12px; padding: 24px; text-align: left;
+}
+.confirm-dialog-title {
+  margin: 0; font-family: var(--font-display); font-size: 1.2rem;
+  line-height: 1.25; color: var(--ink);
+}
+.confirm-dialog-message {
+  margin: 0; color: var(--muted); font-size: .95rem; line-height: 1.5;
+}
+.confirm-dialog-actions {
+  display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end;
+  margin-top: 6px;
+}
+.confirm-dialog-actions .btn { min-height: 44px; }
+@media (max-width: 480px) {
+  .confirm-dialog-body { padding: 20px; }
+  .confirm-dialog-actions { flex-direction: column-reverse; }
+  .confirm-dialog-actions .btn { width: 100%; }
+}
+
+/* Visible inline error at the top of the kiosk form. */
+.kiosk-form-error { margin: 0 0 14px; font-weight: 600; }
+.page-app [aria-invalid="true"] {
+  border-color: #B91C1C !important;
+  box-shadow: 0 0 0 2px rgba(185, 28, 28, .16);
+}
+
+/* Dashboard tables: clean stacked rows between phone and desktop widths,
+   so no column is cut off at 768 px. Labels come from data-label. */
+@media (min-width: 561px) and (max-width: 860px) {
+  .page-app .table-card .cfg-table-wrap { overflow-x: visible; }
+  .page-app .table-card .table,
+  .page-app .table-card .cfg-table-wrap .table {
+    display: block; overflow: visible; width: 100%;
+    white-space: normal; border: 0; border-radius: 0; background: transparent;
+    font-size: .9rem;
+  }
+  .page-app .table-card .table thead { display: none; }
+  .page-app .table-card .table tbody { display: block; width: 100%; }
+  .page-app .table-card .table tbody tr {
+    display: grid; grid-template-columns: 118px minmax(0, 1fr);
+    column-gap: 12px; row-gap: 6px; width: auto; margin: 0;
+    padding: 12px 16px; background: transparent;
+    border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
+  }
+  .page-app .table-card .table tbody tr:last-child { border-bottom: 0; }
+  .page-app .table-card .table tbody tr:hover td { background: transparent; }
+  .page-app .table-card .table td {
+    display: grid; grid-template-columns: 118px minmax(0, 1fr);
+    align-items: baseline; gap: 10px; grid-column: 1 / -1;
+    width: auto; padding: 0; border: 0; text-align: left;
+    white-space: normal; overflow-wrap: anywhere;
+    font-size: .9rem; line-height: 1.4;
+  }
+  .page-app .table-card .table td::before {
+    content: attr(data-label);
+    font-size: .68rem; font-weight: 600; letter-spacing: .06em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .page-app .table-card .table td.num { text-align: left; }
+  .page-app .table-card .table td.stamp { white-space: normal; }
+  .page-app .table-card .table td .btn { margin-top: 0; }
+  .page-app .table-events td[data-label="What happened"],
+  .page-app .table-payments td[data-label="Payment for"],
+  .page-app .table-payments td[data-label="Location / kiosk"] { min-width: 0; }
+}
+
+@media (max-width: 560px) {
+  .page-app .table-card .table { overflow: visible; }
+  .page-app .table-card .table td { overflow-wrap: anywhere; }
+  .page-app .table-payments td[data-label="Payment for"] {
+    grid-area: 1 / 1; font-weight: 600; overflow-wrap: anywhere; min-width: 0;
+  }
+  .page-app .table-payments td[data-label="Location / kiosk"] {
+    grid-area: 2 / 1; color: var(--muted); font-size: .84rem;
+  }
+}
+
+/* Kiosk screen: one brand mark + one location line, bigger QR, visible
+   seconds countdown, clear custom-amount separator. */
+.page-kiosk-screen .kiosk-name { display: none !important; }
+.page-kiosk-screen .kiosk-code .qr-box {
+  width: min(38vh, 380px, 80vw);
+  padding: 12px;
+}
+.page-kiosk-screen .kiosk-countdown-text {
+  margin: 0; font-family: var(--mono); font-size: .95rem;
+  font-weight: 700; line-height: 1.2; white-space: nowrap;
+  color: var(--ink); font-variant-numeric: tabular-nums;
+}
+.page-kiosk-screen .kiosk-code .kiosk-clock {
+  display: flex; align-items: center; justify-content: center;
+  gap: 10px; flex-wrap: nowrap;
+}
+.page-kiosk-screen .kiosk-panel .kiosk-choices-separator {
+  grid-column: 1 / -1; margin: 2px 0 0; text-align: center;
+  font-size: .82rem; font-weight: 700; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--slate);
+}
+@media (max-height: 900px) {
+  .page-kiosk-screen .kiosk-code .qr-box { width: min(32vh, 320px, 78vw); }
+}
+@media (max-height: 820px) {
+  .page-kiosk-screen .kiosk-code .qr-box { width: min(31vh, 300px, 78vw); }
+}
+@media (max-width: 700px) {
+  .page-kiosk-screen .kiosk-code .qr-box { width: min(34vh, 300px, 80vw); }
+  .page-kiosk-screen .kiosk-countdown-text { font-size: .86rem; }
+}
+@media (min-width: 700px) and (max-height: 560px) {
+  .page-kiosk-screen .kiosk-code .qr-box { width: min(38vh, 380px, 80vw); }
+}
+
+/* Staff check: expired is amber like grace, never red or green. */
+.staff-check-result.is-expired {
+  background: var(--warn-soft); border-color: #B45309; color: #7C2D12;
+}
+.staff-check-result.is-expired .staff-check-headline { color: #B45309; }

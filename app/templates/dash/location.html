@@ -23,10 +23,10 @@
         <tbody>
         {% for kiosk in kiosks %}
           <tr class="row-link" data-row-href="/app/kiosks/{{ kiosk.id }}">
-            <td><a href="/app/kiosks/{{ kiosk.id }}">{{ kiosk.name }}</a></td>
-            <td>{% if kiosk.status == 'active' and not kiosk.last_seen_at %}<span class="badge badge-muted">Not connected yet</span>{% elif kiosk.status == 'active' %}<span class="badge badge-ok">Active</span>{% else %}<span class="badge badge-muted">{{ kiosk.status|capitalize }}</span>{% endif %}</td>
-            <td class="stamp">{% if kiosk.last_seen_at %}{{ kiosk.last_seen_at | local_time }}{% else %}Not connected yet{% endif %}</td>
-            {% if any_inspection %}<td>{% if marks.get(kiosk.id, {}).get('needs_inspection') %}<span class="badge badge-warn">needs inspection</span>{% else %}—{% endif %}</td>{% endif %}
+            <td data-label="Name"><a href="/app/kiosks/{{ kiosk.id }}">{{ kiosk.name }}</a></td>
+            <td data-label="Status">{% if kiosk.status == 'active' and not kiosk.last_seen_at %}<span class="badge badge-muted">Not connected yet</span>{% elif kiosk.status == 'active' %}<span class="badge badge-ok">Active</span>{% else %}<span class="badge badge-muted">{{ kiosk.status|capitalize }}</span>{% endif %}</td>
+            <td class="stamp" data-label="Last seen">{% if kiosk.last_seen_at %}{{ kiosk.last_seen_at | local_time }}{% else %}Not connected yet{% endif %}</td>
+            {% if any_inspection %}<td data-label="Inspection">{% if marks.get(kiosk.id, {}).get('needs_inspection') %}<span class="badge badge-warn">needs inspection</span>{% else %}—{% endif %}</td>{% endif %}
           </tr>
         {% endfor %}
         </tbody>

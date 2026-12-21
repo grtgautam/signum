@@ -141,10 +141,11 @@
       hintEnterAmount: "Enter the amount, then show the code.",
       hintEdit: "Check the details, then show a new code.",
       anotherAmount: "Another amount", enterYourself: "Enter it yourself",
+      orEnterAmount: "Or enter your own amount", countdownLeft: "{n} s left",
       clearAll: "Clear all", deleteChar: "Delete the last character",
       deleteDigit: "Delete the last digit",
       plateToggle: "Plate letters or numbers",
-      problemPlate: "Enter the plate with letters and numbers only, for example ABC 123.",
+      problemPlate: "Enter a full plate with letters and numbers, for example AB 123 CD.",
       problemOrder: "The order number is 1 to 6 digits, for example 0042.",
       problemTable: "The table number is 1 to 3 digits, for example 7.",
       problemCustom: "Use up to 20 letters, numbers or hyphens, for example A-12.",
@@ -182,7 +183,7 @@
       declinedStatus: "Payment declined",
       declinedNote: "Payment declined. No money was taken. Try again with the same details, edit the details, or press “Next customer” to clear the screen.",
       expiredStatus: "Code expired",
-      expiredNote: "Code expired. No money was taken. Try again with the same details, edit the details, or press “Next customer” to clear the screen.",
+      expiredNote: "No money was taken. Try again with the same details, edit the details, or press “Next customer” to clear the screen.",
       cancelledStatus: "Payment cancelled",
       cancelledNote: "Payment cancelled on the phone. No money was taken. This screen clears itself for the next customer.",
       timeoutStatus: "Payment session timed out",
@@ -241,10 +242,11 @@
       hintEnterAmount: "Įveskite sumą, tada parodykite kodą.",
       hintEdit: "Patikrinkite duomenis, tada parodykite naują kodą.",
       anotherAmount: "Kita suma", enterYourself: "Įveskite patys",
+      orEnterAmount: "Arba įveskite savo sumą", countdownLeft: "Liko {n} s",
       clearAll: "Išvalyti viską", deleteChar: "Ištrinti paskutinį simbolį",
       deleteDigit: "Ištrinti paskutinį skaitmenį",
       plateToggle: "Numerio raidės ar skaitmenys",
-      problemPlate: "Įveskite numerį tik raidėmis ir skaitmenimis, pavyzdžiui, ABC 123.",
+      problemPlate: "Įveskite pilną numerį raidėmis ir skaitmenimis, pavyzdžiui, AB 123 CD.",
       problemOrder: "Užsakymo numeris yra 1–6 skaitmenys, pavyzdžiui, 0042.",
       problemTable: "Staliuko numeris yra 1–3 skaitmenys, pavyzdžiui, 7.",
       problemCustom: "Naudokite iki 20 raidžių, skaitmenų ar brūkšnelių, pavyzdžiui, A-12.",
@@ -282,7 +284,7 @@
       declinedStatus: "Mokėjimas atmestas",
       declinedNote: "Mokėjimas atmestas. Pinigai nebuvo paimti. Bandykite dar kartą su tais pačiais duomenimis, keiskite duomenis arba spustelėkite „Kitas klientas“, kad išvalytumėte ekraną.",
       expiredStatus: "Kodo galiojimas baigėsi",
-      expiredNote: "Kodo galiojimas baigėsi. Pinigai nebuvo paimti. Bandykite dar kartą su tais pačiais duomenimis, keiskite duomenis arba spustelėkite „Kitas klientas“, kad išvalytumėte ekraną.",
+      expiredNote: "Pinigai nebuvo paimti. Bandykite dar kartą su tais pačiais duomenimis, keiskite duomenis arba spustelėkite „Kitas klientas“, kad išvalytumėte ekraną.",
       cancelledStatus: "Mokėjimas atšauktas",
       cancelledNote: "Mokėjimas atšauktas telefone. Pinigai nebuvo paimti. Šis ekranas išsivalys kitam klientui.",
       timeoutStatus: "Mokėjimo sesijos laikas baigėsi",
@@ -397,6 +399,7 @@
   var refEl = document.getElementById("ref");
   var scanEl = document.getElementById("scan-line");
   var remainingEl = document.getElementById("remaining");
+  var countdownTextEl = document.getElementById("countdown-text");
   var ringEl = document.getElementById("ring");
   var statusEl = document.getElementById("status");
   var clockEl = document.getElementById("clock");
@@ -528,6 +531,7 @@
   function showTime(left) {
     left = Math.max(0, left);
     remainingEl.textContent = left;
+    if (countdownTextEl) countdownTextEl.textContent = fmt("countdownLeft", { n: left });
     // keep the arc between empty and full even if a clock disagrees
     var shown = ttl > 0 ? Math.min(1, Math.max(0, 1 - left / ttl)) : 0;
     ringEl.style.strokeDashoffset = (CIRCUMFERENCE * shown).toFixed(2);
@@ -535,6 +539,7 @@
 
   function stopClock() {
     remainingEl.textContent = "0";
+    if (countdownTextEl) countdownTextEl.textContent = fmt("countdownLeft", { n: 0 });
     ringEl.style.strokeDashoffset = CIRCUMFERENCE.toFixed(2);
   }
 
@@ -915,7 +920,8 @@
     /* Visibility is the step's decision (renderChoicePhase): the
      * keyboard shows only on the details step, never beside amounts. */
     contextLabel.textContent = localContextLabel();
-    contextInput.placeholder = me.context_placeholder || "";
+    contextInput.placeholder = me.context_type === "parking_plate"
+      ? "AB 123 CD" : (me.context_placeholder || "");
     contextInput.maxLength = me.context_max_length || 23;
     contextPrivacy.textContent = privacyFor();
     contextHint.textContent = me.context_type === "parking_plate"
@@ -939,8 +945,11 @@
     }
     if (type === "parking_plate") {
       var compact = value.toUpperCase().replace(/[\s-]+/g, "");
-      if (!/^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(value.toUpperCase().replace(/\s+/g, "")) ||
-          compact.length < 2 || compact.length > 12) {
+      /* Complete plate: letters, digits, optional trailing letters
+         (for example AB 123 CD or ABC 123). A partial value such as
+         "AB" or "AB 1" keeps Continue disabled. */
+      if (!/^[A-Z]{2,3}[0-9]{2,4}[A-Z]{0,3}$/.test(compact) ||
+          compact.length > 10) {
         return t("problemPlate");
       }
     } else if (type === "order_number") {
@@ -1250,7 +1259,7 @@
     screen.setAttribute("data-state", "idle");
     codePanel.hidden = true;
     choicePanel.hidden = false;
-    qrEl.hidden = true;
+    qrEl.hidden = true; if (qrEl.parentElement) qrEl.parentElement.hidden = true;
     qrEl.removeAttribute("src");
     refEl.textContent = "";
     codeAmount.textContent = "—";
@@ -1330,7 +1339,7 @@
     screen.setAttribute("data-state", "disabled");
     codePanel.hidden = true;
     choicePanel.hidden = false;
-    qrEl.hidden = true;
+    qrEl.hidden = true; if (qrEl.parentElement) qrEl.parentElement.hidden = true;
     qrEl.removeAttribute("src");
     refEl.textContent = "";
     codeAmount.textContent = "—";
@@ -1396,6 +1405,10 @@
       });
       choicesEl.appendChild(button);
     });
+    var customSeparator = document.createElement("p");
+    customSeparator.className = "kiosk-choices-separator";
+    customSeparator.textContent = t("orEnterAmount");
+    choicesEl.appendChild(customSeparator);
     var other = document.createElement("button");
     other.type = "button";
     other.className = "kiosk-choice kiosk-choice-other";
@@ -1490,7 +1503,7 @@
     if (pollFailures < 2) return;
     offline = true;
     setState("offline", t("offlineStatus"));
-    qrEl.hidden = true;
+    qrEl.hidden = true; if (qrEl.parentElement) qrEl.parentElement.hidden = true;
     scanEl.hidden = true;
     codeNote.hidden = false;
     codeNote.textContent = fmt("offlineNote",
@@ -1547,7 +1560,7 @@
              and countdown hide: a second scan must not start a second
              payment, and the amount + plate/order stay up to check. */
           offline = false;
-          qrEl.hidden = true;
+          qrEl.hidden = true; if (qrEl.parentElement) qrEl.parentElement.hidden = true;
           scanEl.hidden = true;
           clockEl.hidden = true;
           codeNote.hidden = false;
@@ -1561,7 +1574,7 @@
         } else {
           if (offline) {
             offline = false;
-            qrEl.hidden = false;
+            qrEl.hidden = false; if (qrEl.parentElement) qrEl.parentElement.hidden = false;
             scanEl.hidden = false;
             clockEl.hidden = false;
             codeNote.hidden = true;
@@ -1591,12 +1604,13 @@
     stopReset();
     clearIdleClear();
     stopClock();
-    qrEl.hidden = true;
+    qrEl.hidden = true; if (qrEl.parentElement) qrEl.parentElement.hidden = true;
     qrEl.removeAttribute("src");
     scanEl.hidden = true;
     clockEl.hidden = true;
     codeNote.hidden = false;
     codeNote.textContent = message;
+    screen.setAttribute("data-flow-step", options.paid ? "done" : "scan");
     markStep(options.paid ? "done" : "scan");
     /* Paid: big check, and "Vehicle plate ABC 123 · 5.00 EUR" readable
      * at arm's length. The copy kept for Try again is dropped, so a
@@ -1868,7 +1882,7 @@
         qrEl.src = result.data.qr_svg_url + (LANG === "lt" ? "&lang=lt" : "");
         qrEl.alt = fmt("qrAlt",
           { amount: money(result.data.amount_minor, result.data.currency) });
-        qrEl.hidden = false;
+        qrEl.hidden = false; if (qrEl.parentElement) qrEl.parentElement.hidden = false;
         scanEl.hidden = false;
         scanEl.textContent = t("scanLine");
         refEl.textContent = t("reference") + " " + result.data.ref;

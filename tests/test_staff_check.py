@@ -496,7 +496,7 @@ async def test_check_page_paid_grace_expired_unknown_no_payment(client):
     assert 'data-state="GRACE"' in grace.text and "Grace time" in grace.text
     expired = await check_post(client, "EXP111")
     assert 'data-state="EXPIRED"' in expired.text
-    assert "Expired" in expired.text and "overstay" in expired.text
+    assert "Expired" in expired.text and "Overstay" in expired.text
     unknown = await check_post(client, "UNK111")
     assert 'data-state="UNKNOWN"' in unknown.text
     assert "no duration recorded" in unknown.text and "do not fine" in unknown.text

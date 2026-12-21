@@ -30,6 +30,50 @@ def test_secret_tools_script_offers_copy_download_print_and_gate():
     assert "data-save-summary" in kiosk and "window.confirm" in kiosk
 
 
+def test_kiosk_form_error_and_unsaved_discard_controls_exist():
+    from pathlib import Path as _Path
+    templates = _Path(__file__).parent.parent / "app" / "templates"
+    new_tpl = (templates / "dash" / "kiosk_new.html").read_text()
+    edit_tpl = (templates / "dash" / "kiosk.html").read_text()
+    layout = (templates / "dash" / "layout.html").read_text()
+    for tpl in (new_tpl, edit_tpl):
+        assert 'data-form-error' in tpl
+        assert 'role="alert"' in tpl
+        assert "novalidate" in tpl
+    assert 'id="unsaved-dialog"' in layout
+    # The dialog must exist before content scripts run so the guard can bind it.
+    assert layout.index('id="unsaved-dialog"') < layout.index('<div class="app">')
+    assert 'id="unsaved-discard"' in layout and "Discard and leave" in layout
+    assert 'id="unsaved-stay"' in layout
+    script = (STATIC / "kiosk_settings.js").read_text()
+    assert "showFormError" in script and "form.checkValidity" in script
+    assert "unsavedDiscard" in script and "unsaved-dialog" in script
+    assert "window.location.href = href" in script
+    assert "data-copy=\"{{ secret }}\"" in new_tpl
+    assert "data-copy=\"{{ secret }}\"" in edit_tpl
+
+
+async def test_kiosk_create_validation_error_is_visible(client):
+    await make_org()
+    await signin(client)
+    location_id = await first_location(client)
+    page = await client.get(f"/app/locations/{location_id}/kiosks/new")
+    assert page.status_code == 200
+    assert 'data-form-error' in page.text
+    bad = await client.post(
+        f"/app/locations/{location_id}/kiosks/new",
+        data={
+            "csrf": csrf(page.text), "name": "Validation test kiosk",
+            "context_type": "none", "amount_mode": "fixed",
+            "fixed_label": "Parking", "fixed_amount": "not-a-price",
+        },
+    )
+    assert bad.status_code == 400
+    assert 'class="banner banner-danger"' in bad.text
+    assert "role=\"alert\"" in bad.text
+    assert "fixed amount" in bad.text.lower() or "3.50" in bad.text
+
+
 async def test_register_page_warns_no_email_reset_and_reviews_plan(client):
     page = await client.get("/register")
     assert page.status_code == 200

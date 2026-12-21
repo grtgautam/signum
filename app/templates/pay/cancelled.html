@@ -24,7 +24,7 @@
     <p class="amount pay-amount-huge">{{ request_row.amount_minor | money(request_row.currency) }}</p>
 
     <dl class="rows pay-rows">
-      <div><dt>{% if lang == 'lt' %}Mokama{% else %}Paying{% endif %}</dt><dd translate="no">{{ organisation.name }}{% if location or kiosk %}<span class="pay-place">{{ location.name if location }}{% if location and kiosk %} · {% endif %}{{ kiosk.name if kiosk }}</span>{% endif %}</dd></div>
+      <div><dt>{% if lang == 'lt' %}Mokama{% else %}Paying to{% endif %}</dt><dd translate="no">{{ organisation.name | display_name }}{% if location or kiosk %}<span class="pay-place">{{ location.name | display_name if location }}{% if location and kiosk %} · {% endif %}{{ kiosk.name | display_name if kiosk }}</span>{% endif %}</dd></div>
       {% if request_row.context_value %}
       <div><dt>{{ ctx_label }}</dt><dd translate="no">{{ request_row | context_value }}</dd></div>
       {% endif %}

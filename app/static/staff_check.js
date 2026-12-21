@@ -39,10 +39,17 @@
   var countdown = result.querySelector("[data-clear-countdown]");
   var cleared = document.querySelector("[data-staff-check-cleared]");
 
-  function clear() {
+  function clear(resetForm) {
     result.hidden = true;
     result.textContent = "";
     if (input) input.value = "";
+    if (resetForm) {
+      var checkForm = document.querySelector(".staff-check-form");
+      if (checkForm && checkForm.reset) {
+        checkForm.reset();
+        if (input) input.value = "";
+      }
+    }
     if (cleared) cleared.hidden = false;
   }
 
@@ -56,7 +63,7 @@
   var again = result.querySelector("[data-staff-check-again]");
   if (again) {
     again.addEventListener("click", function () {
-      clear();
+      clear(true);
       var form = document.querySelector(".staff-check-form");
       if (form) form.scrollIntoView({ block: "start", behavior: "auto" });
       if (input) input.focus();
@@ -69,7 +76,7 @@
     if (countdown) countdown.textContent = String(Math.max(seconds, 0));
     if (seconds <= 0) {
       clearInterval(timer);
-      clear();
+      clear(false);
     }
   }, 1000);
 })();

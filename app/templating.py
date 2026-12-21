@@ -50,9 +50,31 @@ def clock(value: datetime | None) -> str:
     return value.astimezone().strftime("%H:%M:%S")
 
 
+def display_name(value: str | None) -> str:
+    """Capitalise the start of each word, keeping existing acronyms.
+
+    "akropolis" becomes "Akropolis", "Parking, kaunas" becomes
+    "Parking, Kaunas", while "Evertas, UAB" keeps its uppercase letters.
+    """
+    if not value:
+        return ""
+    out: list[str] = []
+    cap_next = True
+    for ch in value:
+        if cap_next and ch.isalpha():
+            out.append(ch.upper())
+            cap_next = False
+        else:
+            out.append(ch)
+            if ch.isspace() or ch in "-/&":
+                cap_next = True
+    return "".join(out)
+
+
 templates.env.filters["money"] = money
 templates.env.filters["local_time"] = local_time
 templates.env.filters["clock"] = clock
+templates.env.filters["display_name"] = display_name
 # Kiosk context snapshot on a payment request (FR-32, FR-33): the grouped
 # value (ABC 123), the labelled display, and the pay-page check wording.
 templates.env.filters["context_value"] = kiosk_context.row_display_value

@@ -66,7 +66,7 @@
     <p class="muted small">No locations are assigned to you, so no payments can be found.</p>
     {% endif %}
     <button class="btn btn-primary wide staff-check-submit" type="submit">Check</button>
-    <p class="muted small">Exact match only. The value is sent privately, never appears in the page address, and the check is rate limited and audited without the value. The result clears itself after 60 seconds.</p>
+    <p class="muted small">Exact match only. The value is sent privately and never appears in the page address. Checks are rate limited and audited without storing the value. The result clears itself after 60 seconds.</p>
   </form>
 
   {% if result %}
@@ -78,8 +78,8 @@
       <p class="staff-check-until">Valid until <strong>{{ vilnius_time(result.coverage_end) }}</strong></p>
     {% elif result.state == 'GRACE' %}
       <h2 class="staff-check-headline">Grace time</h2>
-      <p class="staff-check-until">Paid time ended {{ vilnius_time(result.coverage_end) }}.
-        Grace ({{ result.grace_minutes }} minutes) runs until <strong>{{ vilnius_time(result.grace_end) }}</strong>.</p>
+      <p class="staff-check-until">Paid time ended at {{ vilnius_time(result.coverage_end) }}.
+        A {{ result.grace_minutes }} minute grace period runs until <strong>{{ vilnius_time(result.grace_end) }}</strong>.</p>
     {% elif result.state == 'EXPIRED' %}
       <h2 class="staff-check-headline">Paid time ended</h2>
       <p class="staff-check-until">Valid until was <strong>{{ vilnius_time(result.coverage_end) }}</strong>{% if result.grace_minutes %}, grace until {{ vilnius_time(result.grace_end) }}{% endif %}.</p>
@@ -88,7 +88,7 @@
       <p class="staff-check-until">An approved payment was found today, but it has no duration, so no valid-until time can be shown.</p>
     {% else %}
       <h2 class="staff-check-headline">No approved payment found</h2>
-      <p class="staff-check-until">No timed payment in the last 30 days and no payment today matched this exact value in your locations.</p>
+      <p class="staff-check-until">No timed payment in the last 30 days and no payment today matched this exact value at your locations.</p>
     {% endif %}
 
     {% if result.duplicate_untimed %}

@@ -1,205 +1,183 @@
-/* Home-page hero slideshow: two photos, fade every 6 s, no library. */
+/* Homepage steps slideshow: one step at a time, no library.
+ * Auto-advance 6 s, pausing on hover and focus. Pause/play, arrows,
+ * dots, left/right keys, touch swipe and reduced-motion support.
+ */
 (function () {
-  var root = document.querySelector('[data-hero-slideshow]');
+  "use strict";
+
+  var root = document.querySelector("[data-slideshow]");
   if (!root) return;
 
-  var slides = root.querySelectorAll('.lp-slide');
-  var imgs = root.querySelectorAll('.lp-slide img');
-  var dots = root.querySelectorAll('.lp-dot');
-  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var slides = Array.prototype.slice.call(root.querySelectorAll("[data-slide]"));
+  var dots = Array.prototype.slice.call(root.querySelectorAll("[data-slide-dot]"));
+  var prevBtn = root.querySelector("[data-slide-prev]");
+  var nextBtn = root.querySelector("[data-slide-next]");
+  var toggleBtn = root.querySelector("[data-slide-toggle]");
+  var toggleText = root.querySelector("[data-slide-toggle-text]");
+  var statusEl = root.querySelector("[data-slide-status]");
+  if (slides.length < 2) return;
+
+  var DELAY = 6000;
   var index = 0;
   var timer = null;
   var held = false;
+  var userPaused = false;
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var labels = {
+    pause: root.getAttribute("data-label-pause") || "Pause",
+    play: root.getAttribute("data-label-play") || "Play",
+    reduced: root.getAttribute("data-label-reduced") || "Auto-play off",
+    pauseAria: root.getAttribute("data-label-pause-aria") || "Pause slideshow",
+    playAria: root.getAttribute("data-label-play-aria") || "Play slideshow",
+    status: root.getAttribute("data-status-format") || "Step {n} of {total}"
+  };
 
-  function load(i) {
-    var img = imgs[i];
-    if (img && img.dataset.src) {
-      img.src = img.dataset.src;
-      img.removeAttribute('data-src');
+  function stop() {
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
     }
   }
 
-  function show(i) {
-    index = i;
+  function show(i, announce) {
+    index = (i + slides.length) % slides.length;
     for (var n = 0; n < slides.length; n++) {
-      var on = n === i;
-      slides[n].classList.toggle('is-active', on);
-      slides[n].setAttribute('aria-hidden', on ? 'false' : 'true');
+      var on = n === index;
+      slides[n].hidden = !on;
+      slides[n].classList.toggle("is-active", on);
     }
     for (var d = 0; d < dots.length; d++) {
-      if (d === i) {
-        dots[d].setAttribute('aria-current', 'true');
-      } else {
-        dots[d].removeAttribute('aria-current');
-      }
+      var active = d === index;
+      dots[d].classList.toggle("is-active", active);
+      if (active) dots[d].setAttribute("aria-current", "true");
+      else dots[d].removeAttribute("aria-current");
+    }
+    if (announce && statusEl) {
+      statusEl.textContent = labels.status
+        .replace("{n}", String(index + 1))
+        .replace("{total}", String(slides.length));
     }
   }
 
-  function stop() {
-    if (timer) {
-      clearInterval(timer);
-      timer = null;
+  function updateToggle() {
+    if (!toggleBtn) return;
+    if (reduced.matches) {
+      toggleBtn.disabled = true;
+      toggleBtn.setAttribute("aria-pressed", "true");
+      toggleBtn.setAttribute("aria-label", labels.reduced);
+      if (toggleText) toggleText.textContent = labels.reduced;
+      return;
     }
+    toggleBtn.disabled = false;
+    toggleBtn.setAttribute("aria-pressed", String(userPaused));
+    toggleBtn.setAttribute("aria-label", userPaused ? labels.playAria : labels.pauseAria);
+    if (toggleText) toggleText.textContent = userPaused ? labels.play : labels.pause;
   }
 
-  function start() {
+  function sync() {
     stop();
-    if (reduced.matches || document.hidden || held) return;
+    updateToggle();
+    if (reduced.matches || document.hidden || userPaused || held) return;
     timer = setInterval(function () {
-      var next = (index + 1) % slides.length;
-      load(next);
-      show(next);
-    }, 6000);
+      show(index + 1, false);
+    }, DELAY);
   }
 
-  for (var d = 0; d < dots.length; d++) {
-    dots[d].addEventListener('click', function (i) {
-      load(i);
-      show(i);
-      start();
-    }.bind(null, d));
+  function go(i, announce) {
+    show(i, announce);
+    sync();
   }
 
-  root.addEventListener('pointerenter', function () { held = true; stop(); });
-  root.addEventListener('pointerleave', function () { held = false; start(); });
-  root.addEventListener('focusin', function () { held = true; stop(); });
-  root.addEventListener('focusout', function () {
-    if (!root.contains(document.activeElement)) { held = false; start(); }
-  });
-
-  document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { stop(); } else { start(); }
-  });
-
-  if (reduced.addEventListener) {
-    reduced.addEventListener('change', function () {
-      if (reduced.matches) { stop(); show(0); } else { start(); }
-    });
-  }
-
-  /* the second photo waits for the page load, then loads while the page is idle */
-  function warm() {
-    if (document.hidden) return;
-    load(1);
-  }
-  if ('requestIdleCallback' in window) {
-    requestIdleCallback(warm, { timeout: 3000 });
-  } else {
-    setTimeout(warm, 1500);
-  }
-
-  start();
-})();
-
-/* Three-step interactive walkthrough in #how. */
-(function () {
-  var root = document.querySelector('[data-stepper]');
-  if (!root) return;
-
-  var slides = root.querySelectorAll('.lp-band-slide');
-  var tabs = document.querySelectorAll('[data-step-tab]');
-  var badge = root.querySelector('[data-step-badge]');
-  var titleEl = root.querySelector('[data-step-title]');
-  var descEl = root.querySelector('[data-step-desc]');
-  var prevBtn = root.querySelector('[data-step-prev]');
-  var nextBtn = root.querySelector('[data-step-next]');
-
-  var steps = [
-    {
-      badge: 'Step 01 of 03',
-      title: 'The shop makes the code',
-      desc: 'The kiosk asks Signum for a code for this amount.'
-    },
-    {
-      badge: 'Step 02 of 03',
-      title: 'The phone checks it',
-      desc: "The phone reads the code and confirms the shop's signature before it shows the amount."
-    },
-    {
-      badge: 'Step 03 of 03',
-      title: 'The payment is recorded',
-      desc: 'The console keeps the payment with its reference and its time.'
-    }
-  ];
-
-  var current = 0;
-  var timer = null;
-  var held = false;
-  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-  function stop() {
-    if (timer) {
-      clearInterval(timer);
-      timer = null;
-    }
-  }
-
-  function start() {
-    stop();
-    if (reduced.matches || document.hidden || held) return;
-    timer = setInterval(function () {
-      render((current + 1) % steps.length);
-    }, 6000);
-  }
-
-  function render(idx) {
-    current = Math.max(0, Math.min(steps.length - 1, idx));
-    for (var i = 0; i < slides.length; i++) {
-      var on = i === current;
-      slides[i].classList.toggle('is-active', on);
-      slides[i].setAttribute('aria-hidden', on ? 'false' : 'true');
-    }
-    for (var j = 0; j < tabs.length; j++) {
-      var active = j === current;
-      tabs[j].classList.toggle('is-active', active);
-      if (active) tabs[j].setAttribute('aria-current', 'step');
-      else tabs[j].removeAttribute('aria-current');
-    }
-    var item = steps[current];
-    if (badge) badge.textContent = item.badge;
-    if (titleEl) titleEl.textContent = item.title;
-    if (descEl) descEl.textContent = item.desc;
-    if (prevBtn) prevBtn.disabled = current === 0;
-    if (nextBtn) {
-      nextBtn.textContent = current === steps.length - 1 ? 'Back to step 01' : 'Next step \u2192';
-    }
+  function setHeld(next) {
+    if (held === next) return;
+    held = next;
+    sync();
   }
 
   if (prevBtn) {
-    prevBtn.addEventListener('click', function () {
-      if (current > 0) render(current - 1);
-      start();
+    prevBtn.addEventListener("click", function () {
+      go(index - 1, true);
     });
   }
   if (nextBtn) {
-    nextBtn.addEventListener('click', function () {
-      render(current === steps.length - 1 ? 0 : current + 1);
-      start();
+    nextBtn.addEventListener("click", function () {
+      go(index + 1, true);
     });
   }
-  for (var k = 0; k < tabs.length; k++) {
-    (function (idx) {
-      tabs[idx].addEventListener('click', function () { render(idx); start(); });
-      tabs[idx].addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          render(idx);
-          start();
-        }
+  for (var d = 0; d < dots.length; d++) {
+    (function (n) {
+      dots[n].addEventListener("click", function () {
+        go(n, true);
       });
-    })(k);
+    })(d);
+  }
+  if (toggleBtn) {
+    toggleBtn.addEventListener("click", function () {
+      userPaused = !userPaused;
+      /* An explicit Play also clears the hover/focus hold until the
+         pointer or focus leaves and comes back. */
+      if (!userPaused) held = false;
+      sync();
+    });
   }
 
-  root.addEventListener('pointerenter', function () { held = true; stop(); });
-  root.addEventListener('pointerleave', function () { held = false; start(); });
-  root.addEventListener('focusin', function () { held = true; stop(); });
-  root.addEventListener('focusout', function () {
-    if (!root.contains(document.activeElement)) { held = false; start(); }
-  });
-  document.addEventListener('visibilitychange', function () {
-    if (document.hidden) stop(); else start();
+  root.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      go(index - 1, true);
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      go(index + 1, true);
+    }
   });
 
-  render(0);
-  start();
+  root.addEventListener("pointerenter", function (e) {
+    if (e.pointerType === "touch") return;
+    setHeld(true);
+  });
+  root.addEventListener("pointerleave", function (e) {
+    if (e.pointerType === "touch") return;
+    setHeld(false);
+  });
+  root.addEventListener("focusin", function () {
+    setHeld(true);
+  });
+  root.addEventListener("focusout", function () {
+    if (!root.contains(document.activeElement)) setHeld(false);
+  });
+
+  /* Touch swipe: a short horizontal drag moves one step. Vertical
+     scrolling stays with the page because touch-action is pan-y. */
+  var startX = 0;
+  var startY = 0;
+  var tracking = false;
+  root.addEventListener("pointerdown", function (e) {
+    if (e.pointerType !== "touch") return;
+    tracking = true;
+    startX = e.clientX;
+    startY = e.clientY;
+  });
+  root.addEventListener("pointerup", function (e) {
+    if (!tracking) return;
+    tracking = false;
+    var dx = e.clientX - startX;
+    var dy = e.clientY - startY;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+      go(index + (dx < 0 ? 1 : -1), true);
+    }
+  });
+  root.addEventListener("pointercancel", function () {
+    tracking = false;
+  });
+
+  document.addEventListener("visibilitychange", sync);
+
+  if (reduced.addEventListener) {
+    reduced.addEventListener("change", sync);
+  } else if (reduced.addListener) {
+    reduced.addListener(sync);
+  }
+
+  show(0, false);
+  sync();
 })();

@@ -347,11 +347,20 @@ async function main() {
   check("continue_disabled_until_valid",
     !env.byId["context-continue-bar"].hidden &&
     env.byId["context-continue"].disabled);
+  typeContext(env, "AB");
+  check("continue_disabled_incomplete_plate",
+    env.byId["context-value"].value === "AB" &&
+    env.byId["context-continue"].disabled);
+  env.byId["context-value"].value = "AB 1";
+  env.byId["context-value"].dispatch("input");
+  check("continue_disabled_partial_plate",
+    env.byId["context-continue"].disabled);
   check("details_pill_current",
     stepChip(env, "details").getAttribute("aria-current") === "step" &&
     stepChip(env, "amount").querySelector(".kiosk-step-label")
       .textContent === "Amount");
-  typeContext(env, "ABC123");
+  env.byId["context-value"].value = "ABC 123";
+  env.byId["context-value"].dispatch("input");
   check("plate_formatted", env.byId["context-value"].value === "ABC 123");
   check("continue_enabled_when_valid", !env.byId["context-continue"].disabled);
   env.byId["context-continue"].click();

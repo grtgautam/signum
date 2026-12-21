@@ -12,6 +12,7 @@
         <span class="muted small">{{ rows | length }} shown, newest first</span>
       </div>
       {% if rows %}
+      <div class="cfg-table-wrap">
       <table class="table table-audit">
         <thead><tr><th scope="col">Time</th><th scope="col">Actor</th><th scope="col">Action</th><th scope="col">Target</th></tr></thead>
         <tbody>
@@ -45,6 +46,7 @@
         {% endfor %}
         </tbody>
       </table>
+      </div>
       {% else %}
       <p class="empty">No entries yet. A change to a location, a kiosk or a person appears here.</p>
       {% endif %}

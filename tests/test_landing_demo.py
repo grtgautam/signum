@@ -1,5 +1,7 @@
 """The landing page is a real interface: it issues and consumes a real code."""
 
+import re
+
 from conftest import make_org
 
 
@@ -24,6 +26,7 @@ async def test_landing_page_has_the_required_copy(client):
     assert "EUR 9" in text and "EUR 19" in text
     assert "proposal only" in text
     assert "kiosk-amount.png" in text
+    assert "kiosk-details.png" in text
     assert "landing-hero.png" in text
     assert "phone-payment.png" in text
     assert "Every code is signed by the organisation, lasts 90 seconds and works once." in text
@@ -34,6 +37,24 @@ async def test_landing_page_has_the_required_copy(client):
     assert "carousel" not in text.lower()
     assert "See a scan" not in text
     assert "money goes straight" not in text.lower()
+
+
+async def test_landing_page_has_the_steps_slideshow(client):
+    page = await client.get("/")
+    assert page.status_code == 200
+    text = page.text
+    assert "data-slideshow" in text
+    assert text.count('data-slide role="group"') == 3
+    assert text.count("data-slide-dot=") == 3
+    assert "data-slide-prev" in text
+    assert "data-slide-next" in text
+    assert "data-slide-toggle" in text
+    assert re.search(r'<script[^>]+src="/static/hero\.js(?:\?[^"]*)?"', text)
+
+    lt = await client.get("/", params={"lang": "lt"})
+    assert lt.status_code == 200
+    assert "Nuskaituokite naują QR kodą" in lt.text
+    assert "Patikrinkite ir sumokėkite telefone" in lt.text
 
 async def test_demo_issues_a_signed_code_and_refuses_the_second_use(client):
     await make_org()

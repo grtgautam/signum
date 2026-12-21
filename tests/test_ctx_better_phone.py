@@ -100,16 +100,18 @@ async def test_check_first_layout_plate(client):
     # question, one verified line, Pay (repeating the amount), cancel,
     # and only then the advisory browser check. No pipeline above it.
     markers = [
-        "Check before you pay",
-        "Paying",
-        "Evertas, UAB",
-        "Parking, Kaunas · Kiosk 2",
+        "Paying to",
+        "Evertas, UAB, Parking, Kaunas",
         "pay-amount-huge",
-        "Vehicle plate ABC 123 — is this your car?",
+        "Vehicle plate",
+        "pay-plate-value",
+        "ABC 123",
+        "Is this your car?",
         "✓ Server verified this code",
+        "How to check",
+        "Browser check (advisory)",
         "Pay 5.00 EUR (simulated)",
         'id="cancelbutton"',
-        "Browser check (advisory)",
     ]
     positions = [text.index(marker) for marker in markers]
     assert positions == sorted(positions), markers
@@ -124,19 +126,22 @@ async def test_check_first_layout_plate(client):
 async def test_context_question_order_table_and_custom(client):
     kiosk_id, secret = await setup_kiosk(client, "order_number")
     cases = [
-        ("order_number", "", "0042", "Order number 0042 — is this your order?"),
-        ("table", "", "7", "Table number 7 — is this your table?"),
-        ("custom", "Locker number", "A-12", "Locker number A-12 — is this yours?"),
+        ("order_number", "", "0042", "Order number", "0042", "Is this your order?"),
+        ("table", "", "7", "Table number", "7", "Is this your table?"),
+        ("custom", "Locker number", "A-12", "Locker number", "A-12", "Is this yours?"),
     ]
-    for context_type, label, value, question in cases:
+    for context_type, label, value, shown_label, shown_value, question in cases:
         await save_context(client, kiosk_id, context_type, label)
         data = await issue_context(
             client, kiosk_id, secret, value, description="Coffee"
         )
         async with another_phone() as phone:
             form = await scan(phone, data["address"])
+        assert shown_label in form.text
+        assert shown_value in form.text
         assert question in form.text
-        assert "This is not mine" in form.text
+        assert "Not mine" in form.text
+        assert "This is not mine" not in form.text
 
 
 # ------------------------------------------------------------------ cancel

@@ -18,7 +18,7 @@
           <p class="kiosk-loc" id="kiosk-loc" translate="no">—</p>
         </div>
       </div>
-      <p class="kiosk-name" id="kiosk-name" translate="no">—</p>
+      <p class="kiosk-name" id="kiosk-name" translate="no" hidden>—</p>
       <nav class="lang-toggle kiosk-lang" aria-label="{% if lang == 'lt' %}Kalba{% else %}Language{% endif %}">
         <a href="?lang=en" hreflang="en" lang="en"{% if lang == 'en' %} aria-current="true" class="is-active"{% endif %}>{% if lang == 'en' %}✓ {% endif %}EN</a>
         <a href="?lang=lt" hreflang="lt" lang="lt"{% if lang == 'lt' %} aria-current="true" class="is-active"{% endif %}>{% if lang == 'lt' %}✓ {% endif %}Lietuvių</a>
@@ -65,7 +65,7 @@
               {# Readonly: the big touch keyboard below is the way in, so no OS
                  keyboard pops up. A physical keyboard still works through
                  the key handler in kiosk.js. #}
-              <input type="text" id="context-value" maxlength="23" placeholder="ABC 123"
+              <input type="text" id="context-value" maxlength="23" placeholder="AB 123 CD"
                      autocomplete="off" autocapitalize="characters" spellcheck="false"
                      readonly inputmode="none" aria-describedby="context-privacy context-hint context-error"></label>
             <div class="kiosk-context-keys" id="context-keys"></div>
@@ -170,8 +170,9 @@
               <circle class="ring-track" cx="66" cy="66" r="54"></circle>
               <circle class="ring-fill" id="ring" cx="66" cy="66" r="54"></circle>
             </svg>
-            <span class="kiosk-ring-text"><strong id="remaining">90</strong><small>{% if lang == 'lt' %}sekundžių{% else %}seconds{% endif %}</small></span>
+            <span class="kiosk-ring-text"><strong id="remaining">90</strong><small>s</small></span>
           </div>
+          <p class="kiosk-countdown-text" id="countdown-text" aria-live="off">{% if lang == 'lt' %}Liko 90 s{% else %}90 s left{% endif %}</p>
         </div>
 
         <p class="kiosk-code-note" id="code-note" hidden></p>

@@ -43,6 +43,33 @@
   var saveButton = one("[data-save-button]");
   var initialState = saveState ? saveState.textContent.trim() : "";
   var dirty = false;
+  var formError = one("[data-form-error]");
+
+  function showFormError(message) {
+    if (!formError || !message) return;
+    formError.textContent = message;
+    formError.hidden = false;
+    formError.scrollIntoView({ block: "nearest", behavior: "auto" });
+  }
+  function clearFormError() {
+    if (!formError) return;
+    formError.hidden = true;
+    formError.textContent = "";
+  }
+  function labelFor(field) {
+    if (!field) return "the highlighted field";
+    var wrap = field.closest ? field.closest("label") : null;
+    if (wrap) {
+      var span = wrap.querySelector("span");
+      if (span && span.textContent.trim()) return span.textContent.trim();
+    }
+    var id = field.id;
+    if (id) {
+      var label = document.querySelector('label[for="' + id + '"]');
+      if (label && label.textContent.trim()) return label.textContent.trim();
+    }
+    return field.getAttribute("name") || "the highlighted field";
+  }
 
   function actionWord() {
     return saveButton && /create/i.test(saveButton.textContent) ? "Create" : "Save";
@@ -55,9 +82,43 @@
       saveState.classList.add("is-unsaved");
     }
   }
-  form.addEventListener("input", markDirty);
+  form.addEventListener("input", function (event) {
+    markDirty();
+    if (event.target && event.target.getAttribute && event.target.getAttribute("aria-invalid") === "true") {
+      event.target.removeAttribute("aria-invalid");
+    }
+    if (formError && !formError.hidden) clearFormError();
+  });
   form.addEventListener("change", markDirty);
   form.addEventListener("submit", function (event) {
+    /* Validate first and never fail silently: a missing or malformed field
+       shows a readable banner at the top of the form and focuses the field. */
+    var invalid = null;
+    if (form.checkValidity && !form.checkValidity()) {
+      var candidates = form.querySelectorAll(":invalid");
+      for (var i = 0; i < candidates.length; i += 1) {
+        var candidate = candidates[i];
+        if (!candidate.closest("[hidden]")) { invalid = candidate; break; }
+      }
+      if (!invalid && candidates.length) invalid = candidates[0];
+    }
+    if (invalid) {
+      event.preventDefault();
+      Array.prototype.forEach.call(form.querySelectorAll("[aria-invalid]"), function (field) {
+        field.removeAttribute("aria-invalid");
+      });
+      invalid.setAttribute("aria-invalid", "true");
+      var detail = invalid.validationMessage || "Check the value and try again.";
+      showFormError("Please check “" + labelFor(invalid) + "”. " + detail);
+      if (invalid.focus) invalid.focus();
+      return;
+    }
+    if (navigator.onLine === false) {
+      event.preventDefault();
+      showFormError("No internet connection. Check your connection and try again — nothing was saved yet.");
+      return;
+    }
+    clearFormError();
     /* Confirm with the same summary the sticky bar shows, so a price or
      * context change is never saved by a stray tap. Creating always
      * confirms; editing confirms only when something actually changed. */
@@ -79,6 +140,49 @@
     if (!dirty) return;
     event.preventDefault();
     event.returnValue = "";
+  });
+
+  /* Unsaved-changes guard with a working Discard button. Links inside the
+     dashboard are caught while the form is dirty, the dialog offers Stay
+     or Discard and leave, and Discard goes straight to the chosen page. */
+  var unsavedDialog = document.getElementById("unsaved-dialog");
+  var unsavedStay = document.getElementById("unsaved-stay");
+  var unsavedDiscard = document.getElementById("unsaved-discard");
+  var pendingHref = null;
+  if (unsavedStay) {
+    unsavedStay.addEventListener("click", function () {
+      pendingHref = null;
+      if (unsavedDialog && unsavedDialog.open) unsavedDialog.close();
+    });
+  }
+  if (unsavedDiscard) {
+    unsavedDiscard.addEventListener("click", function () {
+      var href = pendingHref;
+      pendingHref = null;
+      dirty = false;
+      if (unsavedDialog && unsavedDialog.open) unsavedDialog.close();
+      if (href) window.location.href = href;
+    });
+  }
+  if (unsavedDialog) {
+    unsavedDialog.addEventListener("cancel", function () { pendingHref = null; });
+  }
+  document.addEventListener("click", function (event) {
+    if (!dirty || event.defaultPrevented || event.button !== 0 ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!(event.target instanceof Element)) return;
+    var link = event.target.closest("a[href]");
+    if (!link) return;
+    var href = link.getAttribute("href");
+    if (!href || href.charAt(0) === "#" || link.hasAttribute("download") || link.target === "_blank") return;
+    event.preventDefault();
+    pendingHref = link.href;
+    if (unsavedDialog && typeof unsavedDialog.showModal === "function") {
+      if (!unsavedDialog.open) unsavedDialog.showModal();
+    } else if (window.confirm("Discard unsaved changes and leave this page?")) {
+      dirty = false;
+      window.location.href = pendingHref;
+    }
   });
 
   /* --------------------------------- clearing fields that no longer apply

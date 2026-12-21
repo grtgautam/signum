@@ -19,17 +19,17 @@
         <h2 class="h3">Payments</h2>
         <span class="muted small">Totals count every payment matching the filters. Plate, order or table was entered on the kiosk, not verified. Payments are simulated.</span>
       </div>
-      <table class="table">
-        <thead><tr><th scope="col">Time</th><th scope="col">Reference</th><th scope="col">Location · Kiosk</th><th scope="col">For</th><th scope="col" class="num">Amount</th><th scope="col">Status</th></tr></thead>
+      <table class="table table-payments">
+        <thead><tr><th scope="col">Time</th><th scope="col">Reference</th><th scope="col">Location / kiosk</th><th scope="col">Payment for</th><th scope="col" class="num">Amount</th><th scope="col">Status</th></tr></thead>
         <tbody>
         {% for transaction, request_row, kiosk in rows %}
           <tr>
-            <td class="stamp">{{ transaction.created_at | local_time }}{% if transaction.id in today_ids %} <span class="badge badge-ok">Today</span>{% endif %}</td>
-            <td><a class="mono nowrap" href="/app/transactions/{{ request_row.id }}" data-drawer>{{ transaction.reference }}</a></td>
-            <td>{{ location_names.get(kiosk.location_id, 'One location') }}<span class="ref-sub muted small">{{ kiosk.name }}</span></td>
-            <td>{{ request_row | context_display or '—' }}</td>
-            <td class="num">{{ transaction.amount_minor | money(request_row.currency) }}</td>
-            <td><span class="badge {{ 'badge-ok' if transaction.status == 'approved' else 'badge-danger' }}">{{ transaction.status }}</span></td>
+            <td class="stamp" data-label="Time">{{ transaction.created_at | local_time }}{% if transaction.id in today_ids %} <span class="badge badge-ok">Today</span>{% endif %}</td>
+            <td data-label="Reference"><a class="mono nowrap" href="/app/transactions/{{ request_row.id }}" data-drawer>{{ transaction.reference }}</a></td>
+            <td data-label="Location / kiosk">{{ location_names.get(kiosk.location_id, 'One location') }}<span class="ref-sub muted small">{{ kiosk.name }}</span></td>
+            <td data-label="Payment for">{{ request_row | context_display or '—' }}</td>
+            <td class="num" data-label="Amount">{{ transaction.amount_minor | money(request_row.currency) }}</td>
+            <td data-label="Status"><span class="badge {{ 'badge-ok' if transaction.status == 'approved' else 'badge-danger' }}">{{ transaction.status }}</span></td>
           </tr>
         {% endfor %}
         </tbody>

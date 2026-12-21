@@ -20,6 +20,7 @@
         </dl>
       </div>
       <div class="secret-tools">
+        <button class="btn btn-primary btn-sm" type="button" data-copy="{{ secret }}">Copy secret</button>
         <button class="btn btn-secondary btn-sm" type="button" data-copy-target="kiosk-secret-block">Copy id, secret and address</button>
         <button class="btn btn-secondary btn-sm" type="button" data-download-target="kiosk-secret-block" data-download-name="signum-kiosk-secret.txt" data-download-heading="Signum kiosk {{ kiosk.name }} - keep this secret private. Shown once.">Download .txt</button>
         <button class="btn btn-secondary btn-sm" type="button" data-print-page>Print</button>
@@ -41,8 +42,9 @@
     </div>
     {% else %}
     <form class="card" method="post" action="/app/locations/{{ location.id }}/kiosks/new"
-          enctype="multipart/form-data" data-kiosk-settings-form>
+          enctype="multipart/form-data" data-kiosk-settings-form novalidate>
       <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="banner banner-danger kiosk-form-error" data-form-error role="alert" hidden></div>
       <h2 class="h3">Set up the new kiosk</h2>
       <p class="muted small">Fill in the five parts below, then press <strong>Create</strong> at the bottom. Nothing is created until then. On the next screen the kiosk secret is shown once — save it before you leave.</p>
 

@@ -24,7 +24,7 @@
       {% else %}
       <span class="payee-initials receipt-initials" aria-hidden="true">{{ org_initials }}</span><br>
       {% endif %}
-      <span translate="no">{{ organisation.name }}{% if location %} · {{ location.name }}{% endif %}{% if kiosk %} · {{ kiosk.name }}{% endif %}</span>
+      <span translate="no">{{ organisation.name | display_name }}{% if location %} · {{ location.name | display_name }}{% endif %}{% if kiosk %} · {{ kiosk.name | display_name }}{% endif %}</span>
     </p>
     <p class="receipt-amount">{{ request_row.amount_minor | money(request_row.currency) }}</p>
 
@@ -38,9 +38,6 @@
       <div><dt>{% if lang == 'lt' %}Mokama už{% else %}Paying for{% endif %}</dt><dd>{{ request_row.description }}</dd></div>
       {% endif %}
       <div><dt>{% if lang == 'lt' %}Nuoroda{% else %}Reference{% endif %}</dt><dd class="mono" translate="no">{{ ref_value }}</dd></div>
-      {% if ref_value != request_row.ref %}
-      <div><dt>{% if lang == 'lt' %}Mokėjimo nuoroda{% else %}Payment reference{% endif %}</dt><dd class="mono" translate="no">{{ request_row.ref }}</dd></div>
-      {% endif %}
       <div><dt>{% if lang == 'lt' %}Mokėjimo laikas{% else %}Payment time{% endif %}</dt><dd>{{ paid_at_text }}</dd></div>
     </dl>
 
@@ -62,7 +59,7 @@
       {% else %}
       <button class="btn btn-secondary wide" type="button" data-share
         data-share-title="Payment receipt"
-        data-share-text="Payment received: {{ request_row.amount_minor | money(request_row.currency) }} to {{ organisation.name }}{% if location %} · {{ location.name }}{% endif %}{% if kiosk %} · {{ kiosk.name }}{% endif %}{% if request_row.context_value %}. {{ request_row | context_display }}{% endif %}. Reference {{ ref_value }}. Payment time {{ paid_at_text }}. Simulated payment — no money moves.">Share receipt</button>
+        data-share-text="Payment received: {{ request_row.amount_minor | money(request_row.currency) }} to {{ organisation.name | display_name }}{% if location %} · {{ location.name | display_name }}{% endif %}{% if kiosk %} · {{ kiosk.name | display_name }}{% endif %}{% if request_row.context_value %}. {{ request_row | context_display }}{% endif %}. Reference {{ ref_value }}. Payment time {{ paid_at_text }}. Simulated payment — no money moves.">Share receipt</button>
       {% endif %}
       <p class="receipt-share-status" data-share-status aria-live="polite"></p>
       {% if request_row.context_type == "parking_plate" %}
