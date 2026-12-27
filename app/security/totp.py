@@ -47,6 +47,7 @@ def secret_base32(secret: bytes) -> str:
 
 
 def code_for_step(secret: bytes, step: int) -> str:
+    # The 6-digit code for one 30-second counter step.
     digest = hmac.new(secret, struct.pack(">Q", step), hashlib.sha1).digest()
     offset = digest[-1] & 0x0F
     value = struct.unpack(">I", digest[offset:offset + 4])[0] & 0x7FFFFFFF
@@ -54,6 +55,7 @@ def code_for_step(secret: bytes, step: int) -> str:
 
 
 def current_step(at: float | None = None) -> int:
+    # The current 30-second counter step.
     return int((time.time() if at is None else at) // STEP_SECONDS)
 
 
@@ -76,6 +78,7 @@ def verify(secret: bytes, code: str, *, at: float | None = None) -> int | None:
 
 
 def provisioning_uri(secret: bytes, *, account: str, issuer: str = "Signum") -> str:
+    # otpauth:// address for authenticator apps.
     label = quote(f"{issuer}:{account}", safe="")
     return (
         f"otpauth://totp/{label}?secret={secret_base32(secret)}"
@@ -90,11 +93,13 @@ def _aad(user_id: str, purpose: str) -> bytes:
 
 
 def encrypt_secret(secret: bytes, kek: bytes, *, user_id: str, purpose: str) -> bytes:
+    # Encrypt a secret under the platform key, bound to user and purpose.
     nonce = secrets.token_bytes(12)
     return nonce + AESGCM(kek).encrypt(nonce, secret, _aad(user_id, purpose))
 
 
 def decrypt_secret(blob: bytes, kek: bytes, *, user_id: str, purpose: str) -> bytes:
+    # Decrypt a stored secret for this user and purpose.
     return AESGCM(kek).decrypt(blob[:12], blob[12:], _aad(user_id, purpose))
 
 
@@ -113,13 +118,16 @@ def new_recovery_codes(count: int = RECOVERY_CODE_COUNT) -> list[str]:
 
 
 def normalise_recovery(code: str) -> str:
+    # Upper-case letters and digits only, for comparing a recovery code.
     return "".join(ch for ch in (code or "").upper() if ch.isalnum())
 
 
 def recovery_hash(code: str) -> bytes:
+    # SHA-256 of a normalised recovery code.
     return hashlib.sha256(normalise_recovery(code).encode()).digest()
 
 
 def looks_like_recovery(code: str) -> bool:
+    # True when the text has the shape of a recovery code.
     cleaned = normalise_recovery(code)
     return len(cleaned) == 12 and all(ch in _ALPHABET for ch in cleaned)

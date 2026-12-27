@@ -61,6 +61,7 @@ def new_token() -> str:
 
 
 def is_active(device: TrustedDevice, now: datetime | None = None) -> bool:
+    # True when the device is not revoked and not expired.
     now = now or datetime.now(timezone.utc)
     if device.revoked_at is not None:
         return False

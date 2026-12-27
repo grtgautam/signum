@@ -54,6 +54,7 @@ _calls = 0
 
 
 def _queue_expired(name: str, q: deque[float], now: float) -> bool:
+    # True when every hit in this queue is older than its window.
     if not q:
         return True
     bucket = name.partition(":")[0]
@@ -84,6 +85,7 @@ def _evict_expired(now: float, keep: str) -> None:
 
 
 def allow(bucket: str, key: str) -> bool:
+    # Take one slot in a fixed window; True when the call is allowed.
     limit, window = WINDOWS[bucket]
     now = time.monotonic()
     name = f"{bucket}:{key}"

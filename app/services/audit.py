@@ -49,6 +49,7 @@ async def write(
     session: AsyncSession, *, organisation_id: str | None, actor_user_id: str | None,
     action: str, target: str | None = None,
 ) -> None:
+    # Append one audit row in the caller's transaction.
     session.add(
         AuditLog(
             id=new_id(), organisation_id=organisation_id, actor_user_id=actor_user_id,

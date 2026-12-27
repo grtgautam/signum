@@ -21,14 +21,17 @@ MIN_LENGTH = 12
 
 
 def hash_password(password: str) -> str:
+    # Hash a password with Argon2id.
     return HASHER.hash(password)
 
 
 async def hash_password_async(password: str) -> str:
+    # Hash off the event loop with a worker limit.
     return await anyio.to_thread.run_sync(HASHER.hash, password, limiter=_HASH_LIMITER)
 
 
 def verify_password(stored: str, password: str) -> bool:
+    # Check a password against its stored hash.
     try:
         return HASHER.verify(stored, password)
     except (VerifyMismatchError, VerificationError, InvalidHashError):
@@ -36,6 +39,7 @@ def verify_password(stored: str, password: str) -> bool:
 
 
 async def verify_password_async(stored: str, password: str) -> bool:
+    # Verify off the event loop with a worker limit.
     return await anyio.to_thread.run_sync(
         verify_password, stored, password, limiter=_HASH_LIMITER
     )
@@ -51,11 +55,13 @@ def check_strength(password: str) -> str | None:
 
 
 def is_locked(user: User, now: datetime | None = None) -> bool:
+    # True while the account lockout is still active.
     now = now or datetime.now(timezone.utc)
     return user.locked_until is not None and user.locked_until > now
 
 
 def register_failure(user: User, max_failures: int, lock_minutes: int) -> None:
+    # Count one wrong password and lock after the limit.
     user.failed_attempts += 1
     if user.failed_attempts >= max_failures:
         user.locked_until = datetime.now(timezone.utc) + timedelta(minutes=lock_minutes)
@@ -63,5 +69,6 @@ def register_failure(user: User, max_failures: int, lock_minutes: int) -> None:
 
 
 def register_success(user: User) -> None:
+    # Clear the failure count and lock after a good password.
     user.failed_attempts = 0
     user.locked_until = None

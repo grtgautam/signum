@@ -26,6 +26,7 @@ class Ctx:
 
     @property
     def org_id(self) -> str:
+        # Shortcut for the organisation id.
         return self.organisation.id
 
 
@@ -46,6 +47,7 @@ async def resolve(
     session: AsyncSession, user: User, organisation_id: str | None, *,
     allow_closed: bool = False,
 ) -> Ctx:
+    # Load the user's organisation, membership, role and location scope.
     if not organisation_id:
         raise not_found()
 
@@ -119,6 +121,7 @@ def location_filter(ctx: Ctx, stmt: Select, column) -> Select:
 
 
 async def get_location(session: AsyncSession, ctx: Ctx, location_id: str) -> Location:
+    # Load one location inside the caller's scope, or answer 404.
     stmt = location_filter(ctx, scoped(ctx, select(Location), Location.organisation_id), Location.id)
     row = (await session.execute(stmt.where(Location.id == location_id))).scalar_one_or_none()
     if row is None:
@@ -127,6 +130,7 @@ async def get_location(session: AsyncSession, ctx: Ctx, location_id: str) -> Loc
 
 
 async def get_kiosk(session: AsyncSession, ctx: Ctx, kiosk_id: str) -> Kiosk:
+    # Load one kiosk inside the caller's scope, or answer 404.
     stmt = location_filter(
         ctx, scoped(ctx, select(Kiosk), Kiosk.organisation_id), Kiosk.location_id
     )
@@ -137,6 +141,7 @@ async def get_kiosk(session: AsyncSession, ctx: Ctx, kiosk_id: str) -> Kiosk:
 
 
 async def get_request(session: AsyncSession, ctx: Ctx, request_id: str) -> PaymentRequest:
+    # Load one payment request inside the caller's scope, or answer 404.
     stmt = (
         scoped(ctx, select(PaymentRequest), PaymentRequest.organisation_id)
         .join(Kiosk, Kiosk.id == PaymentRequest.kiosk_id)
@@ -166,6 +171,7 @@ def today_start() -> datetime:
 
 
 def is_demo_ctx(ctx: Ctx) -> bool:
+    # True when the organisation or the user is a demo one.
     return bool(ctx.organisation.is_demo or ctx.user.is_demo)
 
 
@@ -183,6 +189,7 @@ DEMO_POST_ALLOWLIST = frozenset({"/app/transactions", "/app/check", "/staff-chec
 
 
 def require_demo_mutation_allowed(ctx: Ctx, method: str, path: str) -> None:
+    # Demo sandbox: refuse dashboard POSTs that are not in the allowlist.
     if method.upper() != "POST" or not is_demo_ctx(ctx):
         return
     if path.rstrip("/") in DEMO_POST_ALLOWLIST:

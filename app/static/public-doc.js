@@ -12,6 +12,7 @@
     })
     .filter(Boolean);
 
+  // Highlight the contents link for the section now in view.
   function markActive(id) {
     links.forEach(function (a) {
       var on = a.getAttribute("href") === "#" + id;
@@ -21,6 +22,7 @@
     });
   }
 
+  // Open a FAQ item when the URL points at it.
   function openTarget(id) {
     var el = document.getElementById(id);
     if (el && el.tagName === "DETAILS") el.open = true;
@@ -31,6 +33,7 @@
     markActive(targets[0].id);
 
     var queued = false;
+    // Work out the current section from the scroll position.
     var update = function () {
       queued = false;
       var line = window.scrollY + 150;
@@ -57,6 +60,7 @@
     window.addEventListener("resize", update);
     update();
 
+    // Open and scroll to the section named by the URL hash.
     var openHash = function () {
       var id = (window.location.hash || "").slice(1);
       var el = id ? openTarget(id) : null;

@@ -40,6 +40,7 @@ router = APIRouter(prefix="/app")
 
 
 def _csrf(request: Request, token: str) -> None:
+    # Check the CSRF token of a dashboard POST.
     data = sessions.load(request, get_settings().session_secret)
     sessions.require_csrf(data, token)
 
@@ -69,6 +70,7 @@ SAVED_MESSAGES = {
 
 
 def render(request: Request, template: str, ctx: Ctx, *, status_code: int = 200, **extra):
+    # Render a dashboard page with the shared context.
     data = sessions.load(request, get_settings().session_secret)
     base = {
         "settings": get_settings(),
@@ -83,6 +85,7 @@ def render(request: Request, template: str, ctx: Ctx, *, status_code: int = 200,
 
 
 async def _locations(session: AsyncSession, ctx: Ctx) -> list[Location]:
+    # Locations the caller may see, sorted by name.
     stmt = scoped(ctx, select(Location), Location.organisation_id).order_by(Location.name)
     if not ctx.is_owner:
         stmt = stmt.where(Location.id.in_(sorted(ctx.location_ids) or [""]))
@@ -90,6 +93,7 @@ async def _locations(session: AsyncSession, ctx: Ctx) -> list[Location]:
 
 
 def _selected(ctx: Ctx, locations: list[Location], value: str) -> str:
+    # Keep the filter only when the location is in the caller's scope.
     allowed = {location.id for location in locations}
     return value if value in allowed else ""
 
@@ -101,6 +105,7 @@ async def overview(
     request: Request, location: str = "", ctx: Ctx = Depends(dashboard_ctx),
     session: AsyncSession = Depends(get_session),
 ):
+    """Dashboard home: today's totals, recent payments and kiosks marked for inspection."""
     page_started = time.perf_counter()
     start = access.today_start()
     locations = await _locations(session, ctx)
@@ -373,11 +378,13 @@ PERIOD_LABELS = {
 
 
 def _clean_query(q: str) -> str:
+    # Trim the search text and cap its length.
     # NUL cannot go into a Postgres text comparison; drop it, do not 500.
     return (q or "").replace("\x00", "").strip()[:64]
 
 
 def _clean_status(status: str) -> str:
+    # Only approved or declined are valid status filters.
     return status if status in {"approved", "declined"} else ""
 
 
@@ -421,6 +428,7 @@ def _selected_kiosk(kiosks: list[Kiosk], value: str) -> str:
 
 
 def _transaction_stmt(*columns):
+    # Base query joining transactions, payment requests and kiosks.
     return (
         select(*columns)
         .select_from(Transaction)
@@ -433,6 +441,7 @@ SEARCH_CONTEXT_TYPES = {"parking_plate", "order_number", "table", "custom"}
 
 
 def _clean_context_type(value: str) -> str:
+    # Keep the context type only when it is one of the known types.
     return value if value in SEARCH_CONTEXT_TYPES else ""
 
 
@@ -593,6 +602,7 @@ async def _transactions_page(
     location: str, kiosk: str, period: str, query: str,
     context_type: str = "", audit_search: bool = False,
 ):
+    # Shared payments list: filters, totals, duplicates and the page render.
     locations = await _locations(session, ctx)
     selected = _selected(ctx, locations, location)
     kiosks = await _transaction_kiosks(session, ctx, selected)
@@ -723,6 +733,7 @@ async def _transactions_page(
 
 @router.get("/transactions")
 async def transactions(
+    # Payments list, filtered by the query string (period, status, kiosk, search).
     request: Request, status: str = "", location: str = "", kiosk: str = "",
     period: str = "all", ctx: Ctx = Depends(dashboard_ctx),
     session: AsyncSession = Depends(get_session),
@@ -739,6 +750,8 @@ async def transactions(
 
 @router.post("/transactions")
 async def transactions_search(
+    # The search form posts here, then redirects to the GET URL above.
+    # Demo accounts are allowed to search; other POSTs in the demo are blocked.
     request: Request, status: str = Form(""), location: str = Form(""),
     kiosk: str = Form(""), period: str = Form("all"), q: str = Form(""),
     context_type: str = Form(""),
@@ -841,6 +854,7 @@ async def _check_location(session, ctx, location_id: str):
 
 @router.get("/check")
 async def staff_check_form(
+    # Staff check page inside the dashboard (same service as /staff-check).
     request: Request, location_id: str = "", location: str = "",
     context_type: str = "",
     ctx: Ctx = Depends(dashboard_ctx),
@@ -868,6 +882,8 @@ async def staff_check_form(
 
 @router.post("/check")
 async def staff_check_search(
+    # Exact staff check from inside the dashboard. The audited row never
+    # contains the plate or order value.
     request: Request, context_type: str = Form("parking_plate"),
     value: str = Form(""), location_id: str = Form(""),
     csrf: str = Form(""), ctx: Ctx = Depends(dashboard_ctx),
@@ -929,6 +945,7 @@ async def staff_check_search(
 
 @router.post("/staff-devices/{device_id}/revoke")
 async def revoke_staff_device(
+    # Revoke one trusted staff-check device. It stops working at once.
     request: Request, device_id: str, csrf: str = Form(""),
     ctx: Ctx = Depends(dashboard_ctx), session: AsyncSession = Depends(get_session),
 ):
@@ -987,6 +1004,7 @@ def _csv_safe(text: str) -> str:
 
 
 def _slug(text: str) -> str:
+    # Safe short file-name part from an organisation name.
     cleaned = "".join(ch.lower() if ch.isalnum() else "-" for ch in text)
     return "-".join(part for part in cleaned.split("-") if part)[:40] or "shop"
 
@@ -1107,6 +1125,8 @@ async def export_transactions_get():
 
 @router.post("/transactions/export")
 async def export_transactions_filtered(
+    # CSV export of the filtered payments. POST only, so filters stay out of
+    # the URL and the action is audited. Demo accounts cannot export.
     request: Request, start: str = Form(""), end: str = Form(""),
     location: str = Form(""), status: str = Form(""), kiosk: str = Form(""),
     period: str = Form("all"), q: str = Form(""), context_type: str = Form(""),
@@ -1126,6 +1146,8 @@ async def export_transactions_filtered(
 
 @router.get("/transactions/{request_id}")
 async def transaction_detail(
+    # One payment with its signed fields, status and transaction row.
+    # Also fetched by ui.js to show the transaction drawer.
     request: Request, request_id: str, ctx: Ctx = Depends(dashboard_ctx),
     session: AsyncSession = Depends(get_session),
 ):
@@ -1241,6 +1263,7 @@ async def transaction_detail(
 # ------------------------------------------------------------------ security events
 @router.get("/security-events")
 async def security_events(
+    # Security events list for this organisation, newest first.
     request: Request, type: str = "", location: str = "",
     ctx: Ctx = Depends(dashboard_ctx), session: AsyncSession = Depends(get_session),
 ):
@@ -1309,6 +1332,7 @@ async def _locations_context(session: AsyncSession, ctx: Ctx) -> dict:
 
 @router.get("/locations")
 async def locations(
+    # Locations list with the add-location form.
     request: Request, ctx: Ctx = Depends(dashboard_ctx),
     session: AsyncSession = Depends(get_session),
 ):
@@ -1319,6 +1343,7 @@ async def locations(
 
 @router.post("/locations")
 async def create_location(
+    # Add a location to the organisation. The audit log records the change.
     request: Request, name: str = Form(...), address: str = Form(""),
     csrf: str = Form(""), ctx: Ctx = Depends(dashboard_ctx),
     session: AsyncSession = Depends(get_session),
@@ -1348,6 +1373,7 @@ async def create_location(
 
 
 async def _location_context(session: AsyncSession, ctx: Ctx, location: Location) -> dict:
+    # Data for one location page: its kiosks and inspection marks.
     kiosk_rows = list(
         (
             await session.execute(
@@ -1364,6 +1390,7 @@ async def _location_context(session: AsyncSession, ctx: Ctx, location: Location)
 
 @router.get("/locations/{location_id}")
 async def location_detail(
+    # One location page with its kiosks and actions.
     request: Request, location_id: str, ctx: Ctx = Depends(dashboard_ctx),
     session: AsyncSession = Depends(get_session),
 ):
@@ -1375,6 +1402,7 @@ async def location_detail(
 
 @router.post("/locations/{location_id}/address")
 async def update_location_address(
+    # Save a new address for the location.
     request: Request, location_id: str, address: str = Form(""), csrf: str = Form(""),
     ctx: Ctx = Depends(dashboard_ctx), session: AsyncSession = Depends(get_session),
 ):
@@ -1405,6 +1433,7 @@ async def update_location_address(
 
 @router.post("/locations/{location_id}/rename")
 async def rename_location(
+    # Rename the location. The name must be unique inside the organisation.
     request: Request, location_id: str, name: str = Form(...), csrf: str = Form(""),
     ctx: Ctx = Depends(dashboard_ctx), session: AsyncSession = Depends(get_session),
 ):
@@ -1429,6 +1458,7 @@ async def rename_location(
 
 @router.post("/locations/{location_id}/deactivate")
 async def deactivate_location(
+    # Deactivate the location. Its history stays, but its kiosks cannot issue.
     request: Request, location_id: str, csrf: str = Form(""),
     ctx: Ctx = Depends(dashboard_ctx), session: AsyncSession = Depends(get_session),
 ):
@@ -1446,6 +1476,7 @@ async def deactivate_location(
 
 @router.post("/locations/{location_id}/activate")
 async def activate_location(
+    # Make a deactivated location active again.
     request: Request, location_id: str, csrf: str = Form(""),
     ctx: Ctx = Depends(dashboard_ctx), session: AsyncSession = Depends(get_session),
 ):
@@ -1464,6 +1495,7 @@ async def activate_location(
 # ------------------------------------------------------------------ kiosks
 @router.get("/kiosks")
 async def kiosks_list(
+    # All kiosks in the caller's scope, with their status and inspection marks.
     request: Request, location: str = "", ctx: Ctx = Depends(dashboard_ctx),
     session: AsyncSession = Depends(get_session),
 ):
@@ -1495,6 +1527,7 @@ async def kiosks_list(
 
 
 def _euros(minor: int | None) -> str:
+    # Format minor units as a plain euro text value.
     return "" if minor is None else f"{minor // 100}.{minor % 100:02d}"
 
 
@@ -1574,6 +1607,7 @@ KIOSK_PRESET_NOTES = {
 
 
 def _kiosk_profile(kiosk) -> str:
+    # Pick the wording set for a kiosk: general, parking, cafe, library or neutral.
     if kiosk is None:
         return "general"
     context = kiosk.context_type or "none"
@@ -1594,6 +1628,7 @@ def _kiosk_profile(kiosk) -> str:
 
 
 def _kiosk_cards(profile: str, values: dict) -> dict:
+    # Build the context and scene option cards for one kiosk profile.
     context_values = list(KIOSK_PROFILE_CONTEXTS.get(
         profile, KIOSK_PROFILE_CONTEXTS["general"]))
     current_context = values.get("context_type") or "none"
@@ -1627,6 +1662,7 @@ def _kiosk_cards(profile: str, values: dict) -> dict:
 
 
 def _kiosk_form_context(session, ctx, kiosk, location, **extra) -> dict:
+    # Build the template context for the create and edit kiosk forms.
     values = {
         "name": kiosk.name if kiosk else "",
         "amount_mode": (kiosk.amount_mode if kiosk else "customer"),
@@ -1682,6 +1718,7 @@ def _amounts_from_form(form) -> "kiosks.AmountSettings":
 
 
 async def _read_upload(upload, max_bytes: int = screen.MAX_BYTES) -> tuple[bytes, str]:
+    # Read an uploaded file up to the size cap; return its bytes and file name.
     if upload is None or isinstance(upload, str) or not hasattr(upload, "read"):
         return b"", ""
     # Read at most one byte past the cap: an oversized upload is
@@ -1692,6 +1729,7 @@ async def _read_upload(upload, max_bytes: int = screen.MAX_BYTES) -> tuple[bytes
 
 
 async def _upload_bytes(form) -> tuple[bytes, str]:
+    # Read the background picture field from the form.
     return await _read_upload(form.get("background"), screen.MAX_BYTES)
 
 
@@ -1720,6 +1758,7 @@ def _kiosk_values_from_form(form, kiosk=None) -> dict:
 
 @router.get("/locations/{location_id}/kiosks/new")
 async def kiosk_new(
+    # Show the create-kiosk form for one location.
     request: Request, location_id: str, ctx: Ctx = Depends(dashboard_ctx),
     session: AsyncSession = Depends(get_session),
 ):
@@ -1733,6 +1772,8 @@ async def kiosk_new(
 
 @router.post("/locations/{location_id}/kiosks/new")
 async def kiosk_create(
+    # Create the kiosk and show its secret once on the page. The secret is
+    # never stored in clear text and cannot be shown again.
     request: Request, location_id: str, ctx: Ctx = Depends(dashboard_ctx),
     session: AsyncSession = Depends(get_session),
 ):
@@ -1744,6 +1785,7 @@ async def kiosk_create(
     name = str(form.get("name", ""))
 
     def failed(message: str):
+        # Re-render the create form with the typed values and an error.
         context = _kiosk_form_context(session, ctx, None, location)
         context["values"] = _kiosk_values_from_form(form)
         context["presets"] = _preset_rows_from_form(form)
@@ -1779,6 +1821,7 @@ async def kiosk_create(
 
 @router.get("/kiosks/{kiosk_id}")
 async def kiosk_detail(
+    # One kiosk page: settings form, actions and the secret rotation box.
     request: Request, kiosk_id: str, ctx: Ctx = Depends(dashboard_ctx),
     session: AsyncSession = Depends(get_session),
 ):
@@ -1813,6 +1856,7 @@ def _preset_rows_from_form(form) -> list[dict]:
 
 @router.post("/kiosks/{kiosk_id}/settings")
 async def kiosk_settings(
+    # Save the kiosk settings: amount mode, presets, context, name and picture.
     request: Request, kiosk_id: str, ctx: Ctx = Depends(dashboard_ctx),
     session: AsyncSession = Depends(get_session),
 ):
@@ -1890,6 +1934,7 @@ async def kiosk_settings(
 
 @router.post("/kiosks/{kiosk_id}/background/remove")
 async def kiosk_background_remove(
+    # Remove the uploaded screen picture, back to the default scene.
     request: Request, kiosk_id: str, csrf: str = Form(""),
     ctx: Ctx = Depends(dashboard_ctx), session: AsyncSession = Depends(get_session),
 ):
@@ -1910,6 +1955,8 @@ async def kiosk_background_remove(
 
 @router.post("/kiosks/{kiosk_id}/rotate")
 async def kiosk_rotate(
+    # Rotate the kiosk secret. The old secret stops working at once, and the
+    # new one is shown once as a secret card.
     request: Request, kiosk_id: str, csrf: str = Form(""),
     ctx: Ctx = Depends(dashboard_ctx), session: AsyncSession = Depends(get_session),
 ):
@@ -1935,6 +1982,7 @@ async def kiosk_action(
     request: Request, kiosk_id: str, action: str, csrf: str = Form(""),
     ctx: Ctx = Depends(dashboard_ctx), session: AsyncSession = Depends(get_session),
 ):
+    # Owner or manager action: enable, disable or revoke one kiosk.
     _csrf(request, csrf)
     access.require(ctx, "owner", "manager")
     statuses = {"enable": "active", "disable": "disabled", "revoke": "revoked"}
@@ -1963,6 +2011,7 @@ MAX_ADDRESS_BYTES = 245
 
 
 async def _settings_context(session: AsyncSession, ctx: Ctx) -> dict:
+    # Data for the settings page: signing key, counts, plan and usage.
     key = (
         await session.execute(
             select(SigningKey)
@@ -2041,6 +2090,7 @@ async def _settings_context(session: AsyncSession, ctx: Ctx) -> dict:
 
 @router.get("/settings")
 async def settings_page(
+    # Organisation settings page, with the actions limited by role.
     request: Request, ctx: Ctx = Depends(dashboard_ctx),
     session: AsyncSession = Depends(get_session),
 ):
@@ -2049,6 +2099,8 @@ async def settings_page(
 
 @router.post("/settings/close")
 async def close_shop(
+    # Owner only: close the shop. Staff are signed out on their next request.
+    # The owner keeps a session so the same page can reopen it.
     request: Request, confirm: str = Form(""), csrf: str = Form(""),
     ctx: Ctx = Depends(dashboard_ctx), session: AsyncSession = Depends(get_session),
 ):
@@ -2067,6 +2119,7 @@ async def close_shop(
 
 @router.post("/settings/reopen")
 async def reopen_shop(
+    # Owner only: reopen a closed shop.
     request: Request, csrf: str = Form(""), user: User = Depends(require_user),
     data=Depends(get_session_data), session: AsyncSession = Depends(get_session),
 ):
@@ -2087,6 +2140,7 @@ async def reopen_shop(
 
 @router.post("/settings/name")
 async def rename_organisation(
+    # Owner only: change the organisation display name.
     request: Request, name: str = Form(...), csrf: str = Form(""),
     ctx: Ctx = Depends(dashboard_ctx), session: AsyncSession = Depends(get_session),
 ):
@@ -2119,6 +2173,8 @@ async def rename_organisation(
 
 @router.post("/settings/logo")
 async def upload_logo(
+    # Owner only: upload a company logo. The file is checked and shrunk
+    # by services/screen.prepare_logo before it is stored in the row.
     request: Request, ctx: Ctx = Depends(dashboard_ctx),
     session: AsyncSession = Depends(get_session),
 ):
@@ -2147,6 +2203,7 @@ async def upload_logo(
 
 @router.post("/settings/logo/remove")
 async def remove_logo(
+    # Owner only: remove the company logo.
     request: Request, csrf: str = Form(""),
     ctx: Ctx = Depends(dashboard_ctx), session: AsyncSession = Depends(get_session),
 ):
@@ -2168,6 +2225,7 @@ async def remove_logo(
 # ------------------------------------------------------------------ public key
 @router.get("/public-key")
 async def public_key(
+    # Show the active public signing key of the organisation for checking codes.
     request: Request, ctx: Ctx = Depends(dashboard_ctx),
     session: AsyncSession = Depends(get_session),
 ):
@@ -2275,6 +2333,7 @@ async def _users_context(session: AsyncSession, ctx: Ctx) -> dict:
 
 @router.get("/users")
 async def users(
+    # Staff and roles page: members, pending invitations and the invite form.
     request: Request, ctx: Ctx = Depends(dashboard_ctx),
     session: AsyncSession = Depends(get_session),
 ):
@@ -2289,6 +2348,8 @@ async def users(
 
 @router.post("/users/invite")
 async def invite_user(
+    # Owner only: create an invitation link for an email address and role.
+    # The raw token is shown once in the link.
     request: Request, email: str = Form(...), role: str = Form("viewer"),
     location_ids: list[str] = Form([]), csrf: str = Form(""),
     ctx: Ctx = Depends(dashboard_ctx), session: AsyncSession = Depends(get_session),
@@ -2314,6 +2375,7 @@ async def invite_user(
 
 @router.post("/users/invitations/{invitation_id}/revoke")
 async def revoke_invitation(
+    # Owner only: revoke a pending invitation so its link stops working.
     request: Request, invitation_id: str, csrf: str = Form(""),
     ctx: Ctx = Depends(dashboard_ctx), session: AsyncSession = Depends(get_session),
 ):
@@ -2331,6 +2393,7 @@ async def revoke_invitation(
 
 @router.post("/users/{membership_id}/role")
 async def change_role(
+    # Owner only: change a member's role. The last owner cannot be demoted.
     request: Request, membership_id: str, role: str = Form(...), csrf: str = Form(""),
     ctx: Ctx = Depends(dashboard_ctx), session: AsyncSession = Depends(get_session),
 ):
@@ -2348,6 +2411,7 @@ async def change_role(
 
 @router.post("/users/{membership_id}/deactivate")
 async def deactivate_user(
+    # Owner only: deactivate a member. Access ends at once; history is kept.
     request: Request, membership_id: str, csrf: str = Form(""),
     ctx: Ctx = Depends(dashboard_ctx), session: AsyncSession = Depends(get_session),
 ):
@@ -2366,6 +2430,7 @@ async def deactivate_user(
 # ------------------------------------------------------------------ audit and profile
 @router.get("/audit")
 async def audit_log(
+    # Audit log page for this organisation, newest first.
     request: Request, ctx: Ctx = Depends(dashboard_ctx),
     session: AsyncSession = Depends(get_session),
 ):
@@ -2384,6 +2449,7 @@ async def audit_log(
 
 @router.get("/me")
 async def profile(
+    # My account page with links to password change and two-factor settings.
     request: Request, ctx: Ctx = Depends(dashboard_ctx),
     session: AsyncSession = Depends(get_session),
 ):

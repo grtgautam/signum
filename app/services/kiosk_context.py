@@ -151,10 +151,12 @@ class ContextSnapshot:
 
     @property
     def display_value(self) -> str:
+        # Value grouped for display, e.g. ABC 123.
         return display_value(self.context_type, self.context_value)
 
     @property
     def display(self) -> str:
+        # Label and value together, e.g. "Vehicle plate: ABC 123".
         return f"{self.context_label}: {self.display_value}"
 
 
@@ -193,6 +195,7 @@ def parse_context_settings(
 
 
 def _describe(context_type: str | None, context_label: str | None) -> str:
+    # Short text for audit logs, e.g. "parking_plate (Vehicle plate)".
     kind = context_type or "none"
     if kind == "none":
         return "none"
@@ -261,6 +264,7 @@ def config_for_kiosk(kiosk, *, enabled: bool = True) -> dict:
 
 
 def _required_message(kind: str, label: str) -> str:
+    # The "enter ... first" message for a missing context value.
     if kind == "parking_plate":
         return "Enter your vehicle plate first."
     if kind == "order_number":
@@ -335,6 +339,7 @@ def validate_value(
 
 
 def snapshot_for_kiosk(kiosk, raw, *, enabled: bool = True) -> ContextSnapshot | None:
+    # Validate a raw value against one kiosk's stored context settings.
     return validate_value(
         getattr(kiosk, "context_type", None),
         getattr(kiosk, "context_label", None),
@@ -353,6 +358,7 @@ def display_value(context_type: str | None, value: str | None) -> str:
 
 
 def _parts(row) -> tuple[str | None, str | None, str | None]:
+    # Read type, label and value from a payment row, or three Nones.
     if row is None:
         return None, None, None
     return (
@@ -363,6 +369,7 @@ def _parts(row) -> tuple[str | None, str | None, str | None]:
 
 
 def row_display_value(row) -> str:
+    # Display form of a payment's context value, or an empty string.
     kind, _label, value = _parts(row)
     return display_value(kind, value)
 

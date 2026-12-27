@@ -37,11 +37,13 @@ STARTED = time.time()
 
 
 def _csrf(request: Request, token: str) -> None:
+    # Every operator POST must carry the token from the signed-in session.
     sessions.require_csrf(sessions.load(request, get_settings().session_secret), token)
 
 
 @router.get("/signin")
 async def signin_page(request: Request):
+    # The operator sign-in form. No session yet, so it uses a one-time form token.
     return form_page(
         request, "operator/signin.html",
         {"settings": get_settings(), "error": None},
@@ -56,7 +58,9 @@ async def index(
     user: User = Depends(operator_user),
     session: AsyncSession = Depends(get_session),
 ):
+    """Main operator console: organisation table, platform totals and recent operator actions."""
     report = await ops_metrics.collect(session, window=window, sort=sort, search=q)
+    # Small live check for the database status light on the page.
     db_ok = True
     db_ms = 0.0
     started = time.perf_counter()
@@ -69,6 +73,7 @@ async def index(
     # Platform rows carry no organisation: they are the actions of the operator.
     # Aggregates only: never a tenant staff email. The actor is shown
     # by account id and old targets are redacted on the way out.
+    # The last 40 operator actions: sign-ins, shop status changes and plan changes.
     entries = list((
         await session.execute(
             select(AuditLog)
@@ -85,6 +90,7 @@ async def index(
         "ops.shop_reopened": "Reopened organisation",
         "ops.shop_closed": "Closed organisation",
     }
+    # Show the operator's email as the actor, never tenant staff emails.
     actor_ids = {entry.actor_user_id for entry in entries if entry.actor_user_id}
     actor_emails = {}
     if actor_ids:
@@ -147,6 +153,7 @@ async def index(
 
 
 async def _set_status(session, org_id: str, status: str, user: User) -> RedirectResponse:
+    """Suspend or reactivate one organisation. Shared by the two POST routes below."""
     org = (
         await session.execute(select(Organisation).where(Organisation.id == org_id))
     ).scalar_one_or_none()
@@ -193,6 +200,7 @@ async def suspend(
     request: Request, org_id: str, csrf: str = Form(""),
     user: User = Depends(operator_user), session: AsyncSession = Depends(get_session),
 ):
+    """Operator action: suspend an active organisation."""
     _csrf(request, csrf)
     return await _set_status(session, org_id, "suspended", user)
 
@@ -202,6 +210,7 @@ async def reactivate(
     request: Request, org_id: str, csrf: str = Form(""),
     user: User = Depends(operator_user), session: AsyncSession = Depends(get_session),
 ):
+    """Operator action: reactivate a suspended or closed organisation."""
     _csrf(request, csrf)
     return await _set_status(session, org_id, "active", user)
 
@@ -248,12 +257,16 @@ async def set_plan(
 
 
 # ------------------------------------------------------------------ old paths
+# The console used to live at /operator. Old bookmarks and thesis links are
+# sent to the new /ops address with a permanent redirect.
 @legacy.get("")
 @legacy.get("/")
 async def legacy_index():
+    # Old /operator address now goes to /ops.
     return RedirectResponse("/ops", status_code=308)
 
 
 @legacy.get("/signin")
 async def legacy_signin():
+    # Old /operator/signin address now goes to /ops/signin.
     return RedirectResponse("/ops/signin", status_code=308)

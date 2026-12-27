@@ -85,11 +85,13 @@ def _unb64(text: str) -> bytes:
 
 
 def _sign(secret: str, body: str) -> str:
+    # HMAC-SHA256 signature for a cookie body.
     return _b64(hmac.new(secret.encode(), body.encode(), hashlib.sha256).digest())
 
 
 def issue(response: Response, *, user_id: str, organisation_id: str | None, csrf: str,
           secret: str, secure: bool, version: int = 0, amr: str = "password") -> None:
+    # Set the signed session cookie on the response.
     body = _b64(
         json.dumps(
             {"purpose": "session", "uid": user_id, "org": organisation_id,
@@ -105,10 +107,12 @@ def issue(response: Response, *, user_id: str, organisation_id: str | None, csrf
 
 
 def clear(response: Response) -> None:
+    # Delete the session cookie.
     response.delete_cookie(COOKIE, path="/")
 
 
 def _load_signed(raw: str | None, secret: str, purpose: str) -> dict | None:
+    # Check a cookie's signature, purpose and expiry, then return its data.
     if not raw or "." not in raw:
         return None
     body, signature = raw.rsplit(".", 1)
@@ -126,6 +130,7 @@ def _load_signed(raw: str | None, secret: str, purpose: str) -> dict | None:
 
 
 def load(request: Request, secret: str) -> Session | None:
+    # Read the session from the request cookie, or None.
     data = _load_signed(request.cookies.get(COOKIE), secret, "session")
     if data is None or not data.get("uid"):
         return None
@@ -139,6 +144,7 @@ def load(request: Request, secret: str) -> Session | None:
 def issue_pending(response: Response, *, user_id: str, organisation_id: str | None,
                   destination: str, version: int, secret: str, secure: bool,
                   stage: str = "code", next_path: str | None = None) -> None:
+    # Set the short-lived pending cookie for the TOTP step.
     max_age = PENDING_MAX_AGE if stage == "code" else SETUP_PENDING_MAX_AGE
     payload = {"purpose": "totp_pending", "uid": user_id, "org": organisation_id,
                "dest": destination, "ver": version, "stage": stage,
@@ -154,6 +160,7 @@ def issue_pending(response: Response, *, user_id: str, organisation_id: str | No
 
 
 def load_pending(request: Request, secret: str) -> PendingLogin | None:
+    # Read and validate the pending login cookie.
     data = _load_signed(request.cookies.get(PENDING_COOKIE), secret, "totp_pending")
     if data is None or not data.get("uid"):
         return None
@@ -175,6 +182,7 @@ def load_pending(request: Request, secret: str) -> PendingLogin | None:
 
 
 def clear_pending(response: Response) -> None:
+    # Delete the pending login cookie.
     response.delete_cookie(PENDING_COOKIE, path="/")
 
 

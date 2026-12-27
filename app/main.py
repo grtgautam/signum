@@ -56,6 +56,7 @@ def database_down(exc: BaseException) -> bool:
 
 
 def create_app() -> FastAPI:
+    # Build the FastAPI app: routers, middleware and error pages.
     settings = get_settings()
     settings.validate_for_env()
 
@@ -74,6 +75,7 @@ def create_app() -> FastAPI:
 
     @app.middleware("http")
     async def headers(request: Request, call_next):
+        # Add security headers, private caching and a request id to every response.
         request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:12]
         request.state.request_id = request_id
         # A trusted staff-check device cookie may open the standalone
@@ -119,12 +121,14 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(trusted_devices.DeviceRefused)
     async def device_refused(request: Request, exc: trusted_devices.DeviceRefused):
+        # Answer 403 when a staff-check device cookie is not valid here.
         return templates.TemplateResponse(
             request, "errors/403.html", {"settings": settings}, status_code=403
         )
 
     @app.exception_handler(CsrfError)
     async def csrf_handler(request: Request, exc: CsrfError):
+        # Answer 400 when a form token is missing or wrong.
         return templates.TemplateResponse(
             request, "errors/400.html",
             {"message": "That form has expired. Reload the page and try again."},
@@ -133,6 +137,7 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(ShopClosed)
     async def shop_closed(request: Request, exc: ShopClosed):
+        # Show the closed-shop page; only the owner keeps a session.
         data = sessions.load(request, settings.session_secret)
         response = templates.TemplateResponse(
             request, "errors/closed.html",
@@ -150,6 +155,7 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(StarletteHTTPException)
     async def http_handler(request: Request, exc: StarletteHTTPException):
+        # Map HTTP errors to the HTML pages, or redirect 401 to sign-in.
         settings = get_settings()
         if exc.status_code == 404:
             return templates.TemplateResponse(
@@ -169,6 +175,7 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(Exception)
     async def unhandled(request: Request, exc: Exception):
+        # Log the error and show the 500 page with a request id.
         log.exception("unhandled error request_id=%s", getattr(request.state, "request_id", "?"))
         return templates.TemplateResponse(
             request, "errors/500.html",
@@ -182,6 +189,7 @@ def create_app() -> FastAPI:
 
     @app.get("/healthz", response_class=HTMLResponse, include_in_schema=False)
     async def healthz():
+        # Simple health check for the host.
         return HTMLResponse("ok")
 
     return app

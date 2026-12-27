@@ -46,6 +46,7 @@ def _open(raw: bytes):
 
 
 def _check_pixels(opened, *, max_pixels: int, max_side: int, message: str) -> None:
+    # Refuse a picture with zero, huge or too many pixels.
     width, height = opened.size
     if width <= 0 or height <= 0 or width > max_side or height > max_side \
             or width * height > max_pixels:

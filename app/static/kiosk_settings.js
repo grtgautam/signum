@@ -7,12 +7,16 @@
   var form = document.querySelector("[data-kiosk-settings-form]");
   if (!form) return;
 
+  // Small form helpers: first match, all matches as a list, checked radio value, trimmed text.
   function one(selector) { return form.querySelector(selector); }
+  // All matches as a real list.
   function all(selector) { return Array.prototype.slice.call(form.querySelectorAll(selector)); }
+  // Value of the checked radio in a group, or "".
   function checked(name) {
     var input = one('input[name="' + name + '"]:checked');
     return input ? input.value : "";
   }
+  // Trimmed value of the first matched field.
   function text(selector) {
     var input = one(selector);
     return input ? input.value.trim() : "";
@@ -25,6 +29,7 @@
     table: { label: "Table number", example: "7" },
     custom: { label: "Locker number", example: "A-12" }
   };
+  // Sample value for the preview; print jobs get a print-like example.
   function contextExample(type, label) {
     if (type === "custom") {
       return /print/i.test(label || "") ? "P-042" : "A-12";
@@ -45,17 +50,20 @@
   var dirty = false;
   var formError = one("[data-form-error]");
 
+  // Show the error banner at the top of the form.
   function showFormError(message) {
     if (!formError || !message) return;
     formError.textContent = message;
     formError.hidden = false;
     formError.scrollIntoView({ block: "nearest", behavior: "auto" });
   }
+  // Hide the form error banner.
   function clearFormError() {
     if (!formError) return;
     formError.hidden = true;
     formError.textContent = "";
   }
+  // Readable name of a form field for the error banner.
   function labelFor(field) {
     if (!field) return "the highlighted field";
     var wrap = field.closest ? field.closest("label") : null;
@@ -71,9 +79,11 @@
     return field.getAttribute("name") || "the highlighted field";
   }
 
+  // Say "Create" on the create form and "Save" on the edit form.
   function actionWord() {
     return saveButton && /create/i.test(saveButton.textContent) ? "Create" : "Save";
   }
+  // Flag unsaved changes once, on the first edit.
   function markDirty() {
     if (dirty) return;
     dirty = true;
@@ -190,12 +200,14 @@
    * after switching to one fixed price, a stale maximum, and so on). Values
    * are kept in memory so switching back before saving restores them. */
   var stash = {};
+  // Remember and empty the fields of an option that no longer applies.
   function clearGroup(key, inputs) {
     if (!stash[key]) {
       stash[key] = inputs.map(function (input) { return input.value; });
     }
     inputs.forEach(function (input) { input.value = ""; });
   }
+  // Put back the remembered values when the option is chosen again.
   function restoreGroup(key, inputs) {
     if (!stash[key]) return;
     inputs.forEach(function (input, index) {
@@ -203,6 +215,7 @@
     });
     delete stash[key];
   }
+  // All inputs of the preset rows, in page order (label, amount, duration).
   function presetInputs() {
     return all("[data-preset-label], [data-preset-amount], [data-preset-duration]");
   }
@@ -212,6 +225,7 @@
   var labelInput = one("[data-context-label]");
   var lastContextType = null;
 
+  // Show only the context fields that belong to the chosen type.
   function updateContext(changed) {
     var type = checked("context_type") || "none";
     if (labelWrap) labelWrap.hidden = type === "none";
@@ -244,6 +258,7 @@
   var presetToggle = one("[data-preset-toggle]");
   var presetBlock = one("[data-preset-block]");
 
+  // Show only the amount fields that belong to fixed or customer mode.
   function updateAmount(changed) {
     var mode = checked("amount_mode") || "customer";
     all("[data-mode-block]").forEach(function (block) {
@@ -278,15 +293,18 @@
   }
 
   /* ---------------------------------------------------- preview + review */
+  // Show a typed amount with a euro sign; accept a comma as decimal mark.
   function money(value) {
     var clean = value.replace(",", ".");
     return clean ? "€" + clean : "€—";
   }
+  // Write one value into the step-5 review list.
   function setReview(key, value) {
     var node = one('[data-review="' + key + '"]');
     if (node) node.textContent = value;
   }
 
+  // Update the live customer preview, the review list and the sticky save summary.
   function refresh() {
     var name = text("[data-kiosk-name]");
     var previewName = one("[data-preview-name]");

@@ -118,6 +118,7 @@ BUSINESS_TEMPLATES = {
 
 
 def normalise_email(email: str) -> str:
+    # One stored form per address: trimmed and lower case.
     return email.strip().lower()
 
 
@@ -177,6 +178,7 @@ async def reopen_shop(session: AsyncSession, ctx: Ctx) -> None:
 
 
 async def user_by_email(session: AsyncSession, email: str) -> User | None:
+    # Find a user by email, ignoring case and surrounding spaces.
     return (
         await session.execute(select(User).where(func.lower(User.email) == normalise_email(email)))
     ).scalar_one_or_none()
@@ -297,6 +299,7 @@ async def register(
     session: AsyncSession, *, org_name: str, email: str, password: str, location_name: str,
     settings: Settings, allow_reserved_demo: bool = False,
 ) -> tuple[User, Organisation]:
+    # Simple registration with no logo or kiosk; returns the user and organisation.
     user, org, _kiosk, _secret = await _create_registration(
         session, org_name=org_name, email=email, password=password,
         location_name=location_name, settings=settings,
@@ -463,12 +466,14 @@ async def revoke_invitation(session: AsyncSession, ctx: Ctx, invitation_id: str)
 
 
 async def invitation_by_token(session: AsyncSession, raw: str) -> Invitation | None:
+    # Find an invitation by the raw link token (only its hash is stored).
     return (
         await session.execute(select(Invitation).where(Invitation.token_hash == sha256(raw)))
     ).scalar_one_or_none()
 
 
 def invitation_open(invitation: Invitation | None, now: datetime | None = None) -> bool:
+    # True when the invitation exists, is unused and not past its expiry.
     now = now or datetime.now(timezone.utc)
     expires_at = invitation.expires_at if invitation else None
     if expires_at is not None and expires_at.tzinfo is None:
@@ -477,6 +482,7 @@ def invitation_open(invitation: Invitation | None, now: datetime | None = None) 
 
 
 async def invitation_locations(session: AsyncSession, invitation_id: str) -> list[str]:
+    # Location ids attached to one pending invitation.
     return list(
         (
             await session.execute(
@@ -640,6 +646,7 @@ async def accept_invite(
 
 
 async def memberships_of(session: AsyncSession, user_id: str) -> list[Membership]:
+    # Active memberships of one user in any organisation.
     return list(
         (
             await session.execute(
@@ -652,6 +659,7 @@ async def memberships_of(session: AsyncSession, user_id: str) -> list[Membership
 
 
 async def _scoped_membership(session: AsyncSession, ctx: Ctx, membership_id: str) -> Membership:
+    # Load a membership of this organisation, or answer 404.
     row = (
         await session.execute(
             select(Membership).where(
@@ -665,6 +673,7 @@ async def _scoped_membership(session: AsyncSession, ctx: Ctx, membership_id: str
 
 
 async def _owner_count(session: AsyncSession, organisation_id: str) -> int:
+    # Number of active owners; the last one cannot be removed or demoted.
     return (
         await session.execute(
             select(func.count()).select_from(Membership).where(
@@ -677,6 +686,7 @@ async def _owner_count(session: AsyncSession, organisation_id: str) -> int:
 
 
 async def change_role(session: AsyncSession, ctx: Ctx, membership_id: str, role: str) -> None:
+    # Change one member's role, but never the last owner's.
     if ctx.organisation.is_demo or ctx.user.is_demo:
         raise InviteError("Demo account: member changes are disabled in the demo sandbox.")
     if role not in ROLES:
@@ -694,6 +704,7 @@ async def change_role(session: AsyncSession, ctx: Ctx, membership_id: str, role:
 
 
 async def deactivate_member(session: AsyncSession, ctx: Ctx, membership_id: str) -> None:
+    # Turn off a member's access at once; history is kept.
     if ctx.organisation.is_demo or ctx.user.is_demo:
         raise InviteError("Demo account: member changes are disabled in the demo sandbox.")
     membership = await _scoped_membership(session, ctx, membership_id)

@@ -22,5 +22,6 @@ SessionLocal = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSe
 
 
 async def get_session() -> AsyncIterator[AsyncSession]:
+    # One database session per request, closed when the request ends.
     async with SessionLocal() as session:
         yield session

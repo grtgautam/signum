@@ -101,6 +101,8 @@ _DETAIL_REASON = {
 
 def refusal(request: Request, reason: str, detail: str = "",
             status_code: int = 200) -> HTMLResponse:
+    # Refusal page with the right sentence for this detail, plus two headers
+    # that record the reason for tests and logs.
     detail = detail or reason
     line1, line2 = REFUSAL_COPY.get(detail, REFUSAL_COPY["unknown"])
     response = templates.TemplateResponse(
@@ -190,6 +192,7 @@ def _initials(name: str | None) -> str:
 
 
 async def _key_map(session: AsyncSession, organisation_id: str) -> str:
+    # Public keys as JSON for the in-browser signature check on the pay page.
     rows = (
         await session.execute(
             select(SigningKey).where(
@@ -202,6 +205,7 @@ async def _key_map(session: AsyncSession, organisation_id: str) -> str:
 
 
 async def _place(session: AsyncSession, request_row):
+    # The organisation, location and kiosk names shown on the pay and receipt pages.
     kiosk = await session.get(Kiosk, request_row.kiosk_id)
     location = await session.get(Location, kiosk.location_id) if kiosk else None
     organisation = await session.get(Organisation, request_row.organisation_id)
@@ -214,7 +218,9 @@ async def _place(session: AsyncSession, request_row):
 async def payment_form(
     request: Request, session: AsyncSession = Depends(get_session)
 ):
+    """Show the pay page for the phone that holds the payment-session cookie."""
     settings = get_settings()
+    # The cookie names the payment request; the URL carries no session id.
     request_row = await payments.session_request(session, request.cookies.get("psess"))
     if request_row is None:
         # Say why, when this phone is the one that held the session:
@@ -268,7 +274,9 @@ async def payment_form(
 async def payment_submit(
     request: Request, session: AsyncSession = Depends(get_session)
 ):
+    """Pay now. One claim only: a double submit or a second phone cannot pay twice."""
     settings = get_settings()
+    # Refuse a clear cross-site post before reading anything.
     if _cross_site_post(request):
         return refusal(request, "unknown", "unknown", status_code=400)
     request_row = await payments.session_request(session, request.cookies.get("psess"))
@@ -280,6 +288,7 @@ async def payment_submit(
         if detail is not None:
             return _holder_refusal(request, detail)
         return refusal(request, "used", "already-handled")
+    # Ten pay attempts per minute for one payment request.
     if not limits.allow("pay", request_row.id):
         return refusal(request, "used", "already-handled", status_code=429)
 
@@ -296,6 +305,7 @@ async def payment_submit(
             return _holder_refusal(request, detail)
         return refusal(request, "used", "already-handled")
 
+    # The receipt is reached with a short-lived signed token, not the cookie.
     token = result_token(settings.session_secret, request_row.id)
     response = RedirectResponse(f"/pay/result/{request_row.id}?t={token}", status_code=303)
     response.delete_cookie("psess", path="/pay")
@@ -303,6 +313,7 @@ async def payment_submit(
 
 
 async def _cancelled_page(request: Request, session: AsyncSession, request_row):
+    # The customer pressed "This is not mine" on the phone.
     organisation, location, kiosk = await _place(session, request_row)
     response = templates.TemplateResponse(
         request, "pay/cancelled.html",
@@ -355,6 +366,7 @@ async def result_page(
     request: Request, request_id: str, t: str = "",
     session: AsyncSession = Depends(get_session),
 ):
+    """Receipt page (paid) or decline page. Only a valid result token opens it."""
     settings = get_settings()
     if not t or not result_token_valid(settings.session_secret, request_id, t):
         from ..access import not_found
@@ -406,6 +418,7 @@ async def result_page(
 
 # ------------------------------------------------------------------ the address itself
 async def _open(request: Request, token: str, session: AsyncSession):
+    """Open a scanned code address. Shared by /pay/ and the old /p/ path."""
     settings = get_settings()
     # Scan flood limit, per source address, before any signature work
     # or event write. A genuine customer opens a code once (plus a
@@ -446,6 +459,7 @@ async def _open(request: Request, token: str, session: AsyncSession):
 async def open_payment(
     request: Request, token: str, session: AsyncSession = Depends(get_session)
 ):
+    """The address inside the QR code: /pay/<payload>.<signature>."""
     return await _open(request, token, session)
 
 
@@ -453,4 +467,5 @@ async def open_payment(
 async def open_payment_legacy(
     request: Request, token: str, session: AsyncSession = Depends(get_session)
 ):
+    """Old /p/ address, same handler as /pay/."""
     return await _open(request, token, session)

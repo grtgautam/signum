@@ -138,16 +138,19 @@ async def context_options(
 
 
 def _aware(value: datetime) -> datetime:
+    # Treat a datetime without a zone as UTC.
     return value if value.tzinfo is not None else value.replace(tzinfo=timezone.utc)
 
 
 def _valid_minutes(value) -> int | None:
+    # Return the duration when it is a valid 1 to 43200 minutes, else None.
     if isinstance(value, bool) or not isinstance(value, int):
         return None
     return value if 1 <= value <= 43200 else None
 
 
 def _valid_grace(value) -> int:
+    # Return the grace minutes when valid, else 0.
     if isinstance(value, bool) or not isinstance(value, int):
         return 0
     return value if 0 <= value <= 43200 else 0
@@ -169,6 +172,7 @@ class CheckPayment:
 
     @property
     def timed(self) -> bool:
+        # True when this payment has a valid duration.
         return _valid_minutes(self.duration_minutes) is not None
 
 
@@ -193,6 +197,7 @@ class CheckResult:
 
     @property
     def duplicate_untimed(self) -> bool:
+        # True when more than one untimed payment was made today.
         return self.untimed_today_count > 1
 
 
@@ -358,6 +363,7 @@ def vilnius_time(value: datetime | None) -> str:
 
 
 def vilnius_clock(value: datetime | None) -> str:
+    # Time of day in Europe/Vilnius, e.g. 15:38, or an em dash.
     if value is None:
         return "—"
     return _aware(value).astimezone(VILNIUS).strftime("%H:%M")

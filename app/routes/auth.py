@@ -70,6 +70,8 @@ async def _invitation_org_name(session: AsyncSession, invitation) -> str:
 
 def _issue_session(request: Request, response, user: User, organisation_id: str | None,
                    amr: str = "password") -> None:
+    # Put the signed session cookie on the response. amr records how the
+    # session was earned: "totp" after a code or setup, else "password".
     settings = get_settings()
     sessions.issue(
         response, user_id=user.id, organisation_id=organisation_id,
@@ -155,6 +157,7 @@ def _register_step(error: str | None) -> int:
 
 
 def _register_page(request, *, error=None, values=None, status_code=200):
+    # Render the registration wizard and reopen it at the step that failed.
     return form_page(
         request, "auth/register.html",
         {"settings": get_settings(), "error": error,
@@ -166,6 +169,7 @@ def _register_page(request, *, error=None, values=None, status_code=200):
 
 @router.get("/register")
 async def register_form(request: Request):
+    """Show the registration wizard at step 1."""
     return _register_page(request)
 
 
@@ -229,9 +233,11 @@ async def register_submit(
     _check_form(request, form.get("csrf", ""))
 
     def text(name, default=""):
+        # Form values are strings; anything else (for example a file) is ignored.
         value = form.get(name, default)
         return value if isinstance(value, str) else default
 
+    # First pass: read the plain fields and the repeated preset rows.
     values = {
         name: text(name) for name in (
             "org_name", "email", "location_name", "location_address",
@@ -248,12 +254,14 @@ async def register_submit(
                                   if isinstance(v, str)]
 
     if not limits.allow_ip("register", client_address(request)):
+        # Five registrations an hour per address.
         return _register_page(
             request, values=values, status_code=429,
             error="Too many registrations from this address. Try again later.",
         )
 
     business_type = values["business_type"].strip().lower() or "other"
+    # The business type picks the defaults for the first kiosk.
     template = orgs.BUSINESS_TEMPLATES.get(business_type)
     if template is None:
         return _register_page(
@@ -280,6 +288,8 @@ async def register_submit(
 
     first_kiosk = None
     if values["create_kiosk"]:
+        # Check the preset, context and scene settings now, so a bad
+        # value fails before the account is made.
         try:
             amounts = kiosks.parse_amount_settings(
                 amount_mode="customer",
@@ -306,6 +316,8 @@ async def register_submit(
         }
 
     try:
+        # One transaction: user, organisation, owner membership, location, key,
+        # optional kiosk and the audit rows.
         user, org, kiosk, kiosk_secret = await orgs.register_wizard(
             session, org_name=values["org_name"], email=values["email"],
             password=text("password"), location_name=values["location_name"],
@@ -344,6 +356,7 @@ async def register_submit(
 @router.get("/signin")
 async def signin_form(request: Request, next: str = "/app",
                       session: AsyncSession = Depends(get_session)):
+    """Show the sign-in form. next is the local page to open after sign-in."""
     # The demo box is shown only when the seeded demo account really
     # exists here and really carries the demo exemption, so a real
     # installation never advertises a password-only account that is
@@ -365,9 +378,15 @@ async def signin_submit(
     next: str = Form("/app"),
     session: AsyncSession = Depends(get_session),
 ):
+    """Check the password, then pick where the user goes next.
+
+    One answer for a wrong email and a wrong password, so the form never says
+    which one exists. The account lockout and the per-address limit both apply.
+    """
     settings = get_settings()
     _check_form(request, csrf)
     next_path = _safe_next(next)
+    # Ten tries per 15 minutes per source address.
     if not limits.allow_ip("signin", client_address(request)):
         return form_page(
             request, "auth/signin.html",
@@ -376,6 +395,7 @@ async def signin_submit(
         )
 
     user = await orgs.user_by_email(session, email)
+    # Never say whether the email exists.
     generic = "Email or password is not correct."
     if user is None or not await passwords.verify_password_async(user.password_hash, password):
         if user is not None:
@@ -395,9 +415,12 @@ async def signin_submit(
     passwords.register_success(user)
     await session.commit()
 
+    # The operator console has its own destination and its own rules.
     if user.is_operator and not user.is_demo and not user.totp_demo_exempt:
         return _used_token(await _finish_signin(session, request, user, None, "ops"))
 
+    # A person can belong to several organisations; the choice page only
+    # appears when more than one of them is open.
     memberships = await orgs.memberships_of(session, user.id)
     if not memberships:
         return form_page(
@@ -454,6 +477,7 @@ async def signin_submit(
 
 @router.get("/signout")
 async def signout_page(request: Request):
+    """Ask for confirmation before signing out."""
     settings = get_settings()
     data = sessions.load(request, settings.session_secret)
     return templates.TemplateResponse(
@@ -468,6 +492,7 @@ async def signout_submit(
     request: Request, csrf: str = Form(""),
     session: AsyncSession = Depends(get_session),
 ):
+    """Sign out. The CSRF token stops another site from doing this."""
     data = sessions.load(request, get_settings().session_secret)
     sessions.require_csrf(data, csrf)
     user = await session.get(User, data.user_id)
@@ -531,6 +556,7 @@ async def _complete_pending(session: AsyncSession, request: Request, pending, us
 
 @router.get("/signin/totp")
 async def totp_form(request: Request, session: AsyncSession = Depends(get_session)):
+    """Show the code form after a correct password."""
     settings = get_settings()
     pending, user = await _pending_user(request, session)
     if pending is None:
@@ -549,6 +575,7 @@ async def totp_submit(
     request: Request, code: str = Form(""), csrf: str = Form(""),
     session: AsyncSession = Depends(get_session),
 ):
+    """Check a 6-digit code or one recovery code, then finish sign-in."""
     settings = get_settings()
     _check_form(request, csrf)
     if not limits.allow_ip("signin", client_address(request)):
@@ -590,6 +617,8 @@ async def totp_submit(
 
 def _setup_page(request, user, *, secret=None, recovery_codes=None, error=None,
                 status_code=200):
+    # Render the forced first-time setup page: QR, manual key, code field
+    # and later the recovery codes.
     settings = get_settings()
     qr = secret_text = None
     if secret is not None:
@@ -622,6 +651,7 @@ def _refresh_setup_pending(response, pending, user):
 
 @router.get("/signin/totp/setup")
 async def totp_setup_form(request: Request, session: AsyncSession = Depends(get_session)):
+    """Step 1 of forced setup: show the QR code for the new secret."""
     pending, user = await _pending_user(request, session)
     if pending is None:
         return RedirectResponse("/signin", status_code=303)
@@ -649,6 +679,7 @@ async def totp_setup_confirm(
     request: Request, code: str = Form(""), csrf: str = Form(""),
     session: AsyncSession = Depends(get_session),
 ):
+    """Step 2 of forced setup: prove the app works with a code."""
     settings = get_settings()
     _check_form(request, csrf)
     if not limits.allow_ip("signin", client_address(request)):
@@ -705,6 +736,7 @@ async def totp_setup_continue(
     request: Request, csrf: str = Form(""),
     session: AsyncSession = Depends(get_session),
 ):
+    """Step 3 of forced setup: the user saved the recovery codes, open the session."""
     _check_form(request, csrf)
     if not limits.allow_ip("signin", client_address(request)):
         return RedirectResponse("/signin", status_code=303)
@@ -719,6 +751,7 @@ async def choose_form(
     request: Request, user: User = Depends(current_user),
     session: AsyncSession = Depends(get_session),
 ):
+    """Organisation picker for a user who belongs to more than one shop."""
     data = sessions.load(request, get_settings().session_secret)
     if user is None or data is None or not totp_auth.session_allowed(user, get_settings()):
         return RedirectResponse("/signin", status_code=303)
@@ -772,6 +805,7 @@ async def choose_submit(
     request: Request, organisation_id: str = Form(...), csrf: str = Form(""),
     session: AsyncSession = Depends(get_session),
 ):
+    """Open a session for the chosen organisation, if the user is a member."""
     data = sessions.load(request, get_settings().session_secret)
     if data is None:
         return RedirectResponse("/signin", status_code=303)
@@ -798,6 +832,7 @@ async def choose_submit(
 
 @router.get("/invite/{raw_token}")
 async def invite_form(request: Request, raw_token: str, session: AsyncSession = Depends(get_session)):
+    """Show the invitation page, or why the link cannot be used."""
     settings = get_settings()
     invitation = await orgs.invitation_by_token(session, raw_token)
     if not orgs.invitation_open(invitation):
@@ -829,6 +864,8 @@ async def invite_accept(
     request: Request, raw_token: str, password: str = Form(""), csrf: str = Form(""),
     session: AsyncSession = Depends(get_session),
 ):
+    """Accept an invitation: create the account if it is new, or check the
+    existing account's password, then add the membership. TOTP still follows."""
     settings = get_settings()
     _check_form(request, csrf)
     if not limits.allow_ip("invite_accept", client_address(request)):

@@ -31,6 +31,7 @@ def ref() -> str:
 
 
 def token(nbytes: int = 32) -> str:
+    # Random URL-safe token, base64 without padding.
     return base64.urlsafe_b64encode(secrets.token_bytes(nbytes)).rstrip(b"=").decode()
 
 
@@ -40,6 +41,7 @@ def sha256(value: str | bytes) -> bytes:
 
 
 def constant_time_eq(a: str | bytes, b: str | bytes) -> bool:
+    # Compare two values without leaking time.
     left = a.encode() if isinstance(a, str) else a
     right = b.encode() if isinstance(b, str) else b
     return hmac.compare_digest(left, right)
@@ -68,6 +70,7 @@ def result_token(secret: str, request_id: str, ttl_seconds: int = RESULT_TTL_SEC
 
 
 def result_token_valid(secret: str, request_id: str, token: str) -> bool:
+    # Check the receipt token's expiry and signature.
     if "." not in token:
         return False
     raw_expiry, signature = token.split(".", 1)

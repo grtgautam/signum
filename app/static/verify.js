@@ -32,6 +32,7 @@
     box.classList.add("fade-in");
   }
 
+  // Decode a base64url string into bytes.
   function b64urlToBytes(text) {
     var pad = "=".repeat((4 - (text.length % 4)) % 4);
     var raw = atob((text + pad).replace(/-/g, "+").replace(/_/g, "/"));
@@ -40,12 +41,14 @@
     return out;
   }
 
+  // Format minor units as "5.00 EUR".
   function money(minor, currency) {
     var whole = Math.floor(minor / 100);
     var cents = String(minor % 100).padStart(2, "0");
     return whole + "." + cents + " " + currency;
   }
 
+  // Show the "not genuine" result with the given reason.
   function fail(reason) {
     fade();
     box.setAttribute("data-state", "bad");
@@ -74,6 +77,7 @@
     footnote.hidden = false;
   }
 
+  // Show that the address does not belong to this service.
   function foreign() {
     fade();
     box.setAttribute("data-state", "bad");
@@ -86,8 +90,10 @@
     footnote.hidden = false;
   }
 
+  // Count down to the code expiry time and stop at zero.
   function startCountdown(exp) {
     if (timer) clearInterval(timer);
+    // Update the seconds left once a second; stop at zero.
     function tick() {
       var left = exp - Math.floor(Date.now() / 1000);
       if (left <= 0) {
@@ -101,6 +107,7 @@
     timer = setInterval(tick, 1000);
   }
 
+  // Show the valid result with organisation, amount, key and a link to pay.
   function show(payload, address) {
     var parts = payload.split("|");
     fade();
@@ -119,6 +126,7 @@
     startCountdown(parseInt(parts[6], 10));
   }
 
+  // Read the address, check its format and verify the ECDSA signature in the browser.
   function check(address) {
     if (!address) {
       title.textContent = "Paste a payment address to check it.";

@@ -1,3 +1,4 @@
+{# Phone refusal page with a specific sentence for each refusal detail. #}
 {% extends "base.html" %}
 {% block title %}{% if request.query_params.get('lang') == 'lt' %}{% if detail == "expired" %}Kodo galiojimas baigėsi{% else %}Šio kodo naudoti negalima{% endif %}{% elif detail == "expired" %}Code expired{% else %}This code cannot be used{% endif %} · Signum{% endblock %}
 {% block body_class %}page-public page-pay{% endblock %}

@@ -45,6 +45,7 @@ def local_time(value: datetime | None) -> str:
 
 
 def clock(value: datetime | None) -> str:
+    # 23:59:07 in the server's zone, or an em dash.
     if value is None:
         return "—"
     return value.astimezone().strftime("%H:%M:%S")

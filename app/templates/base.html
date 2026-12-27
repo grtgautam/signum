@@ -1,3 +1,4 @@
+{# Minimal HTML shell used by every page. Loads fonts, the icon and app.css, and leaves body blocks to child templates. #}
 <!doctype html>
 <html lang="{{ 'lt' if request.query_params.get('lang') == 'lt' else 'en' }}">
 <head>

@@ -58,6 +58,7 @@
   var CIRCUMFERENCE = 2 * Math.PI * 54;
   var IDLE_CLEAR_MS = 60000;
 
+  // Read the saved kiosk credential for this tab only.
   function credential() {
     try {
       return JSON.parse(sessionStorage.getItem(STORE) || "null");
@@ -66,11 +67,13 @@
     }
   }
 
+  // Build the Authorization header value for the kiosk API.
   function authHeader() {
     var c = credential();
     return c ? "Kiosk " + c.id + ":" + c.secret : "";
   }
 
+  // JSON POST helper. Always resolves with {ok, status, data}.
   function post(url, body, headers) {
     return fetch(url, {
       method: "POST",
@@ -83,6 +86,7 @@
     });
   }
 
+  // GET helper with the same {ok, status, data} result shape.
   function get(url, headers) {
     return fetch(url, { headers: headers || {} }).then(function (response) {
       return response.json().then(function (data) {
@@ -301,7 +305,9 @@
       qrAlt: "Mokėjimo kodas: {amount}"
     }
   };
+  // Look up a screen string in the page language, with English as fallback.
   function t(key) { return STR[LANG][key] || STR.en[key] || key; }
+  // Fill {name} placeholders in a screen string.
   function fmt(key, vars) {
     var text = t(key);
     Object.keys(vars || {}).forEach(function (name) {
@@ -329,6 +335,7 @@
     "This organisation is suspended.": "Ši organizacija sustabdyta.",
     "The amount must be between 0.01 and 999999.99.": "Suma turi būti nuo 0.01 iki 999999.99."
   };
+  // Show a server error in Lithuanian on an LT screen; unknown text gets a plain line.
   function serverText(message) {
     if (!message) return "";
     if (LANG !== "lt") return message;
@@ -468,6 +475,7 @@
 
   ringEl.style.strokeDasharray = CIRCUMFERENCE.toFixed(2);
 
+  // Format minor units as "5.00 EUR".
   function money(minor, currency) {
     minor = Math.max(0, minor | 0);
     return Math.floor(minor / 100) + "." + String(minor % 100).padStart(2, "0") +
@@ -484,6 +492,7 @@
     el.appendChild(cur);
   }
 
+  // Set the screen state name and the status line.
   function setState(state, text) {
     screen.setAttribute("data-state", state);
     statusEl.textContent = text || "";
@@ -528,6 +537,7 @@
     });
   }
 
+  // Show the seconds left on the code and move the ring arc.
   function showTime(left) {
     left = Math.max(0, left);
     remainingEl.textContent = left;
@@ -537,17 +547,20 @@
     ringEl.style.strokeDashoffset = (CIRCUMFERENCE * shown).toFixed(2);
   }
 
+  // Freeze the countdown at zero and empty the ring.
   function stopClock() {
     remainingEl.textContent = "0";
     if (countdownTextEl) countdownTextEl.textContent = fmt("countdownLeft", { n: 0 });
     ringEl.style.strokeDashoffset = CIRCUMFERENCE.toFixed(2);
   }
 
+  // Stop the code status poll.
   function stopPolling() {
     if (pollTimer) clearInterval(pollTimer);
     pollTimer = null;
   }
 
+  // Stop the automatic return to the amount list.
   function stopReset() {
     if (resetTimer) clearTimeout(resetTimer);
     resetTimer = null;
@@ -609,6 +622,7 @@
     }, IDLE_CLEAR_MS);
   }
 
+  // Cancel the 60-second idle clear.
   function clearIdleClear() {
     if (idleTimer) clearTimeout(idleTimer);
     idleTimer = null;
@@ -651,6 +665,7 @@
     }
   }
 
+  // The heading for the current flow step, in the screen language.
   function headingFor() {
     if (flowStep === "context" && contextRequired()) {
       if (me.context_type === "parking_plate") return t("headingParking");
@@ -674,10 +689,12 @@
     parking_plate: "Vehicle plate", order_number: "Order number",
     table: "Table number"
   };
+  // True when this is a custom context whose label mentions printing.
   function isPrintJob() {
     return !!(me && me.context_type === "custom" &&
       /print/i.test(me.context_label || ""));
   }
+  // Context label in the screen language; a staff-typed label stays as written.
   function localContextLabel(type, label) {
     type = type || (me && me.context_type);
     label = label || (me && me.context_label);
@@ -688,6 +705,7 @@
     }
     return label || t("labelReference");
   }
+  // The "Enter your ..." prompt for this kiosk, in the screen language.
   function localContextPrompt() {
     if (!me) return t("promptGeneric");
     if (me.context_type === "parking_plate") return t("promptPlate");
@@ -701,6 +719,7 @@
     return me.context_prompt || t("promptGeneric");
   }
 
+  // The short privacy line under the context field.
   function privacyFor() {
     if (me.context_type === "parking_plate") return t("privacyCar");
     if (me.context_type === "order_number") return t("privacyOrder");
@@ -718,6 +737,7 @@
     return value || "";
   }
 
+  // Label plus value for the step-2 summary, or the prompt when empty.
   function contextSummaryText() {
     var value = (contextInput.value || "").trim();
     if (!value) return localContextPrompt();
@@ -791,6 +811,7 @@
     showCodeBtn.disabled = creating || !sel || reasonMissing;
   }
 
+  // Mark the selected preset button with is-selected and aria-pressed.
   function markSelected() {
     choicesEl.querySelectorAll("[data-preset-index]").forEach(function (button) {
       var on = !!(selected && selected.source === "preset" &&
@@ -801,10 +822,12 @@
   }
 
   /* --- big touch keyboard: no OS keyboard over the amounts --- */
+  // Typed context value without spaces or hyphens, in upper case.
   function contextCompact() {
     return (contextInput.value || "").toUpperCase().replace(/[\s-]+/g, "");
   }
 
+  // Write the context value and refresh the buttons, summary and show bar.
   function setContextValue(value) {
     contextInput.value = formatContextValue(value);
     contextError.textContent = "";
@@ -816,6 +839,7 @@
     updateShowBar();
   }
 
+  // Add one typed character, respecting each context type's limit and plate order.
   function appendContext(ch) {
     var type = me.context_type;
     var value = (contextInput.value || "").trim();
@@ -838,12 +862,14 @@
     }
   }
 
+  // Remove the last typed context character.
   function backspaceContext() {
     var value = (contextInput.value || "").trim();
     if (me.context_type === "parking_plate") value = contextCompact();
     setContextValue(value.slice(0, -1));
   }
 
+  // Build one touch-keyboard key.
   function keyButton(text, className, onTap, ariaLabel) {
     var button = document.createElement("button");
     button.type = "button";
@@ -854,12 +880,14 @@
     return button;
   }
 
+  // Draw the on-screen keyboard for the current context type.
   function buildKeyboard() {
     keyboardType = me.context_type;
     contextKeys.textContent = "";
     var type = me.context_type;
     var grid = document.createElement("div");
     grid.className = "kiosk-context-grid";
+    // Add one key per character in the given string.
     function chars(list) {
       list.split("").forEach(function (ch) {
         grid.appendChild(keyButton(ch, "", function () { appendContext(ch); }));
@@ -910,6 +938,7 @@
     if (creating) lockCreating(true);
   }
 
+  // Fill the context fields and rebuild the keyboard when the type changed.
   function setupContext() {
     reasonWrap.hidden = contextRequired();
     if (!contextRequired()) {
@@ -936,6 +965,7 @@
     }
   }
 
+  // Return the error text for an invalid context value, or "" when it is valid.
   function contextProblem(value) {
     var type = me.context_type;
     if (!value) {
@@ -989,6 +1019,7 @@
     return value;
   }
 
+  // Show the plate or order on the code card.
   function showCodeContext(display) {
     codeContext.textContent = display || "";
     codeContext.hidden = !display;
@@ -1002,6 +1033,7 @@
       ": " + data.context_display_value;
   }
 
+  // Apply the kiosk config from /kiosk/api/me to the screen.
   function applyMe(data) {
     me = data;
     document.getElementById("kiosk-org").textContent = me.organisation;
@@ -1050,6 +1082,7 @@
     if (current) return Promise.resolve(false);
     if (refreshPromise) return refreshPromise;
     var heartbeat = !options.quiet;
+    // Note a failed config fetch and show Reconnect on the choice screen.
     function unreachable() {
       if (heartbeat && !current && !choicePanel.hidden && !outOfService) {
         showChoiceError(t("connectionLost"));
@@ -1108,6 +1141,7 @@
    * by the idle clear like everything else typed here), and the first
    * load in the new language puts them back. */
   var LANG_SNAPSHOT = "kiosk-lang-snapshot";
+  // Save the typed state for the tab before a language reload.
   function saveLangSnapshot() {
     try {
       sessionStorage.setItem(LANG_SNAPSHOT, JSON.stringify({
@@ -1120,6 +1154,7 @@
       }));
     } catch (e) { /* private mode: the reload just starts clean */ }
   }
+  // Put the saved state back after the language reload, once.
   function restoreLangSnapshot() {
     var raw = null;
     try {
@@ -1378,6 +1413,7 @@
     setMoney(keypadAmount, 0);
   }
 
+  // Build the preset buttons and the "Another amount" button.
   function renderChoices() {
     choicesEl.textContent = "";
     (me.presets || []).forEach(function (preset, index) {
@@ -1422,6 +1458,7 @@
     markSelected();
   }
 
+  // Refetch, then open the amount keypad (or the confirm step after a fixed-price switch).
   function openKeypad() {
     if (creating || outOfService) return;
     var generation = phaseGeneration;
@@ -1450,10 +1487,12 @@
     });
   }
 
+  // Highest amount the keypad accepts.
   function amountCap() {
     return me && me.max_amount_minor ? me.max_amount_minor : 99999999;
   }
 
+  // Show the typed keypad amount and the helper line.
   function drawKeypad() {
     setMoney(keypadAmount, cents);
     if (keypadHint) {
@@ -1496,6 +1535,7 @@
      starts a second payment, and keeps polling until the server answers.
      The plate or order stays up, so the customer can see which payment is
      being checked. */
+  // Called when one status poll cannot reach the server; after two misses, show the offline state.
   function pollFailed(requestId) {
     if (!current || current.request_id !== requestId || finished) return;
     pollFailures += 1;
@@ -1511,6 +1551,7 @@
     backBtn.hidden = true;
   }
 
+  // Ask the server for the current code status and update the screen.
   function poll() {
     if (!current || finished) return;
     var requestId = current.request_id;
@@ -1594,6 +1635,7 @@
    * expiry, clearing the context, so the next customer never meets the
    * last one's amount, plate, reference or result, and nobody has to
    * remember to press "Next customer" for the next person in the queue. */
+  // End the code: hide the QR, show the final message and set the auto-reset timer.
   function finish(message, backLabel, resetSeconds, options) {
     if (finished) return;
     options = options || {};
@@ -1654,6 +1696,7 @@
     }
   }
 
+  // Stay on the choice screen and show why the code was not issued.
   function abortToChoices(message) {
     renderChoicePhase(contextInput.value, "");
     choiceError.textContent = "";
@@ -1662,12 +1705,14 @@
     scheduleIdleClear();
   }
 
+  // One random key per issue attempt, so a retry cannot create a second code.
   function newIdempotencyKey() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
     return "kiosk-" + Date.now() + "-" +
       Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
   }
 
+  // Refetch config, check the choice and ask the server for a code.
   function createCode(amountMinor, description, opts) {
     opts = opts || {};
     if (creating || outOfService) return;
@@ -1954,6 +1999,7 @@
    * The details go back to the amount/confirm step first (summary +
    * Edit on top), so if issuing fails the customer sees them and can
    * fix or retry without retyping anything. */
+  // Put the last details and amount back for Try again or Edit details.
   function restoreIssue(issue) {
     showChoices({ preserveContext: true });
     contextInput.value = issue.contextDisplayValue;
@@ -2073,6 +2119,7 @@
      returns to the amounts. If payment already started, or the
      cancel cannot reach the server, the screen stays on this code
      and keeps polling, so nobody starts a second payment. */
+  // Back from a live code: cancel it on the server, then return to the amount list.
   function backToAmounts() {
     if (cancelling) return;
     if (!current || codeTerminal) { showChoices({ focus: true }); return; }

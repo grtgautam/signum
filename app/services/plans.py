@@ -124,6 +124,7 @@ PLAN_KEYS: tuple[str, ...] = tuple(PLANS)
 
 
 def is_valid_plan(key: str) -> bool:
+    # True when the key names one of the three plans.
     return key in PLANS
 
 
@@ -156,4 +157,5 @@ def estimated_monthly_minor(
 
 
 def limit_text(value: int | None) -> str:
+    # Show "Unlimited" for no limit, else the number.
     return "Unlimited" if value is None else str(value)

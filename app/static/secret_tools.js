@@ -7,6 +7,7 @@
 (function () {
   "use strict";
 
+  // Show a short message on a button, then put its normal label back.
   function feedback(button, text) {
     var original = button.getAttribute("data-label") || button.textContent;
     button.setAttribute("data-label", original);
@@ -14,14 +15,18 @@
     setTimeout(function () { button.textContent = original; }, 1800);
   }
 
+  // Read the text of the page element named by a data attribute.
   function targetText(button, attr) {
     var id = button.getAttribute(attr);
     var node = id && document.getElementById(id);
     return node ? node.innerText.trim() : "";
   }
 
+  // Copy text with the Clipboard API, or with a hidden textarea as fallback.
   function copyText(text, button) {
+    // Tell the user the copy worked.
     function done() { feedback(button, "Copied"); }
+    // Old-browser copy path using a hidden textarea.
     function fallback() {
       var area = document.createElement("textarea");
       area.value = text;
@@ -96,6 +101,7 @@
       var gated = Array.prototype.slice.call(
         document.querySelectorAll('[data-gated-by="' + gateId + '"]')
       );
+      // Lock or unlock the gated controls from the tick state.
       function apply() {
         gated.forEach(function (node) {
           if (node.tagName === "BUTTON" || node.tagName === "INPUT") {

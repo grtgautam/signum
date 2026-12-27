@@ -87,6 +87,7 @@ class DemoError(Exception):
 
 
 def _resolve_scenario(scenario: str | None) -> ScenarioSpec:
+    # Pick the named scenario, or the default one.
     if scenario and scenario in SCENARIOS:
         return SCENARIOS[scenario]
     return SCENARIOS[DEFAULT_SCENARIO]
@@ -166,6 +167,7 @@ class DemoCode:
 async def issue(
     session: AsyncSession, settings: Settings, scenario: str | None = None
 ) -> DemoCode:
+    # Issue a real signed demo code and consume its first scan.
     spec = _resolve_scenario(scenario)
     auth = await _tenant(session, settings, spec)
     issued = await payments.issue(
@@ -303,5 +305,6 @@ async def qr_code(session: AsyncSession, request_id: str) -> DemoQr:
 
 
 async def qr_address(session: AsyncSession, request_id: str) -> str | None:
+    # The QR address of a live demo code, or None.
     result = await qr_code(session, request_id)
     return result.address if result.state == "ok" else None

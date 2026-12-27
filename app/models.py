@@ -27,6 +27,7 @@ class Base(DeclarativeBase):
 
 
 def _ts() -> Mapped[datetime]:
+    # Column default: database now() timestamp.
     return mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
 
@@ -138,6 +139,7 @@ class User(Base):
 
     @property
     def totp_enabled(self) -> bool:
+        # True when a confirmed secret exists.
         return self.totp_enabled_at is not None and self.totp_secret_enc is not None
 
     @property

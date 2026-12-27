@@ -31,6 +31,7 @@ router = APIRouter()
 
 
 def _check_form(request: Request, form_token: str | None) -> None:
+    # Refuse the post unless the hidden field matches the signed form cookie.
     if not sessions.check_form(
         get_settings().session_secret, request.cookies.get(sessions.FORM_COOKIE), form_token
     ):
@@ -39,6 +40,7 @@ def _check_form(request: Request, form_token: str | None) -> None:
 
 def _page(request: Request, user: User, *, error: str | None = None, done: bool = False,
           status_code: int = 200):
+    # Render the password page with a fresh form token.
     return form_page(
         request, "account/password.html",
         {"settings": get_settings(), "user": user, "error": error, "done": done},
@@ -48,6 +50,7 @@ def _page(request: Request, user: User, *, error: str | None = None, done: bool 
 
 @router.get("/app/me/password")
 async def password_form(request: Request, user: User = Depends(require_user)):
+    """Show the change-password form for the signed-in user."""
     return _page(request, user)
 
 
@@ -61,7 +64,9 @@ async def password_submit(
     user: User = Depends(require_user),
     session: AsyncSession = Depends(get_session),
 ):
+    """Validate the three fields and save the new password."""
     _check_form(request, csrf)
+    # The shared demo account has a public password, so it cannot be changed.
     if user.is_demo:
         return _page(request, user, error="Demo account: password change is disabled in the demo sandbox.", status_code=403)
 
@@ -113,6 +118,7 @@ def _reissue(request: Request, response, user: User) -> None:
 
 
 async def _recovery_left(session: AsyncSession, user: User) -> int:
+    # Number of unused recovery codes, shown on the TOTP page.
     return (
         await session.execute(
             select(func.count()).select_from(RecoveryCode).where(
@@ -125,6 +131,7 @@ async def _recovery_left(session: AsyncSession, user: User) -> int:
 async def _totp_page(request, user, session, *, error=None, qr=None, secret_text=None,
                      recovery_codes=None, done=None, status_code=200,
                      confirm_retry=False):
+    # Shared render for every TOTP screen: setup, confirm, done and errors.
     response = form_page(
         request, "account/totp.html",
         {"settings": get_settings(), "user": user, "error": error, "qr": qr,
@@ -139,6 +146,7 @@ async def _totp_page(request, user, session, *, error=None, qr=None, secret_text
 
 
 def _qr(user: User, secret: bytes | None) -> str | None:
+    # Build the otpauth:// QR code as a data URL for the page.
     if secret is None:
         return None
     uri = totp_security.provisioning_uri(secret, account=user.email)
@@ -146,6 +154,7 @@ def _qr(user: User, secret: bytes | None) -> str | None:
 
 
 def _secret_text(secret: bytes | None) -> str | None:
+    # Manual-entry key in groups of four, for people who cannot scan the QR.
     if secret is None:
         return None
     grouped = totp_security.secret_base32(secret)
@@ -154,6 +163,7 @@ def _secret_text(secret: bytes | None) -> str | None:
 @router.get("/app/me/totp")
 async def totp_form(request: Request, user: User = Depends(require_user),
                     session: AsyncSession = Depends(get_session)):
+    """Show the two-factor status and the start, reset and recovery forms."""
     return await _totp_page(request, user, session)
 
 
@@ -161,6 +171,7 @@ async def totp_form(request: Request, user: User = Depends(require_user),
 async def totp_start(request: Request, password: str = Form(""), csrf: str = Form(""),
                      user: User = Depends(require_user),
                      session: AsyncSession = Depends(get_session)):
+    """First-time TOTP setup. Needs the password; shows the QR code once."""
     settings = get_settings()
     if user.is_demo:
         return await _totp_page(request, user, session, status_code=403,
@@ -188,6 +199,7 @@ async def totp_start(request: Request, password: str = Form(""), csrf: str = For
 async def totp_confirm(request: Request, code: str = Form(""), csrf: str = Form(""),
                        user: User = Depends(require_user),
                        session: AsyncSession = Depends(get_session)):
+    """Confirm the pending secret with a code. This turns TOTP on and shows recovery codes."""
     _check_form(request, csrf)
     settings = get_settings()
     if user.is_demo:
@@ -271,6 +283,7 @@ async def totp_reset(request: Request, password: str = Form(""), code: str = For
 async def totp_recovery(request: Request, password: str = Form(""), code: str = Form(""),
                         csrf: str = Form(""), user: User = Depends(require_user),
                         session: AsyncSession = Depends(get_session)):
+    """Replace all recovery codes. Needs the password and a current code first."""
     _check_form(request, csrf)
     settings = get_settings()
     if user.is_demo:
@@ -286,6 +299,7 @@ async def totp_recovery(request: Request, password: str = Form(""), code: str = 
         await session.commit()
         return await _totp_page(request, user, session, status_code=400,
                                 error="That code is not correct.")
+    # Old codes die at once: delete the rows, then store the new hashes.
     codes = totp_security.new_recovery_codes()
     await session.execute(delete(RecoveryCode).where(RecoveryCode.user_id == user.id))
     for recovery in codes:

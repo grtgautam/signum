@@ -1,3 +1,4 @@
+{# Paid receipt page with reference, amount, time and print button. #}
 {% extends "base.html" %}
 {% block title %}{% if request.query_params.get('lang') == 'lt' %}Mokėjimas baigtas{% else %}Payment complete{% endif %} · Signum{% endblock %}
 {% block body_class %}page-public page-receipt page-pay{% endblock %}

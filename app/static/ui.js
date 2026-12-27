@@ -22,6 +22,7 @@
   /* Operator console sidebar: highlight the section in view and on click. */
   var opsLinks = Array.prototype.slice.call(document.querySelectorAll("[data-ops-link]"));
   if (opsLinks.length) {
+    // Mark one operator sidebar link as the active section.
     var activateOps = function (id) {
       opsLinks.forEach(function (link) {
         var on = link.getAttribute("data-ops-link") === id;
@@ -37,6 +38,7 @@
     });
     if ("IntersectionObserver" in window) {
       var opsIds = opsLinks.map(function (link) { return link.getAttribute("data-ops-link"); });
+      // Update the active link as each section scrolls into view.
       var opsObserver = new IntersectionObserver(function (entries) {
         entries.forEach(function (entry) {
           if (entry.isIntersecting) activateOps(entry.target.id);
@@ -73,6 +75,7 @@
   var payforms = document.querySelectorAll("form[data-payform]");
   if (payforms.length) {
     var paySent = false;
+    // Disable every submit button of the pay form and show a loading text.
     var lockPayButtons = function (text) {
       Array.prototype.forEach.call(
         document.querySelectorAll("form[data-payform] button[type=submit]"),
@@ -129,6 +132,7 @@
   /* Forms that change state ask once in a real dialog with Cancel and
      Confirm. Falls back to window.confirm only when <dialog> is absent. */
   var confirmDialog = null;
+  // Build the shared confirm dialog once and reuse it.
   function ensureConfirmDialog() {
     if (confirmDialog) return confirmDialog;
     confirmDialog = document.createElement("dialog");
@@ -177,12 +181,15 @@
       dialog.querySelector(".confirm-dialog-message").textContent = text;
       var cancelButton = dialog.querySelector("[data-confirm-cancel]");
       var okButton = dialog.querySelector("[data-confirm-ok]");
+      // Close the dialog and remove its one-time listeners.
       function close() {
         cancelButton.removeEventListener("click", onCancel);
         okButton.removeEventListener("click", onOk);
         if (dialog.open) dialog.close();
       }
+      // Cancel: close the dialog and submit nothing.
       function onCancel() { close(); }
+      // Confirm: mark the form as confirmed, then submit it.
       function onOk() {
         close();
         form.setAttribute("data-confirmed", "1");
@@ -261,6 +268,7 @@
   if (redirectNote) {
     var target = redirectNote.getAttribute("data-redirect") || "/";
     var secs = parseInt(redirectNote.getAttribute("data-seconds") || "10", 10) || 10;
+    // Update the countdown text, then go to the target at zero.
     var updateNote = function () {
       redirectNote.textContent = "Redirecting to the home page in " + secs + " s\u2026";
       if (secs <= 0) {

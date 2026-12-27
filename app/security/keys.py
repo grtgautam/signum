@@ -39,6 +39,7 @@ def encrypt(private_der: bytes, kek: bytes) -> bytes:
 
 
 def decrypt(blob: bytes, kek: bytes) -> bytes:
+    # Open a secret blob made by encrypt.
     return AESGCM(kek).decrypt(blob[:12], blob[12:], None)
 
 
@@ -51,6 +52,7 @@ def sign(private_der: bytes, message: bytes) -> bytes:
 
 
 def verify(public_der: bytes, message: bytes, signature: bytes) -> bool:
+    # Check a 64-byte r||s signature with the public key.
     if len(signature) != 64:
         return False
     key = serialization.load_der_public_key(public_der)
@@ -64,6 +66,7 @@ def verify(public_der: bytes, message: bytes, signature: bytes) -> bool:
 
 
 def pem(public_der: bytes) -> str:
+    # Public key as PEM text.
     key = serialization.load_der_public_key(public_der)
     return key.public_bytes(Encoding.PEM, PublicFormat.SubjectPublicKeyInfo).decode()
 
@@ -74,6 +77,7 @@ def jwk(public_der: bytes, key_id: str) -> dict:
     numbers = key.public_numbers()
 
     def enc(value: int) -> str:
+        # Base64url encode one 32-byte integer without padding.
         return base64.urlsafe_b64encode(value.to_bytes(32, "big")).rstrip(b"=").decode()
 
     return {
@@ -92,6 +96,7 @@ KIOSK_PREFIX = "ksk_"
 
 
 def new_kiosk_secret() -> str:
+    # Random kiosk secret with the ksk_ prefix.
     return KIOSK_PREFIX + base64.urlsafe_b64encode(secrets.token_bytes(32)).rstrip(b"=").decode()
 
 
@@ -115,6 +120,7 @@ def kiosk_secret_matches(presented: str, stored: bytes | None) -> bool:
 
 
 def token_hash_matches(presented_hash: bytes, stored: bytes | None) -> bool:
+    # Compare two hashes in constant time; False when none is stored.
     if stored is None:
         return False
     return hmac.compare_digest(presented_hash, stored)

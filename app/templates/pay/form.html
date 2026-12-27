@@ -1,3 +1,4 @@
+{# Phone payment page: organisation, place, amount, context check, browser signature check, Pay and cancel buttons. #}
 {% extends "base.html" %}
 {% block title %}{% if request.query_params.get('lang') == 'lt' %}Mokėti{% else %}Pay{% endif %} {{ request_row.amount_minor | money(request_row.currency) }} · Signum{% endblock %}
 {% block body_class %}page-public page-pay{% endblock %}

@@ -1,3 +1,4 @@
+{# Shared public page footer with links to the information pages. #}
 {% set lang = 'lt' if request.query_params.get('lang') == 'lt' else 'en' %}
 {% set lang_q = '?lang=lt' if lang == 'lt' else '' %}
 <footer class="lp-footer">

@@ -54,6 +54,7 @@
   var keys = JSON.parse((keysEl && keysEl.textContent) || "{}");
   var config = JSON.parse((configEl && configEl.textContent) || "{}");
 
+  // Show the check state, and block Pay when the check fails.
   function setState(state, heading, note) {
     panel.setAttribute("data-state", state);
     icon.textContent = state === "ok" ? "\u2713" : state === "bad" ? "!" : "·";
@@ -72,6 +73,7 @@
     }
   }
 
+  // Decode a base64url string into bytes.
   function b64urlToBytes(text) {
     var pad = "=".repeat((4 - (text.length % 4)) % 4);
     var raw = atob((text + pad).replace(/-/g, "+").replace(/_/g, "/"));
@@ -80,6 +82,7 @@
     return out;
   }
 
+  // Read the payment address from the #u= part of the URL.
   function addressFromFragment() {
     var hash = window.location.hash || "";
     if (hash.indexOf("#u=") !== 0) return "";

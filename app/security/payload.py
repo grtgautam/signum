@@ -36,6 +36,7 @@ def build(
     *, org_id: str, kiosk_id: str, amount_minor: int, currency: str, iat: int, exp: int,
     nonce: str, key_id: str,
 ) -> str:
+    # Join the nine signed fields into the v1 payload text.
     return "|".join(
         [VERSION, org_id, kiosk_id, str(amount_minor), currency, str(iat), str(exp), nonce, key_id]
     )
@@ -56,9 +57,11 @@ class Payload:
 
     @property
     def raw(self) -> bytes:
+        # The payload bytes that were signed.
         return self.payload.encode("utf-8")
 
     def fields(self) -> dict[str, str]:
+        # Named view of the payload for the verifier page.
         return {
             "v": self.v,
             "organisation": self.org_id,

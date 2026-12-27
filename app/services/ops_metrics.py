@@ -174,25 +174,30 @@ class OrgMetrics:
 
     @property
     def plan_info(self) -> plans.Plan:
+        # The Plan object for the stored plan label.
         return plans.get_plan(self.plan)
 
     @property
     def average_ticket_minor(self) -> int | None:
+        # Average approved euro payment in minor units, or None.
         if self.approved_eur_count == 0:
             return None
         return round(self.approved_volume_minor / self.approved_eur_count)
 
     @property
     def decline_rate(self) -> float | None:
+        # Declined share of finished transactions, or None.
         total = self.approved_count + self.declined_count
         return self.declined_count / total if total else None
 
     @property
     def scan_rate(self) -> float | None:
+        # Scanned share of issued codes, or None.
         return self.scanned / self.issued if self.issued else None
 
     @property
     def estimated_subscription_minor(self) -> int:
+        # Proposed monthly price for this organisation's estate.
         return plans.estimated_monthly_minor(
             self.plan, self.billable_kiosks, self.billable_locations
         )
@@ -204,6 +209,7 @@ class OrgMetrics:
 
     @property
     def codes_usage_rate(self) -> float | None:
+        # Usage against the proposed code limit; always None today.
         limit = self.codes_limit
         return self.codes_this_month / limit if limit else None
 
@@ -244,6 +250,7 @@ class OrgMetrics:
         )
 
     def signing_key_age_days(self, now: datetime) -> int | None:
+        # Days since the active signing key was made, or None.
         if self.signing_key_created_at is None:
             return None
         return max(0, (now - self.signing_key_created_at).days)
@@ -296,12 +303,14 @@ class PlatformTotals:
 
     @property
     def average_ticket_minor(self) -> int | None:
+        # Average approved euro payment across the platform, or None.
         if self.approved_eur_count == 0:
             return None
         return round(self.approved_volume_minor / self.approved_eur_count)
 
     @property
     def decline_rate(self) -> float | None:
+        # Declined share of finished transactions, or None.
         total = self.approved_count + self.declined_count
         return self.declined_count / total if total else None
 

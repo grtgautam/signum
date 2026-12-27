@@ -85,6 +85,7 @@ class Settings(BaseSettings):
 
     @property
     def is_prod(self) -> bool:
+        # True when ENV is prod or production.
         return self.env.lower() in {"prod", "production"}
 
     @property
@@ -116,4 +117,5 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
+    # One cached Settings instance per process.
     return Settings()

@@ -83,6 +83,8 @@ def _render(
     request: Request, auth: StaffAuth, *, status_code: int = 200,
     options: list[dict] | None = None, **extra,
 ):
+    # Build the staff-check page context.
+    # A device gets its own signed CSRF value; a signed-in user reuses the session one.
     settings = get_settings()
     data = sessions.load(request, settings.session_secret)
     if auth.device is not None:
@@ -141,6 +143,7 @@ def _render(
 
 
 async def _check_locations(session: AsyncSession, ctx: Ctx) -> list[Location]:
+    # Only the locations this user or device is allowed to check.
     stmt = scoped(ctx, select(Location), Location.organisation_id).order_by(
         Location.name
     )
@@ -150,6 +153,7 @@ async def _check_locations(session: AsyncSession, ctx: Ctx) -> list[Location]:
 
 
 async def _resolve_location(session: AsyncSession, ctx: Ctx, location_id: str):
+    # A chosen location must be in the allowed list; an empty id means all of them.
     locations = await _check_locations(session, ctx)
     selected = (location_id or "").strip()
     if selected and selected not in {location.id for location in locations}:
@@ -158,6 +162,7 @@ async def _resolve_location(session: AsyncSession, ctx: Ctx, location_id: str):
 
 
 async def _touch_device(session: AsyncSession, auth: StaffAuth, line: str) -> None:
+    # Record that a trusted device opened the page. A normal session writes nothing.
     if auth.device is None:
         return
     auth.device.last_used_at = datetime.now(timezone.utc)

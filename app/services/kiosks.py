@@ -113,6 +113,7 @@ def parse_amount_settings(
     preset_labels: list[str] | None = None, preset_amounts: list[str] | None = None,
     preset_durations: list | None = None,
 ) -> AmountSettings:
+    # Validate the amount and preset form and return clean settings.
     mode = (_form_text(amount_mode, "amount mode") or "customer").strip().lower()
     if mode not in MODES:
         raise KioskError("Choose a fixed amount or an amount the customer picks.")
@@ -209,6 +210,7 @@ def parse_scene(value: str | None) -> str | None:
 
 
 def apply_scene(kiosk: Kiosk, scene: str | None) -> list[str]:
+    # Set the background scene and report it when it changed.
     if kiosk.background_scene == scene:
         return []
     kiosk.background_scene = scene
@@ -240,6 +242,7 @@ def store_background(kiosk: Kiosk, raw: bytes) -> None:
 
 
 def clear_background(kiosk: Kiosk) -> bool:
+    # Remove the uploaded picture; return True when one was removed.
     if kiosk.background_image is None:
         return False
     kiosk.background_image = None
@@ -344,6 +347,7 @@ async def set_status(session: AsyncSession, ctx: Ctx, kiosk_id: str, status: str
 
 
 def parse_header(value: str | None) -> tuple[str, str] | None:
+    # Split an "Authorization: Kiosk id:secret" header, or return None.
     if not value or not value.startswith("Kiosk "):
         return None
     rest = value[len("Kiosk "):].strip()

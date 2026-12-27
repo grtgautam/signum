@@ -12,6 +12,7 @@
   var form = document.getElementById("register-wizard");
   if (!form) return;
 
+  // Default kiosk values for each business type; only names and text, no server rule.
   var TEMPLATES = {
     parking: { kiosk: "Parking kiosk 1", location: "Parking, Kaunas",
       context: "parking_plate", label: "Vehicle plate", max: "20.00",
@@ -41,6 +42,7 @@
       note: "Minutes is optional. Leave it empty unless the price is for a set time.",
       presets: [["", "", ""], ["", "", ""], ["", "", ""]] }
   };
+  // Human labels for the context type list in the review step.
   var CONTEXT_LABELS = {
     none: "Nothing extra", parking_plate: "Vehicle plate",
     order_number: "Order number", table: "Table number",
@@ -58,8 +60,10 @@
   var lastBusinessType = null;
   form.classList.add("wizard-on");
 
+  // Find a form field by its name attribute.
   function field(name) { return form.elements[name]; }
 
+  // Fill the kiosk fields and preset rows from the chosen business type.
   function applyTemplate() {
     var template = TEMPLATES[field("business_type").value] || TEMPLATES.other;
     if (!field("kiosk_name").value) field("kiosk_name").value = template.kiosk;
@@ -91,6 +95,7 @@
     lastBusinessType = field("business_type").value;
   }
 
+  // Build the step-5 review list from the current form values.
   function review() {
     var box = document.getElementById("wizard-review");
     if (!box) return;
@@ -158,6 +163,7 @@
     box.appendChild(list);
   }
 
+  // Show one wizard step, update the progress bar and move focus.
   function show(index, focus) {
     current = Math.max(0, Math.min(index, steps.length - 1));
     steps.forEach(function (step, i) { step.hidden = i !== current; });
@@ -184,6 +190,7 @@
     }
   }
 
+  // Check the browser validity rules of all fields on one step.
   function stepValid(index) {
     var inputs = steps[index].querySelectorAll("input, select");
     for (var i = 0; i < inputs.length; i++) {
@@ -202,6 +209,7 @@
   var emailChecked = "";
   var emailBusy = false;
 
+  // Show or clear the step-1 email error line.
   function showEmailError(message) {
     if (!emailError) return;
     emailError.textContent = message || "";
@@ -209,6 +217,7 @@
     if (emailInput) emailInput.setAttribute("aria-invalid", message ? "true" : "false");
   }
 
+  // Ask the server whether the email can be registered; a network error lets the form go on.
   function checkEmail() {
     var value = emailInput ? emailInput.value.trim() : "";
     if (!value) { showEmailError(""); return Promise.resolve(true); }

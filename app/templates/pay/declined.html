@@ -1,3 +1,4 @@
+{# Pay page for a declined payment. #}
 {% extends "base.html" %}
 {% block title %}{% if request.query_params.get('lang') == 'lt' %}Mokėjimas atmestas{% else %}Payment declined{% endif %} · Signum{% endblock %}
 {% block body_class %}page-public page-pay{% endblock %}

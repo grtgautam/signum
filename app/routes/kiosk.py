@@ -26,12 +26,14 @@ router = APIRouter()
 
 
 class ConnectBody(BaseModel):
+    """Request body for the kiosk connect step. Unknown fields are rejected."""
     model_config = ConfigDict(extra="forbid")
     kiosk_id: str = Field(min_length=4, max_length=16)
     secret: str = Field(min_length=8, max_length=80)
 
 
 class CodeBody(BaseModel):
+    """Request body for issuing a code at the kiosk. Unknown fields are rejected."""
     model_config = ConfigDict(extra="forbid")
     amount_minor: int = Field(gt=0, le=99_999_999)
     currency: str = Field(min_length=3, max_length=3, pattern="^[A-Z]{3}$")
@@ -53,6 +55,7 @@ class CodeBody(BaseModel):
 
 @router.get("/kiosk")
 async def connect_page(request: Request):
+    """The connect page: the kiosk enters its id and secret here."""
     return templates.TemplateResponse(request, "kiosk/connect.html", {"settings": get_settings()})
 
 
@@ -80,6 +83,7 @@ async def connect(request: Request, body: ConnectBody, session: AsyncSession = D
         return JSONResponse({"ok": False, "error": "This kiosk is not active."}, status_code=403)
 
     await session.commit()
+    # On success the page gets the names to show in the header.
     return JSONResponse(
         {"ok": True, "kiosk_name": auth.kiosk.name, "organisation": auth.organisation.name,
          "location": auth.location.name}
@@ -88,10 +92,13 @@ async def connect(request: Request, body: ConnectBody, session: AsyncSession = D
 
 @router.get("/kiosk/screen")
 async def screen(request: Request):
+    """The kiosk screen shell. kiosk.js fills it from /kiosk/api/me and issues codes."""
     return templates.TemplateResponse(request, "kiosk/screen.html", {"settings": get_settings()})
 
 
 async def _auth_or_error(request: Request, session: AsyncSession):
+    # Every kiosk API call carries the kiosk credential in the Authorization header.
+    # Returns (auth, None) on success, or (None, JSON error response) on failure.
     auth = await kiosks.authenticate(session, request.headers.get("Authorization"))
     if auth is None:
         # Failures only: a working kiosk polling every second must never
@@ -149,6 +156,7 @@ async def me(request: Request, session: AsyncSession = Depends(get_session)):
 async def create_code(
     request: Request, body: CodeBody, session: AsyncSession = Depends(get_session),
 ):
+    # Issue one signed payment code for the kiosk; retries with the same key return it.
     settings = get_settings()
     auth, error = await _auth_or_error(request, session)
     if error:
@@ -255,6 +263,7 @@ def _context_fields(row: PaymentRequest) -> dict:
 async def code_status(
     request: Request, request_id: str, session: AsyncSession = Depends(get_session),
 ):
+    # Poll one code: its live status, seconds left and context snapshot.
     auth, error = await _auth_or_error(request, session)
     if error:
         return error

@@ -119,6 +119,7 @@ def rate_key(value: str | None) -> str:
 
 
 def _as_day(day: date | datetime | str | None) -> date:
+    # Coerce a date, datetime, ISO text or None into a UTC date.
     if day is None:
         return datetime.now(timezone.utc).date()
     if isinstance(day, datetime):

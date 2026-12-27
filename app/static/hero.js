@@ -32,6 +32,7 @@
     status: root.getAttribute("data-status-format") || "Step {n} of {total}"
   };
 
+  // Stop the auto-advance timer.
   function stop() {
     if (timer) {
       clearInterval(timer);
@@ -39,6 +40,7 @@
     }
   }
 
+  // Show one slide and its dot; announce tells screen readers the step.
   function show(i, announce) {
     index = (i + slides.length) % slides.length;
     for (var n = 0; n < slides.length; n++) {
@@ -59,6 +61,7 @@
     }
   }
 
+  // Sync the pause/play button text with the current state.
   function updateToggle() {
     if (!toggleBtn) return;
     if (reduced.matches) {
@@ -74,6 +77,7 @@
     if (toggleText) toggleText.textContent = userPaused ? labels.play : labels.pause;
   }
 
+  // Restart or stop the timer based on pause, hover, focus and page visibility.
   function sync() {
     stop();
     updateToggle();
@@ -83,11 +87,13 @@
     }, DELAY);
   }
 
+  // Move to a slide and restart the timer.
   function go(i, announce) {
     show(i, announce);
     sync();
   }
 
+  // Hold or release auto-play on hover or focus.
   function setHeld(next) {
     if (held === next) return;
     held = next;

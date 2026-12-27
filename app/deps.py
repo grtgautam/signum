@@ -12,10 +12,12 @@ from .services import totp_auth
 from .settings import Settings, get_settings
 
 def settings_dep() -> Settings:
+    # FastAPI dependency that returns the settings.
     return get_settings()
 
 
 async def get_session_data(request: Request) -> sessions.Session | None:
+    # Read the signed session cookie from this request.
     return sessions.load(request, get_settings().session_secret)
 
 
@@ -24,6 +26,7 @@ async def current_user(
     session: AsyncSession = Depends(get_session),
     data: sessions.Session | None = Depends(get_session_data),
 ) -> User | None:
+    # Resolve the signed-in user; reject a cookie whose session version changed.
     if data is None:
         return None
     user = await session.get(User, data.user_id)
@@ -37,6 +40,7 @@ async def current_user(
 
 
 async def require_user(user: User | None = Depends(current_user)) -> User:
+    # 401 unless a valid user is signed in and the TOTP rules pass.
     if user is None:
         raise HTTPException(status_code=401, detail="sign in")
     if not totp_auth.session_allowed(user, get_settings()):

@@ -39,6 +39,7 @@
   var countdown = result.querySelector("[data-clear-countdown]");
   var cleared = document.querySelector("[data-staff-check-cleared]");
 
+  // Hide the result, clear the typed value, and optionally reset the form.
   function clear(resetForm) {
     result.hidden = true;
     result.textContent = "";

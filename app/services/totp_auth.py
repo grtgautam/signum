@@ -34,6 +34,7 @@ from ..settings import Settings
 
 
 def is_locked(user: User, now: datetime | None = None) -> bool:
+    # True while the account's TOTP lock is still active.
     if user.totp_locked_until is None:
         return False
     locked_until = user.totp_locked_until
@@ -82,6 +83,7 @@ async def register_failure(session: AsyncSession, user: User) -> bool:
 
 
 async def _register_success(session: AsyncSession, user: User) -> None:
+    # Reset the TOTP failure count and lock after a good code.
     await session.execute(
         update(User).where(User.id == user.id).values(
             totp_failed_attempts=0, totp_locked_until=None

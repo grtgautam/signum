@@ -1,3 +1,4 @@
+{# Pay page after the customer pressed "This is not mine": payment cancelled, no money taken. #}
 {% extends "base.html" %}
 {% block title %}{% if request.query_params.get('lang') == 'lt' %}Mokėjimas atšauktas{% else %}Payment cancelled{% endif %} · Signum{% endblock %}
 {% block body_class %}page-public page-pay{% endblock %}

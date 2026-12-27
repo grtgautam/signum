@@ -52,12 +52,15 @@
   var t = STR[pageLang];
 
   /* --- language carry (see header comment) --- */
+  // Read the language saved for this tab, or null.
   function storedLang() {
     try { return sessionStorage.getItem(LANG_STORE); } catch (e) { return null; }
   }
+  // Save the language for this tab only.
   function rememberLang(lang) {
     try { sessionStorage.setItem(LANG_STORE, lang); } catch (e) { /* private mode */ }
   }
+  // Reload this page as Lithuanian, keeping its query string and fragment.
   function reloadAsLt() {
     var url = new URL(window.location.href);
     url.searchParams.set("lang", "lt");
@@ -102,6 +105,7 @@
     var warned = false;
     var timer = null;
 
+    // Disable Pay and Cancel when the session has no time left.
     var lockControls = function () {
       ["paybutton", "cancelbutton"].forEach(function (id) {
         var button = document.getElementById(id);
@@ -109,6 +113,7 @@
       });
     };
 
+    // Draw the remaining time and show the 30-second warning.
     var render = function () {
       var left = Math.max(0, Math.ceil((deadline - performance.now()) / 1000));
       var minutes = Math.floor(left / 60);
@@ -141,6 +146,7 @@
   var payForm = document.querySelector("form[data-payform]");
   var cancelForm = document.querySelector("form[data-cancelform]");
   var decided = false;
+  // Disable both buttons and change the text of the one that was pressed.
   var lockBoth = function (text, keepId) {
     ["paybutton", "cancelbutton"].forEach(function (id) {
       var button = document.getElementById(id);

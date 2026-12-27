@@ -83,6 +83,7 @@ class Issued:
 
 
 def address_for(base_url: str, payload: str, signature: bytes) -> str:
+    # Build the /pay/<payload>.<signature> address for a signed code.
     return (
         f"{base_url.rstrip('/')}/pay/"
         f"{payload_mod.b64e(payload.encode())}.{payload_mod.b64e(signature)}"
@@ -171,6 +172,7 @@ def _issued_from_row(row: PaymentRequest, settings: Settings, *, replayed: bool)
 
 
 async def _find_idempotent(session, kiosk_id, key_hash):
+    # Find the row already issued with this kiosk and idempotency key.
     return (
         await session.execute(
             select(PaymentRequest).where(
@@ -182,6 +184,7 @@ async def _find_idempotent(session, kiosk_id, key_hash):
 
 
 def _check_replay_matches(row, *, amount_minor, description, snapshot):
+    # Refuse a retry whose details differ from the first request.
     same_context = (
         (row.context_type, row.context_value)
         == (snapshot.context_type, snapshot.context_value)
@@ -398,6 +401,7 @@ class Refusal:
 
     @property
     def detail_or_reason(self) -> str:
+        # The specific refusal detail, or the coarse reason.
         return self.detail or self.reason
 
 
@@ -642,6 +646,7 @@ async def open_address(
 
 
 async def session_request(session: AsyncSession, session_token: str | None) -> PaymentRequest | None:
+    # The live scanned or paying request for this payment-session cookie.
     if not session_token:
         return None
     return (
@@ -1111,6 +1116,7 @@ async def pay(
 
 
 async def transaction_of(session: AsyncSession, request_id: str) -> Transaction | None:
+    # The transaction row of a payment request, or None.
     return (
         await session.execute(
             select(Transaction).where(Transaction.payment_request_id == request_id)
