@@ -130,11 +130,12 @@ async def test_seed_operator_is_separate_from_demo_owners(client):
     assert krantas.is_demo and not krantas.is_operator
     assert operator.is_operator and not operator.is_demo
     assert not operator.totp_demo_exempt
-    assert demo["operator"]["password"] != PASSWORD
+    assert demo["operator"]["password"] != module.PASSWORD
     assert all(m.user_id != operator.id for m in memberships)
 
-    # The public demo password signs into the demo, never into /ops.
-    response = await signin(client, "owner@krantas.test", PASSWORD)
+    # The public demo password (leaving out the new complexity rule) signs
+    # into the demo, never into /ops.
+    response = await signin(client, "owner@krantas.test", module.PASSWORD)
     assert response.headers["location"] == "/app"
     assert (await client.get("/ops")).status_code == 403
     await signout(client)

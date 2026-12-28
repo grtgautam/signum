@@ -89,6 +89,7 @@ def register_data(email: str, *, kiosk: bool = False) -> dict:
     data = {
         "email": email, "password": PASSWORD, "org_name": "Fresh Org, UAB",
         "business_type": "other", "location_name": "Main location",
+        "agree_terms": "1",
     }
     if kiosk:
         data.update({"create_kiosk": "1", "kiosk_name": "Kiosk 1"})

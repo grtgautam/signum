@@ -9,7 +9,7 @@ import segno
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..db import get_session
@@ -303,9 +303,25 @@ async def code_status(
         # payment session outlives the QR window.
         status = "session-timeout"
     elif status == "issued" and remaining == 0:
-        # Nobody scanned it in time. The row only flips to expired when a late
-        # scan arrives, so report the effective status here instead of leaving
-        # the screen to guess from the countdown.
+        # Nobody scanned it in time. Flip the row once and record the expiry,
+        # so the security log shows an unused code that ran out.
+        flipped = (
+            await session.execute(
+                update(PaymentRequest)
+                .where(PaymentRequest.id == row.id, PaymentRequest.status == "issued")
+                .values(status="expired")
+                .execution_options(synchronize_session=False)
+            )
+        ).rowcount
+        if flipped:
+            await events.log(
+                session, type=events.CODE_EXPIRED,
+                organisation_id=row.organisation_id,
+                kiosk_id_verified=row.kiosk_id,
+                source_address=client_address(request),
+                secret=get_settings().session_secret,
+            )
+            await session.commit()
         status = "expired"
     if status in ("cancelled", "session-timeout"):
         # Terminal and not paid: the plate/order leaves with the code.
@@ -350,6 +366,15 @@ async def cancel_code(
     if outcome.kind == "unknown":
         return JSONResponse({"error": "Not found."}, status_code=404)
     if outcome.kind in ("cancelled", "already-cancelled"):
+        if outcome.kind == "cancelled":
+            await events.log(
+                session, type=events.KIOSK_CANCELLED,
+                organisation_id=auth.kiosk.organisation_id,
+                kiosk_id_verified=auth.kiosk.id,
+                source_address=client_address(request),
+                secret=get_settings().session_secret,
+            )
+            await session.commit()
         return JSONResponse(
             {"ok": True, "status": "cancelled",
              "already": outcome.kind == "already-cancelled"}

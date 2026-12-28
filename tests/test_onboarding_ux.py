@@ -93,7 +93,8 @@ async def test_register_error_reopens_its_step_with_answers_kept(client):
     bad = await client.post(
         "/register",
         data={
-            "csrf": csrf(page.text), "email": "kept@example.test",
+            "csrf": csrf(page.text), "agree_terms": "1",
+            "email": "kept@example.test",
             "password": PASSWORD, "org_name": "Kept, UAB",
             "business_type": "cafe", "location_name": "Cafe, Kaunas",
             "create_kiosk": "1", "kiosk_name": "My cafe kiosk",
@@ -179,7 +180,8 @@ async def test_register_kiosk_secret_screen_tools_connect_steps_and_gate(client)
     response = await client.post(
         "/register",
         data={
-            "csrf": csrf(page.text), "email": "secret@example.test",
+            "csrf": csrf(page.text), "agree_terms": "1",
+            "email": "secret@example.test",
             "password": PASSWORD, "org_name": "Secret, UAB",
             "business_type": "parking", "location_name": "Parking, Kaunas",
             "create_kiosk": "1", "kiosk_name": "Gate kiosk",

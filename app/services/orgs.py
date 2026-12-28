@@ -220,9 +220,12 @@ async def _create_registration(
         if not 1 <= len(kiosk_name) <= 120:
             raise RegistrationError("The kiosk name must be 1 to 120 characters.")
         first_kiosk = {**first_kiosk, "name": kiosk_name}
-    problem = passwords.check_strength(password)
-    if problem:
-        raise RegistrationError(problem)
+    # Seeded demo accounts use the public, labelled demo password; every
+    # password chosen through a form must meet the strength rule.
+    if not allow_reserved_demo:
+        problem = passwords.check_strength(password)
+        if problem:
+            raise RegistrationError(problem)
 
     org = Organisation(id=new_id(), name=org_name, status="active")
     if logo is not None:

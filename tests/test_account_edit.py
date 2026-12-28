@@ -11,7 +11,7 @@ from conftest import PASSWORD, csrf, first_location, make_org, signin, signin_at
 
 from app.models import User
 
-NEW_PASSWORD = "a much longer passphrase 2026"
+NEW_PASSWORD = "A much longer passphrase 2026!"
 OLD_USER = "owner@example.test"
 
 

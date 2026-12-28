@@ -63,6 +63,27 @@
   // Find a form field by its name attribute.
   function field(name) { return form.elements[name]; }
 
+  // Mirror the server password rule so a weak password is caught before POST.
+  var passwordInput = field("password");
+  function passwordProblem(value) {
+    if (!value) return "";
+    if (value.length < 12) return "Use at least 12 characters.";
+    var hasLower = /[a-z]/.test(value);
+    var hasUpper = /[A-Z]/.test(value);
+    var hasNumber = /[0-9]/.test(value);
+    var hasSymbol = /[^A-Za-z0-9\s]/.test(value);
+    if (!(hasLower && hasUpper && hasNumber && hasSymbol)) {
+      return "Use at least 12 characters, with an uppercase letter, a lowercase letter, a number and a symbol.";
+    }
+    return "";
+  }
+  // Set or clear the inline password message as the user types.
+  function validatePassword() {
+    if (!passwordInput) return;
+    passwordInput.setCustomValidity(passwordProblem(passwordInput.value || ""));
+  }
+  if (passwordInput) passwordInput.addEventListener("input", validatePassword);
+
   // Fill the kiosk fields and preset rows from the chosen business type.
   function applyTemplate() {
     var template = TEMPLATES[field("business_type").value] || TEMPLATES.other;
@@ -93,6 +114,45 @@
       if (durations[index]) durations[index].value = preset[2] || "";
     });
     lastBusinessType = field("business_type").value;
+    validateKioskLabels();
+  }
+
+  // Mirror the server rules for the context and preset labels, so a
+  // boundary mistake shows at the field before the form is posted.
+  function validateContextLabel() {
+    var input = field("context_label");
+    var kindField = field("context_type");
+    if (!input || !kindField) return;
+    var template = TEMPLATES[field("business_type").value] || TEMPLATES.other;
+    var value = input.value.trim();
+    var problem = "";
+    if (kindField.value === "custom" && !value && !template.label) {
+      problem = "Enter a label for what the customer enters, for example Locker number.";
+    } else if (value.length > 40) {
+      problem = "The context label must be at most 40 characters.";
+    }
+    input.setCustomValidity(problem);
+  }
+  function validatePresetLabels() {
+    var labels = form.querySelectorAll(".preset-label");
+    var amounts = form.querySelectorAll(".preset-amount");
+    var durations = form.querySelectorAll(".preset-duration");
+    Array.prototype.forEach.call(labels, function (label, index) {
+      var amount = amounts[index] ? amounts[index].value.trim() : "";
+      var duration = durations[index] ? durations[index].value.trim() : "";
+      var name = label.value.trim();
+      var problem = "";
+      if (!name && (amount || duration)) {
+        problem = "Preset " + (index + 1) + " needs a label.";
+      } else if (name && !amount) {
+        problem = "Preset " + (index + 1) + " needs an amount.";
+      }
+      label.setCustomValidity(problem);
+    });
+  }
+  function validateKioskLabels() {
+    validateContextLabel();
+    validatePresetLabels();
   }
 
   // Build the step-5 review list from the current form values.
@@ -120,7 +180,7 @@
     var rows = [
       ["Account email", field("email").value || "—"],
       ["Password", field("password").value
-        ? "Typed (at least 12 characters)"
+        ? "Typed (at least 12 characters, with uppercase, lowercase, number and symbol)"
         : "Not typed yet — go back to step 1 and type it"],
       ["Organisation", (field("org_name").value || "—") + " (" + typeLabel + ")"],
       ["Logo", logo && logo.files && logo.files.length
@@ -192,6 +252,8 @@
 
   // Check the browser validity rules of all fields on one step.
   function stepValid(index) {
+    if (index === 0) validatePassword();
+    if (index === 3) validateKioskLabels();
     var inputs = steps[index].querySelectorAll("input, select");
     for (var i = 0; i < inputs.length; i++) {
       if (!inputs[i].checkValidity()) {
@@ -285,13 +347,22 @@
   TEMPLATE_FIELDS.forEach(function (name) {
     var input = field(name);
     if (!input) return;
-    input.addEventListener("input", function () { kioskEdited = true; });
-    input.addEventListener("change", function () { kioskEdited = true; });
+    input.addEventListener("input", function () {
+      kioskEdited = true;
+      validateKioskLabels();
+    });
+    input.addEventListener("change", function () {
+      kioskEdited = true;
+      validateKioskLabels();
+    });
   });
   Array.prototype.forEach.call(
     form.querySelectorAll(".preset-label, .preset-amount, .preset-duration"),
     function (input) {
-      input.addEventListener("input", function () { kioskEdited = true; });
+      input.addEventListener("input", function () {
+        kioskEdited = true;
+        validateKioskLabels();
+      });
     }
   );
 
@@ -329,6 +400,15 @@
   }
   document.getElementById("kiosk-fields").hidden =
     !document.getElementById("create-kiosk").checked;
+  /* A server error message clears as soon as the user changes an answer,
+     so a fixed field never leaves a stale error on screen. */
+  var errorBox = document.querySelector("[data-register-error-box]");
+  if (errorBox) {
+    form.addEventListener("input", function () { errorBox.hidden = true; });
+    form.addEventListener("change", function () { errorBox.hidden = true; });
+  }
+  validatePassword();
+  validateKioskLabels();
   var initial = parseInt(form.getAttribute("data-initial-step") || "1", 10);
   show(isNaN(initial) ? 0 : initial - 1, hasError);
 })();

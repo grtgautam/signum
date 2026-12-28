@@ -29,7 +29,8 @@ DUPLICATE_MESSAGE = "This email is already registered. Sign in instead."
 def register_data(email: str, **extra) -> dict:
     return {
         "email": email, "password": PASSWORD, "org_name": "Neo Org, UAB",
-        "business_type": "other", "location_name": "Main location", **extra,
+        "business_type": "other", "location_name": "Main location",
+        "agree_terms": "1", **extra,
     }
 
 

@@ -20,7 +20,7 @@ async def test_sec_09_session_cookie_flags(client):
     await make_org()
     # Password step: only the pending TOTP cookie, no session yet.
     pending = await signin_attempt(
-        client, "owner@example.test", "correct horse battery staple", follow_redirects=False
+        client, "owner@example.test", "Correct-Horse-Battery-9!", follow_redirects=False
     )
     assert pending.headers["location"] == "/signin/totp"
     # The session cookie is only cleared, never issued, at this step.

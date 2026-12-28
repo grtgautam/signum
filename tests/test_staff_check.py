@@ -241,7 +241,8 @@ async def test_register_wizard_saves_parking_durations(client, db):
     response = await client.post(
         "/register",
         data={
-            "csrf": csrf(page.text), "email": "wizard-check@example.test",
+            "csrf": csrf(page.text), "agree_terms": "1",
+            "email": "wizard-check@example.test",
             "password": PASSWORD, "org_name": "Wizard Parking, UAB",
             "business_type": "parking", "location_name": "Parking, Kaunas",
             "create_kiosk": "1", "kiosk_name": "Parking kiosk 1",

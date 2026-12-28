@@ -7,7 +7,12 @@
 <main class="auth-page">
   <div class="auth-split">
     <section class="auth-panel">
-      {% if error %}<div class="banner banner-danger" role="alert">{{ error }}</div>{% endif %}
+      {% if error %}
+      <div data-register-error-box>
+        <div class="banner banner-danger" role="alert">{{ error }}</div>
+        <p class="auth-note">Your other answers are kept. For safety, type your password again and re-choose any logo before you submit.</p>
+      </div>
+      {% endif %}
 
       <form class="auth-card" id="register-wizard" method="post" action="/register" enctype="multipart/form-data"
             data-initial-step="{{ initial_step | default(1) }}" data-has-error="{{ '1' if error else '' }}">
@@ -28,7 +33,8 @@
           <p class="auth-error" id="email-error" role="alert" data-email-error
              {% if not (error and (initial_step | default(1)) == 1) %}hidden{% endif %}>{% if error and (initial_step | default(1)) == 1 %}{{ error }}{% endif %}</p>
           <label class="field"><span>Password (at least 12 characters)</span>
-            <input type="password" name="password" required minlength="12" autocomplete="new-password"></label>
+            <input type="password" name="password" required minlength="12" autocomplete="new-password" aria-describedby="password-rule"></label>
+          <p class="auth-note" id="password-rule">Use at least 12 characters, with an uppercase letter, a lowercase letter, a number and a symbol.</p>
           <p class="auth-note">The password protects your account. After creation you must set up an authenticator app before the dashboard opens.</p>
           <div class="banner banner-warn auth-warn" role="note">
             <strong>Check this email twice.</strong> No email password reset yet — use an email you control.
@@ -98,6 +104,7 @@
             <p class="auth-note">You start on the <strong>Free</strong> plan label. Pricing is a proposal only; no billing is connected.</p>
             <p class="auth-note">Next: save the kiosk secret if you made one, then mandatory two-factor setup and recovery codes.</p>
           </div>
+          <label class="check"><input type="checkbox" name="agree_terms" value="1" id="agree-terms" required {% if values.get('agree_terms') %}checked{% endif %}> I agree to the <a href="/terms" target="_blank" rel="noopener">Terms of use</a></label>
           <button class="btn btn-primary wide" type="submit">Create organisation account</button>
         </fieldset>
 
@@ -106,12 +113,11 @@
           <button class="btn btn-primary" type="button" id="wizard-next">Continue</button>
         </div>
         <p class="auth-alt">Already registered? <a href="/signin">Sign in</a></p>
-        <p class="auth-note">By creating an account you agree to the <a href="/terms">Terms</a>.</p>
       </form>
     </section>
   </div>
 </main>
 
 {% include "public/_footer.html" %}
-<script src="/static/register_wizard.js?v=5"></script>
+<script src="/static/register_wizard.js?v=6"></script>
 {% endblock %}

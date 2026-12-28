@@ -28,6 +28,7 @@ async def _rerender_register(client, business_type):
         "/register",
         data={
             "csrf": csrf(page.text),
+            "agree_terms": "1",
             "email": "not-an-email",
             "password": PASSWORD,
             "org_name": "Test, UAB",
@@ -141,7 +142,8 @@ async def test_register_email_check_endpoint_and_inline_hook(client):
     final = await client.post(
         "/register",
         data={
-            "csrf": token, "email": "taken@example.test", "password": PASSWORD,
+            "csrf": token, "agree_terms": "1",
+            "email": "taken@example.test", "password": PASSWORD,
             "org_name": "Duplicate, UAB", "business_type": "cafe",
             "location_name": "Cafe, Kaunas",
         },

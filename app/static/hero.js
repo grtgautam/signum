@@ -1,6 +1,7 @@
 /* Homepage steps slideshow: one step at a time, no library.
  * Auto-advance 6 s, pausing on hover and focus. Pause/play, arrows,
  * dots, left/right keys, touch swipe and reduced-motion support.
+ * Reduced motion starts paused; the button can turn auto-play on.
  */
 (function () {
   "use strict";
@@ -22,11 +23,13 @@
   var timer = null;
   var held = false;
   var userPaused = false;
+  var autoOn = false;
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   var labels = {
     pause: root.getAttribute("data-label-pause") || "Pause",
     play: root.getAttribute("data-label-play") || "Play",
     reduced: root.getAttribute("data-label-reduced") || "Auto-play off",
+    autoOn: root.getAttribute("data-label-auto-on") || "Auto-play on",
     pauseAria: root.getAttribute("data-label-pause-aria") || "Pause slideshow",
     playAria: root.getAttribute("data-label-play-aria") || "Play slideshow",
     status: root.getAttribute("data-status-format") || "Step {n} of {total}"
@@ -61,14 +64,15 @@
     }
   }
 
-  // Sync the pause/play button text with the current state.
+  // Sync the pause/play button text with the current state. With reduced
+  // motion the button stays usable and turns auto-play on only on request.
   function updateToggle() {
     if (!toggleBtn) return;
     if (reduced.matches) {
-      toggleBtn.disabled = true;
-      toggleBtn.setAttribute("aria-pressed", "true");
-      toggleBtn.setAttribute("aria-label", labels.reduced);
-      if (toggleText) toggleText.textContent = labels.reduced;
+      toggleBtn.disabled = false;
+      toggleBtn.setAttribute("aria-pressed", String(autoOn));
+      toggleBtn.setAttribute("aria-label", autoOn ? labels.pauseAria : labels.playAria);
+      if (toggleText) toggleText.textContent = autoOn ? labels.autoOn : labels.reduced;
       return;
     }
     toggleBtn.disabled = false;
@@ -81,7 +85,8 @@
   function sync() {
     stop();
     updateToggle();
-    if (reduced.matches || document.hidden || userPaused || held) return;
+    if (document.hidden || held) return;
+    if (reduced.matches ? !autoOn : userPaused) return;
     timer = setInterval(function () {
       show(index + 1, false);
     }, DELAY);
@@ -119,10 +124,14 @@
   }
   if (toggleBtn) {
     toggleBtn.addEventListener("click", function () {
-      userPaused = !userPaused;
-      /* An explicit Play also clears the hover/focus hold until the
+      if (reduced.matches) {
+        autoOn = !autoOn;
+      } else {
+        userPaused = !userPaused;
+      }
+      /* An explicit play also clears the hover/focus hold until the
          pointer or focus leaves and comes back. */
-      if (!userPaused) held = false;
+      if (reduced.matches ? autoOn : !userPaused) held = false;
       sync();
     });
   }
@@ -178,10 +187,17 @@
 
   document.addEventListener("visibilitychange", sync);
 
+  // A change of the system motion setting goes back to that setting's default.
+  function onReducedChange() {
+    userPaused = false;
+    autoOn = false;
+    held = false;
+    sync();
+  }
   if (reduced.addEventListener) {
-    reduced.addEventListener("change", sync);
+    reduced.addEventListener("change", onReducedChange);
   } else if (reduced.addListener) {
-    reduced.addListener(sync);
+    reduced.addListener(onReducedChange);
   }
 
   show(0, false);

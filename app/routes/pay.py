@@ -30,7 +30,7 @@ from ..ids import result_token, result_token_valid
 from ..models import Kiosk, Location, Organisation, SigningKey, Transaction
 from ..security import keys, limits
 from ..security.ip import client_address
-from ..services import kiosk_context, payments
+from ..services import events, kiosk_context, payments
 from ..settings import get_settings
 from ..templating import templates
 
@@ -305,6 +305,18 @@ async def payment_submit(
             return _holder_refusal(request, detail)
         return refusal(request, "used", "already-handled")
 
+    if outcome.kind == "declined":
+        # A declined payment is a security-relevant money event; show it
+        # in the security log as well as in Transactions.
+        await events.log(
+            session, type=events.PAYMENT_DECLINED,
+            organisation_id=request_row.organisation_id,
+            kiosk_id_verified=request_row.kiosk_id,
+            source_address=client_address(request),
+            secret=settings.session_secret,
+        )
+        await session.commit()
+
     # The receipt is reached with a short-lived signed token, not the cookie.
     token = result_token(settings.session_secret, request_row.id)
     response = RedirectResponse(f"/pay/result/{request_row.id}?t={token}", status_code=303)
@@ -349,6 +361,15 @@ async def payment_cancel(
         return refusal(request, "unknown", "unknown", status_code=400)
     outcome = await payments.cancel_session(session, request.cookies.get("psess"))
     if outcome.kind in ("cancelled", "already-cancelled"):
+        if outcome.kind == "cancelled" and outcome.request is not None:
+            await events.log(
+                session, type=events.PAYMENT_CANCELLED,
+                organisation_id=outcome.request.organisation_id,
+                kiosk_id_verified=outcome.request.kiosk_id,
+                source_address=client_address(request),
+                secret=get_settings().session_secret,
+            )
+            await session.commit()
         return await _cancelled_page(request, session, outcome.request)
     if outcome.kind == "unknown":
         return templates.TemplateResponse(

@@ -27,7 +27,7 @@ from ..security import limits, passwords, sessions
 from ..security import totp as totp_security
 from ..security.ip import client_address
 from ..security.sessions import CsrfError
-from ..services import audit, kiosk_context, kiosks, orgs, screen, totp_auth
+from ..services import audit, events, kiosk_context, kiosks, orgs, screen, totp_auth
 from ..settings import get_settings
 from ..templating import form_page, templates
 
@@ -140,6 +140,8 @@ def _register_step(error: str | None) -> int:
     """Which wizard step an error belongs to, so the form reopens there
     with the typed answers kept instead of always restarting at step 1."""
     text = (error or "").lower()
+    if "terms" in text:
+        return 5
     if any(word in text for word in ("email", "password", "account")):
         return 1
     if any(word in text for word in (
@@ -246,6 +248,7 @@ async def register_submit(
         )
     }
     values["create_kiosk"] = text("create_kiosk") in {"1", "on", "true"}
+    values["agree_terms"] = text("agree_terms") in {"1", "on", "true"}
     values["preset_labels"] = [v for v in form.getlist("preset_label")
                                if isinstance(v, str)]
     values["preset_amounts"] = [v for v in form.getlist("preset_amount")
@@ -258,6 +261,13 @@ async def register_submit(
         return _register_page(
             request, values=values, status_code=429,
             error="Too many registrations from this address. Try again later.",
+        )
+
+    if not values["agree_terms"]:
+        # The terms checkbox is mandatory; nothing is created without it.
+        return _register_page(
+            request, values=values, status_code=400,
+            error="Tick the box to agree to the Terms of use.",
         )
 
     business_type = values["business_type"].strip().lower() or "other"
@@ -400,7 +410,11 @@ async def signin_submit(
     if user is None or not await passwords.verify_password_async(user.password_hash, password):
         if user is not None:
             passwords.register_failure(user, settings.login_max_failures, settings.login_lock_minutes)
-            await session.commit()
+        await events.log_account(
+            session, type=events.SIGNIN_FAILED, user=user,
+            source_address=client_address(request), secret=settings.session_secret,
+        )
+        await session.commit()
         return form_page(
             request, "auth/signin.html", {"settings": settings, "error": generic, "next": next_path},
             status_code=400,
@@ -595,6 +609,11 @@ async def totp_submit(
             status_code=423,
         )
     if not await totp_auth.check_code(session, user, code, settings):
+        await events.log_account(
+            session, type=events.TOTP_FAILED, user=user,
+            source_address=client_address(request), secret=settings.session_secret,
+            organisation_id=pending.organisation_id,
+        )
         await session.commit()
         return form_page(
             request, "auth/totp.html",
@@ -696,6 +715,13 @@ async def totp_setup_confirm(
     try:
         codes = await totp_auth.confirm_pending(session, user, code, settings)
     except totp_auth.EnrolmentError as exc:
+        if "not correct" in str(exc).lower():
+            # A wrong code at first-time setup is an account security event too.
+            await events.log_account(
+                session, type=events.TOTP_FAILED, user=user,
+                source_address=client_address(request), secret=settings.session_secret,
+                organisation_id=pending.organisation_id,
+            )
         await session.commit()
         locked = totp_auth.is_locked(user)
         return _refresh_setup_pending(

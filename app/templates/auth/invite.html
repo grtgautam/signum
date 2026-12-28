@@ -21,7 +21,8 @@
         {% else %}
           <p class="muted small">Choose a password for {{ invitation.email }}. After that, mandatory two-factor authentication is set up before the console opens; every later sign-in needs the password and an authenticator code.</p>
           <label class="field"><span>Password (at least 12 characters)</span>
-            <input type="password" name="password" required minlength="12" autocomplete="new-password"></label>
+            <input type="password" name="password" required minlength="12" autocomplete="new-password" aria-describedby="invite-password-rule"></label>
+          <p class="muted small" id="invite-password-rule">Use at least 12 characters, with an uppercase letter, a lowercase letter, a number and a symbol.</p>
         {% endif %}
         <button class="btn btn-primary wide" type="submit">Accept invitation</button>
       </form>

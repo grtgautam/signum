@@ -71,7 +71,8 @@ async def test_register_wizard_parking_kiosk_logo_and_totp(client, db):
     response = await client.post(
         "/register",
         data={
-            "csrf": csrf(page.text), "email": "wizard@example.test",
+            "csrf": csrf(page.text), "agree_terms": "1",
+            "email": "wizard@example.test",
             "password": PASSWORD, "org_name": "Wizard Parking, UAB",
             "business_type": "parking", "location_name": "Parking, Kaunas",
             "location_address": "Savanoriu 1", "create_kiosk": "1",
@@ -123,7 +124,8 @@ async def test_register_wizard_skip_kiosk_and_bad_preset_creates_nothing(client,
     bad = await client.post(
         "/register",
         data={
-            "csrf": csrf(page.text), "email": "badpreset@example.test",
+            "csrf": csrf(page.text), "agree_terms": "1",
+            "email": "badpreset@example.test",
             "password": PASSWORD, "org_name": "Bad, UAB",
             "business_type": "cafe", "location_name": "Cafe",
             "create_kiosk": "1", "kiosk_name": "Cafe kiosk 1",
@@ -143,7 +145,8 @@ async def test_register_wizard_skip_kiosk_and_bad_preset_creates_nothing(client,
     big = await client.post(
         "/register",
         data={
-            "csrf": csrf(page.text), "email": "biglogo@example.test",
+            "csrf": csrf(page.text), "agree_terms": "1",
+            "email": "biglogo@example.test",
             "password": PASSWORD, "org_name": "Big, UAB",
             "business_type": "cafe", "location_name": "Cafe",
         },

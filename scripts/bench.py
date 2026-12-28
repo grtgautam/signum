@@ -55,7 +55,7 @@ async def make_kiosk(name: str):
     async with SessionLocal() as session:
         user, org = await orgs.register(
             session, org_name="Bench, UAB", email=f"bench{int(time.time())}@example.test",
-            password="correct horse battery staple", location_name="Bench location",
+            password="Correct-Horse-Battery-9!", location_name="Bench location",
             settings=get_settings(),
         )
         ctx = await access.resolve(session, user, org.id)

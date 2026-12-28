@@ -21,7 +21,7 @@ from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..ids import new_id
-from ..models import SecurityEvent
+from ..models import Membership, SecurityEvent
 from ..security.ip import HASH_TTL, source_hash
 
 # Events themselves are kept for a year; the source hash inside them only
@@ -48,6 +48,13 @@ KIOSK_DISABLED = "kiosk_disabled"
 KIOSK_REVOKED = "kiosk_revoked"
 RATE_LIMITED = "rate_limited"
 SECOND_DEVICE = "code_second_device"
+# Account and payment-lifecycle events added for the review fixes.
+SIGNIN_FAILED = "signin_failed"
+TOTP_FAILED = "totp_failed"
+CODE_EXPIRED = "code_expired_unused"
+PAYMENT_CANCELLED = "payment_cancelled"
+KIOSK_CANCELLED = "kiosk_cancelled"
+PAYMENT_DECLINED = "payment_declined"
 
 REASONS = {
     BAD_SIGNATURE: "bad-signature",
@@ -71,6 +78,12 @@ LABELS = {
     KIOSK_DISABLED: "Disabled kiosk",
     KIOSK_REVOKED: "Revoked kiosk",
     RATE_LIMITED: "Rate limited",
+    SIGNIN_FAILED: "Failed sign-in",
+    TOTP_FAILED: "Wrong sign-in code",
+    CODE_EXPIRED: "Code expired unused",
+    PAYMENT_CANCELLED: "Payment cancelled on the phone",
+    KIOSK_CANCELLED: "Code cancelled at the kiosk",
+    PAYMENT_DECLINED: "Payment declined",
 }
 
 # Plain words for the dashboard. "No payment was taken" is qualified where an
@@ -123,6 +136,29 @@ PLAIN = {
     RATE_LIMITED: (
         "A kiosk asked for codes too quickly, so this request was refused. "
         "No code was issued and no payment was taken."
+    ),
+    SIGNIN_FAILED: (
+        "Someone entered a wrong password for an account in this organisation, "
+        "so no session was opened. No payment was taken."
+    ),
+    TOTP_FAILED: (
+        "Someone entered a wrong authenticator code after the password step, "
+        "so no session was opened. No payment was taken."
+    ),
+    CODE_EXPIRED: (
+        "A payment code ran out of time on the kiosk screen before anyone "
+        "scanned it. No payment was taken."
+    ),
+    PAYMENT_CANCELLED: (
+        "The customer pressed “Not mine” on the phone, so this payment was "
+        "cancelled before paying. No payment was taken."
+    ),
+    KIOSK_CANCELLED: (
+        "The kiosk screen cancelled this payment code before it was paid. "
+        "No payment was taken."
+    ),
+    PAYMENT_DECLINED: (
+        "The payment gateway declined this payment. No payment was taken."
     ),
 }
 
@@ -238,3 +274,36 @@ async def log(
     )
     session.add(event)
     return event
+
+
+async def log_account(
+    session: AsyncSession, *, type: str, user,
+    source_address: str | None = None, secret: str | bytes | None = None,
+    organisation_id: str | None = None,
+) -> None:
+    """Log one account event for one organisation, or every organisation of the user."""
+    if organisation_id:
+        org_ids = [organisation_id]
+    elif user is not None:
+        org_ids = list(
+            (
+                await session.execute(
+                    select(Membership.organisation_id).where(
+                        Membership.user_id == user.id,
+                        Membership.deactivated_at.is_(None),
+                    )
+                )
+            ).scalars()
+        )
+    else:
+        org_ids = []
+    org_ids = list(dict.fromkeys(org_ids))
+    if not org_ids:
+        # No organisation to show it to; keep the platform-level event.
+        await log(session, type=type, source_address=source_address, secret=secret)
+        return
+    for org_id in org_ids:
+        await log(
+            session, type=type, organisation_id=org_id,
+            source_address=source_address, secret=secret,
+        )

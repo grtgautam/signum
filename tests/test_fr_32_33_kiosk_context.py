@@ -13,7 +13,7 @@ from sqlalchemy import func, select
 
 from conftest import csrf, first_location, kiosk_headers, make_org, signin
 
-PASSWORD = "correct horse battery staple"
+PASSWORD = "Correct-Horse-Battery-9!"
 MISSING = object()
 
 

@@ -6,7 +6,7 @@ from PIL import Image
 
 from conftest import csrf, enrol_kiosk, first_location, make_org, signin
 
-PASSWORD = "correct horse battery staple"
+PASSWORD = "Correct-Horse-Battery-9!"
 
 
 def logo_bytes(fmt="PNG", mode="RGBA") -> bytes:

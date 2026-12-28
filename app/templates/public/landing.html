@@ -44,6 +44,7 @@
            aria-label="{% if lang == 'lt' %}Kaip vyksta mokėjimas{% else %}How a payment works{% endif %}"
            data-label-pause="{% if lang == 'lt' %}Pauzė{% else %}Pause{% endif %}"
            data-label-play="{% if lang == 'lt' %}Leisti{% else %}Play{% endif %}"
+           data-label-auto-on="{% if lang == 'lt' %}Automatinis keitimas įjungtas{% else %}Auto-play on{% endif %}"
            data-label-reduced="{% if lang == 'lt' %}Automatinis keitimas išjungtas{% else %}Auto-play off{% endif %}"
            data-label-pause-aria="{% if lang == 'lt' %}Pristabdyti skaidrių keitimą{% else %}Pause slideshow{% endif %}"
            data-label-play-aria="{% if lang == 'lt' %}Leisti skaidrių keitimą{% else %}Play slideshow{% endif %}"
@@ -227,5 +228,5 @@
   </section>
 </main>
 {% include "public/_footer.html" %}
-<script src="/static/hero.js?v=3" defer></script>
+<script src="/static/hero.js?v=4" defer></script>
 {% endblock %}

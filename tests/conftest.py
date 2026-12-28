@@ -36,7 +36,7 @@ from app.services import orgs  # noqa: E402
 from app.settings import get_settings  # noqa: E402
 
 BASE = "http://localhost:8000"
-PASSWORD = "correct horse battery staple"
+PASSWORD = "Correct-Horse-Battery-9!"
 
 # Mandatory TOTP: the helpers below complete the real second step --
 # forced setup for a new account, a recovery code for an enrolled one
@@ -219,7 +219,9 @@ async def signout(client: httpx.AsyncClient):
 async def register_attempt(client: httpx.AsyncClient, **data):
     """Registration password step only; no TOTP setup completed."""
     token = await form_csrf(client, "/register")
-    return await client.post("/register", data={**data, "csrf": token}, follow_redirects=False)
+    # The terms checkbox is mandatory; a test can override it with agree_terms="".
+    payload = {"agree_terms": "1", **data, "csrf": token}
+    return await client.post("/register", data=payload, follow_redirects=False)
 
 
 async def register(client: httpx.AsyncClient, **data):

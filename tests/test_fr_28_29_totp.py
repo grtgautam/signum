@@ -655,8 +655,8 @@ async def test_password_change_revokes_old_cookie(client, db):
     page = await client.get("/app/me/password")
     changed = await client.post(
         "/app/me/password",
-        data={"current": PASSWORD, "new": "a new long password 123",
-              "again": "a new long password 123", "csrf": csrf(page.text)},
+        data={"current": PASSWORD, "new": "A new long password 123!",
+              "again": "A new long password 123!", "csrf": csrf(page.text)},
     )
     assert changed.status_code == 200
     assert (await client.get("/app")).status_code == 200
