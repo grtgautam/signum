@@ -28,7 +28,7 @@ from app.models import (
 from app.security import limits, passwords, sessions as session_security
 from app.security import totp as totp_security
 from app.settings import get_settings
-from test_staff_check import add_location, add_payment, setup_org
+from test_staff_check import add_location, add_payment, freeze_staff_clock, setup_org
 
 DEVICE_COOKIE = "sc_device"
 
@@ -114,9 +114,9 @@ async def _device_post(client, value, context_type="parking_plate", location_id=
 
 
 # --------------------------------------------------- standalone page (session)
-async def test_standalone_page_same_states_and_wording(client):
+async def test_standalone_page_same_states_and_wording(client, monkeypatch):
     setup = await setup_org()
-    now = datetime.now(timezone.utc)
+    now = freeze_staff_clock(monkeypatch)
     await add_payment(setup, paid_at=now - timedelta(minutes=30),
                       duration=60, grace=10, value="ABC123")
     await add_payment(setup, paid_at=now - timedelta(minutes=65),

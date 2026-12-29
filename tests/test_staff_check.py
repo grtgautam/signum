@@ -138,6 +138,21 @@ def payment(paid_at, duration=None, grace=0):
     )
 
 
+STAFF_CLOCK = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
+
+
+class _FixedStaffDateTime(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return STAFF_CLOCK.astimezone(tz) if tz else STAFF_CLOCK.replace(tzinfo=None)
+
+
+def freeze_staff_clock(monkeypatch):
+    """Fix the staff-check clock at 14:00 Vilnius, away from midnight."""
+    monkeypatch.setattr(staff_check, "datetime", _FixedStaffDateTime)
+    return STAFF_CLOCK
+
+
 # ---------------------------------------------------------- preset duration
 def test_preset_duration_stored_only_when_set_and_validated():
     values = kiosks.parse_amount_settings(
@@ -460,9 +475,9 @@ def test_chain_states_stacking_grace_and_windows():
 
 
 # ---------------------------------------------------------- page states
-async def test_check_page_paid_grace_expired_unknown_no_payment(client):
+async def test_check_page_paid_grace_expired_unknown_no_payment(client, monkeypatch):
     setup = await setup_org()
-    now = datetime.now(timezone.utc)
+    now = freeze_staff_clock(monkeypatch)
     await add_payment(setup, paid_at=now - timedelta(minutes=30),
                       duration=60, grace=10, value="ABC123")
     await add_payment(setup, paid_at=now - timedelta(minutes=65),
