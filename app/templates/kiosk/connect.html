@@ -8,7 +8,7 @@
   <div class="auth-overlay">
     <section class="auth-panel">
       <form class="auth-card" id="connect-form" method="post" action="/kiosk" autocomplete="off">
-        <img class="auth-mark" src="/static/img/signum-mark.svg" alt="Signum mark" width="44" height="44">
+        <a class="auth-mark-link" href="/" aria-label="Signum homepage"><img class="auth-mark" src="/static/img/signum-mark.svg" alt="" width="44" height="44"></a>
         <h1>Connect kiosk</h1>
         <p class="auth-sub">Enter the kiosk ID and kiosk secret shown once when this kiosk was enrolled in the dashboard.</p>
 
@@ -20,6 +20,7 @@
         <button class="btn btn-primary wide" type="submit">Connect this kiosk</button>
         <p class="auth-error" id="connect-error" role="alert"></p>
         <p class="auth-alt">The kiosk ID and secret stay in this browser tab only. <a href="/signin">Sign in to the dashboard</a></p>
+        <p class="auth-alt"><a href="/" aria-label="Signum homepage">Back to homepage</a></p>
       </form>
     </section>
   </div>
@@ -27,5 +28,5 @@
 
 {% include "public/_footer.html" %}
 
-<script src="/static/kiosk.js?v=24"></script>
+<script src="/static/kiosk.js?v=28"></script>
 {% endblock %}

@@ -123,10 +123,10 @@
       <div class="kiosk-two-col">
         <label class="field"><span>Price (EUR)</span>
           <input type="text" name="fixed_amount" value="{{ values.fixed_amount }}" inputmode="decimal"
-                 placeholder="3.50" maxlength="9" data-fixed-amount></label>
+                 placeholder="e.g. 3.50" maxlength="9" data-fixed-amount></label>
         <label class="field"><span>What it is for</span>
           <input type="text" name="fixed_label" value="{{ values.fixed_label }}" maxlength="80"
-                 placeholder="Wash and dry" data-fixed-label></label>
+                 placeholder="e.g. Wash and dry" data-fixed-label></label>
       </div>
       <p class="muted small">The screen shows this price and these words. Both are required.</p>
     </div>
@@ -137,7 +137,6 @@
                {{ 'checked' if has_presets }}>
         <span><strong>Show ready-made price buttons</strong>
           <span class="muted small">Up to six buttons, each with words and a price.
-            The customer can still type a different amount.
             Leave this off if the customer should only type an amount.</span></span>
       </label>
 
@@ -147,13 +146,13 @@
           <div class="preset-card">
             <label class="field"><span>Button {{ loop.index }} words</span>
               <input type="text" name="preset_label_{{ loop.index }}" value="{{ row.label }}" maxlength="60"
-                     placeholder="{{ 'Printing' if loop.index == 1 else '' }}" data-preset-label></label>
+                     placeholder="e.g. Printing" data-preset-label></label>
             <label class="field"><span>Price (EUR)</span>
               <input type="text" name="preset_amount_{{ loop.index }}" value="{{ row.amount }}" inputmode="decimal"
-                     maxlength="9" placeholder="{{ '3.00' if loop.index == 1 else '' }}" data-preset-amount></label>
+                     maxlength="9" placeholder="e.g. 3.00" data-preset-amount></label>
             <label class="field"><span>Valid for (minutes, optional)</span>
               <input type="number" name="preset_duration_{{ loop.index }}" value="{{ row.duration }}"
-                     min="1" max="43200" step="1" inputmode="numeric" placeholder="60" data-preset-duration></label>
+                     min="1" max="43200" step="1" inputmode="numeric" placeholder="e.g. 60" data-preset-duration></label>
           </div>
           {% endfor %}
         </div>
@@ -170,7 +169,7 @@
                        maxlength="9" data-preset-amount></label>
               <label class="field"><span>Valid for (minutes, optional)</span>
                 <input type="number" name="preset_duration_{{ loop.index + 3 }}" value="{{ row.duration }}"
-                       min="1" max="43200" step="1" inputmode="numeric" placeholder="60" data-preset-duration></label>
+                       min="1" max="43200" step="1" inputmode="numeric" placeholder="e.g. 60" data-preset-duration></label>
             </div>
             {% endfor %}
           </div>
@@ -179,10 +178,21 @@
           {{ preset_note }}</p>
       </div>
 
-      <label class="field"><span>Highest amount the customer may type (EUR, optional)</span>
-        <input type="text" name="max_amount" value="{{ values.max_amount }}" inputmode="decimal"
-               placeholder="20.00" maxlength="9" data-max-amount></label>
-      <p class="muted small">Leave it empty for no extra limit. Price buttons must not be above this limit.</p>
+      <label class="kiosk-check">
+        <input type="hidden" name="allow_custom_amount" value="0">
+        <input type="checkbox" name="allow_custom_amount" value="1" data-custom-toggle
+               {{ 'checked' if values.allow_custom_amount }}>
+        <span><strong>Let the customer type their own amount</strong>
+          <span class="muted small">On: ready-made buttons plus a typed amount, or typed amounts only.
+            Off: the customer can choose only the ready-made price buttons.</span></span>
+      </label>
+
+      <div data-custom-amount-block {{ 'hidden' if not values.allow_custom_amount }}>
+        <label class="field"><span>Highest amount the customer may type (EUR, optional)</span>
+          <input type="text" name="max_amount" value="{{ values.max_amount }}" inputmode="decimal"
+                 placeholder="e.g. 20.00" maxlength="9" aria-describedby="kiosk-max-help" data-max-amount></label>
+        <p class="muted small" id="kiosk-max-help">No limit set if left empty — the default 1000.00 EUR limit applies. Type a number to set your own cap, for example 20.00. Price buttons must not be above this limit.</p>
+      </div>
     </div>
   </section>
 
@@ -222,8 +232,8 @@
         {% else %}{{ values.context_label or ctx_labels[ctx_type] }}{% endif %}</dd></div>
       <div><dt>Price</dt><dd data-review="amount">
         {% if is_fixed %}{{ values.fixed_label or 'Fixed price' }} · €{{ values.fixed_amount or '—' }}
-        {% elif has_presets %}Price buttons: {% for row in presets if row.label %}{{ row.label }} €{{ row.amount }}{% if row.duration %} · {{ row.duration }} min{% endif %}{{ '; ' if not loop.last }}{% endfor %}
-        {% else %}The customer types the amount{% endif %}</dd></div>
+        {% elif has_presets %}Price buttons: {% for row in presets if row.label %}{{ row.label }} €{{ row.amount }}{% if row.duration %} · {{ row.duration }} min{% endif %}{{ '; ' if not loop.last }}{% endfor %}{% if values.allow_custom_amount %} · typed amount allowed (up to {{ values.max_amount or '1000.00' }} EUR){% endif %}
+        {% else %}The customer types the amount (up to {{ values.max_amount or '1000.00' }} EUR){% endif %}</dd></div>
       <div><dt>Screen picture</dt><dd data-review="scene">
         {% if has_background %}Your uploaded picture{% else %}{{ scene_names[values.background_scene or ''] }}{% endif %}</dd></div>
     </dl>
@@ -239,14 +249,14 @@
 {# ------------------------------------------------------ live preview #}
 <aside class="kiosk-preview-wrap" aria-label="Preview of the kiosk screen">
   <p class="card-kicker">What the customer sees</p>
-  <p class="muted small">Updates as you edit. The real kiosk screen shows one step at a time: your organisation, this location and the EN/LT language choice. The QR box is a placeholder — no real code is drawn here.</p>
+  <p class="muted small">Updates as you edit. The real kiosk screen shows one step at a time: your organisation, this location and the same EN / Lietuvių language switch. The QR box is a placeholder — no real code is drawn here.</p>
   <div class="kiosk-preview" data-preview data-scene-preview="{{ values.background_scene or 'default' }}">
     <div class="kiosk-preview-head">
       <div>
         <p class="kiosk-preview-org" data-preview-org>{{ ctx.organisation.name if ctx is defined else '' }}</p>
         <p class="kiosk-preview-loc" data-preview-place>{{ location.name }}</p>
       </div>
-      <span class="kiosk-preview-lang" aria-hidden="true">EN · LT</span>
+      <span class="kiosk-preview-lang" data-preview-lang aria-hidden="true"><span class="is-active">✓ EN</span><span>Lietuvių</span></span>
     </div>
     <p class="kiosk-preview-name" data-preview-name>{{ values.name or 'New kiosk' }}</p>
     <p class="kiosk-preview-steps" data-preview-steps aria-hidden="true">{% if ctx_type == 'none' %}1 {{ 'Confirm' if is_fixed else 'Amount' }} · 2 Scan · 3 Done{% else %}1 Details · 2 {{ 'Confirm' if is_fixed else 'Amount' }} · 3 Scan · 4 Done{% endif %}</p>

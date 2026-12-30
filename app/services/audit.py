@@ -20,9 +20,8 @@ ACTIONS = {
     "kiosk.settings_updated", "kiosk.background_updated", "kiosk.background_removed",
     "transactions.exported",
     "member.invited", "member.invite_accepted", "member.invite_revoked",
-    "member.role_changed", "member.deactivated", "transactions.searched",
+    "member.role_changed", "member.deactivated",
     "check.searched",
-    "check.device_enrolled", "check.device_used", "check.device_revoked",
     "signing_key.created",
     # platform rows: organisation_id is NULL, the actor is the operator
     "ops.signin", "ops.shop_suspended", "ops.shop_resumed",
@@ -72,6 +71,35 @@ def redact_emails(text: str | None) -> str | None:
     if text is None:
         return None
     return _EMAIL.sub("[redacted]", text)
+
+
+# Internal row IDs are Crockford base32, 12 characters (see app/ids.py).
+_INTERNAL_ID = re.compile(r"[0-9A-HJKMNP-TV-Z]{12}")
+
+
+def looks_like_id(value: str | None) -> bool:
+    """True when the whole value is an internal row ID."""
+    return bool(value and _INTERNAL_ID.fullmatch(value.strip()))
+
+
+def strip_id_parts(text: str | None) -> str | None:
+    """Remove middle-dot target parts that are only an internal ID.
+
+    Old audit rows sometimes stored "Label · ID" or "old -> new · ID · Name".
+    New rows store human-readable names; this keeps old rows readable without
+    exposing an internal ID.
+    """
+    if text is None:
+        return None
+    # Older staff-check rows wrote "device <ID> (<label>): ...".
+    text = re.sub(
+        r"(?<![A-Za-z0-9])device\s+[0-9A-HJKMNP-TV-Z]{12}\s+\(([^)]+)\)",
+        r"\1",
+        text,
+    )
+    parts = [part.strip() for part in text.split("·")]
+    kept = [part for part in parts if part and not _INTERNAL_ID.fullmatch(part)]
+    return " · ".join(kept)
 
 
 async def write_platform(

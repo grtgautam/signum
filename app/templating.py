@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 from fastapi.templating import Jinja2Templates
 
 from .security import sessions
-from .services import kiosk_context
+from .services import kiosk_context, kiosks
 from .settings import get_settings
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
@@ -91,3 +91,7 @@ templates.env.filters["display_name"] = display_name
 templates.env.filters["context_value"] = kiosk_context.row_display_value
 templates.env.filters["context_display"] = kiosk_context.row_display
 templates.env.filters["context_pay_wording"] = kiosk_context.pay_wording
+# One kiosk status language and shared counts for every dashboard page.
+templates.env.globals["kiosk_status_key"] = kiosks.status_key
+templates.env.globals["kiosk_status_label"] = kiosks.status_label
+templates.env.globals["kiosk_status_badge"] = kiosks.status_badge

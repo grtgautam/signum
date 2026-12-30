@@ -70,6 +70,15 @@
         <div><dt>Active kiosks (billable)</dt><dd>{{ plan_usage.active_kiosks }}</dd></div>
         <div><dt>Active staff</dt><dd>{{ plan_usage.members }}</dd></div>
       </dl>
+      {% if kiosk_health is defined %}
+      <dl class="facts cfg-facts-grid" aria-label="Kiosk status counts">
+        <div><dt>Kiosks needing a look</dt><dd>{{ kiosk_health.attention }}</dd></div>
+        <div><dt>Active (contact within 7 days)</dt><dd>{{ kiosk_health.active }}</dd></div>
+        <div><dt>Stale</dt><dd>{{ kiosk_health.stale }}</dd></div>
+        <div><dt>Not connected yet</dt><dd>{{ kiosk_health.not_connected }}</dd></div>
+      </dl>
+      <p class="muted small"><strong>Kiosk status:</strong> Stale means no contact from the kiosk for 7 days or more. Need a look counts stale, not connected yet, or marked for inspection. These counts match Overview and Kiosks. Active kiosks (billable) counts every kiosk that is switched on, including stale and not connected yet.</p>
+      {% endif %}
       <p class="muted small">Fee only on active estate. Suspended or closed organisations estimate at EUR 0. All current features work on every plan label.</p>
     </div>
     {% endif %}

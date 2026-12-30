@@ -458,7 +458,7 @@ async def test_declined_detail_and_new_code_guidance(client, db):
     ).scalar_one()
     assert transaction.reference in text
     assert "No money has left your account" in text
-    assert "To try again, get a new code." in text
+    assert "go back to the kiosk screen and get a new code." in text
     assert "Do not reuse this code." in text
 
     # And a copied code afterwards says declined, not a vague "used".

@@ -5,6 +5,7 @@
 {% block body %}
 <svg class="icon-sprite" aria-hidden="true" focusable="false">
   <symbol id="i-overview" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11.5 12 4l8.5 7.5"/><path d="M5.5 10v10h13V10"/></symbol>
   <symbol id="i-transactions" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-3-1.8-3 1.8-3-1.8-3 1.8z"/><path d="M9 8h6M9 11.5h6"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/><path d="m8.2 11.2 2 2 3.6-4"/></symbol>
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.2 19 6v5.8c0 4.4-3 7.4-7 9-4-1.6-7-4.6-7-9V6z"/><path d="M9.2 11.8l2 2 3.8-4"/></symbol>
@@ -28,7 +29,7 @@
 
 <div class="app">
   <aside class="sidebar">
-    <a class="wordmark" href="/app">Signum</a>
+    <a class="wordmark" href="/" aria-label="Signum homepage">Signum</a>
     <nav class="side-nav" aria-label="Console sections">
       <p class="side-nav-group">Daily</p>
       <a href="/app" class="{{ 'active' if active == 'overview' }}"{% if active == 'overview' %} aria-current="page"{% endif %}><svg class="nav-icon" aria-hidden="true"><use href="#i-overview"></use></svg><span>Overview</span></a>
@@ -47,6 +48,8 @@
         <a href="/app/audit" class="{{ 'active' if active == 'audit' }}"{% if active == 'audit' %} aria-current="page"{% endif %}><svg class="nav-icon" aria-hidden="true"><use href="#i-list"></use></svg><span>Audit log</span></a>
       {% endif %}
       <a href="/app/me" class="{{ 'active' if active == 'me' }}"{% if active == 'me' %} aria-current="page"{% endif %}><svg class="nav-icon" aria-hidden="true"><use href="#i-user"></use></svg><span>My account</span></a>
+      <p class="side-nav-group">Public site</p>
+      <a href="/" aria-label="Signum homepage"><svg class="nav-icon" aria-hidden="true"><use href="#i-home"></use></svg><span>Homepage</span></a>
     </nav>
   </aside>
 
@@ -106,9 +109,9 @@
 
 <footer class="lp-footer dash-footer">
   <p class="muted small">Times are shown in Vilnius time (Europe/Vilnius).</p>
-  <nav aria-label="Help"><a href="/safety">Safety</a><a href="/privacy">Privacy</a><a href="/faq">FAQ</a></nav>
+  <nav aria-label="Help"><a href="/" aria-label="Signum homepage">Homepage</a><a href="/safety">Safety</a><a href="/privacy">Privacy</a><a href="/faq">FAQ</a></nav>
 </footer>
 
-<script src="/static/ui.js?v=3"></script>
+<script src="/static/ui.js?v=4"></script>
 <script src="/static/secret_tools.js?v=1"></script>
 {% endblock %}

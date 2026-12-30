@@ -1,4 +1,4 @@
-{# Staff check inside the console: exact search box, result and trusted staff-check devices. #}
+{# Staff check inside the console: exact search box and result. #}
 {% extends "dash/layout.html" %}
 {% set active = 'check' %}
 {% block page_title %}Staff check{% endblock %}
@@ -92,43 +92,7 @@
   <p class="staff-check-cleared" data-staff-check-cleared role="status" hidden>Result cleared. Check again if you still need it.</p>
   {% endif %}
 
-  <p class="muted small"><a href="/staff-check">Open the standalone staff check page</a></p>
-
-  {% if ctx.role in ('owner', 'manager') %}
-  <section class="card staff-devices" id="staff-devices">
-    <h2 class="h3">Staff-check devices</h2>
-    <p class="muted small">Shared tablets trusted to open the standalone staff check page without typing a code. Each device expires after 30 days or stops at once when revoked.</p>
-    {% if devices %}
-    <div class="cfg-table-wrap">
-    <table class="table">
-      <thead><tr><th scope="col">Device</th><th scope="col">Enrolled by</th><th scope="col">Last used</th><th scope="col">Expires</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
-      <tbody>
-      {% for row in devices %}
-        {% set device = row.device %}
-        <tr>
-          <td>{{ device.label }}</td>
-          <td>{{ row.enrolled_by.email }}</td>
-          <td class="stamp">{{ device.last_used_at | local_time if device.last_used_at else '—' }}</td>
-          <td class="stamp">{{ device.expires_at | local_time }}</td>
-          <td><span class="badge {{ 'badge-ok' if not device.revoked_at and device.expires_at > now else 'badge-muted' }}">{{ 'active' if not device.revoked_at and device.expires_at > now else ('revoked' if device.revoked_at else 'expired') }}</span></td>
-          <td>
-            {% if not device.revoked_at and device.expires_at > now %}
-            <form method="post" action="/app/staff-devices/{{ device.id }}/revoke" class="inline-form" data-confirm="Revoke this staff-check device? It stops working at once.">
-              <input type="hidden" name="csrf" value="{{ csrf }}">
-              <button class="btn btn-quiet btn-sm" type="submit">Revoke</button>
-            </form>
-            {% else %}—{% endif %}
-          </td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-    </div>
-    {% else %}
-    <p class="muted small">No trusted devices yet. Open the standalone staff check page to trust a tablet.</p>
-    {% endif %}
-  </section>
-  {% endif %}
+  <p class="muted small"><a href="/staff-check">Open the standalone staff check page</a>. It uses your own sign-in and authenticator code.</p>
 </div>
 <script src="/static/staff_check.js?v=3"></script>
 {% endblock %}

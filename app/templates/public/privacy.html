@@ -134,7 +134,6 @@
             <li><strong>fcsrf</strong> &mdash; signed one-page form token that protects sign-in, registration and invitation forms from cross-site requests. It lasts up to 1 hour.</li>
             <li><strong>totp_pending</strong> &mdash; signed pending cookie between the password step and the authenticator or recovery code, or first-time setup. It lasts 5 minutes for a code and up to 15 minutes for setup, and grants no session by itself.</li>
             <li><strong>psess</strong> &mdash; payment-session cookie for the phone that scanned a live code first. It is scoped to <code>/pay</code>, lasts for that payment session (5 minutes by default) and is deleted when the payment finishes.</li>
-            <li><strong>sc_device</strong> &mdash; optional trusted staff-check device cookie for a shared counter tablet. It is scoped to <code>/staff-check</code>, lasts 30 days, is set only when an owner or manager enrols that device, and can be revoked in the dashboard.</li>
           </ul>
           <p>Kiosk credentials are kept in the browser tab's session storage, not in a cookie. Outside Signum, the hosting provider may keep its own access logs (section 2).</p>
         </section>

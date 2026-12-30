@@ -226,6 +226,11 @@ class Kiosk(Base):
     fixed_amount_minor: Mapped[int | None] = mapped_column(Integer, nullable=True)
     fixed_label: Mapped[str | None] = mapped_column(String(80), nullable=True)
     max_amount_minor: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # False makes customer mode preset-only: the screen hides the typed
+    # amount button and the server refuses any amount not in amount_presets.
+    allow_custom_amount: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("true"), default=True
+    )
     # A list of {"label": str, "amount_minor": int} with an optional
     # "duration_minutes": int (1..43200, stored only when set), at most
     # six. JSONB keeps the schema at fourteen tables; the list is always
@@ -445,6 +450,7 @@ class Transaction(Base):
     __tablename__ = "transactions"
     __table_args__ = (
         CheckConstraint("status IN ('approved','declined')", name="transactions_status_ck"),
+        CheckConstraint("amount_minor > 0", name="transactions_amount_ck"),
         Index("transactions_request_uq", "payment_request_id", unique=True),
         Index("transactions_org_time_idx", "created_at"),
     )
@@ -519,49 +525,6 @@ class SecurityEvent(Base):
         if expires_at <= datetime.now(timezone.utc):
             return None
         return f"src-{self.source_hash[:10]}"
-
-
-class TrustedDevice(Base):
-    """A shared tablet allowed to open the standalone staff check page.
-
-    Enrolled only from a full password + TOTP session by an owner or a
-    manager. Only the SHA-256 hash of the 256-bit device token is
-    stored; the raw token lives in the device cookie only. The device
-    authorises the standalone staff check page for this organisation
-    and the enrolling user's live role and location scope, nothing
-    else. It expires after 30 days and can be revoked at once.
-    """
-
-    __tablename__ = "trusted_devices"
-    __table_args__ = (
-        Index("trusted_devices_token_uq", "token_hash", unique=True),
-        Index("trusted_devices_org_idx", "organisation_id"),
-    )
-
-    id: Mapped[str] = mapped_column(String(16), primary_key=True)
-    organisation_id: Mapped[str] = mapped_column(
-        String(16), ForeignKey("organisations.id"), nullable=False
-    )
-    created_by: Mapped[str] = mapped_column(
-        String(16), ForeignKey("users.id"), nullable=False
-    )
-    label: Mapped[str] = mapped_column(String(80), nullable=False)
-    token_hash: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
-    # The location scope the device was enrolled with, kept as a record.
-    # Enforcement always uses the enrolling user's live scope.
-    location_ids: Mapped[list] = mapped_column(
-        JSONB, nullable=False, server_default=text("'[]'::jsonb")
-    )
-    created_at: Mapped[datetime] = _ts()
-    last_used_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
-    expires_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False
-    )
-    revoked_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
 
 
 class AuditLog(Base):

@@ -6,6 +6,7 @@
   "use strict";
   var form = document.querySelector("[data-kiosk-settings-form]");
   if (!form) return;
+  var DEFAULT_MAX = "1000.00";
 
   // Small form helpers: first match, all matches as a list, checked radio value, trimmed text.
   function one(selector) { return form.querySelector(selector); }
@@ -257,6 +258,8 @@
   /* ---------------------------------------------------- step 3: amount */
   var presetToggle = one("[data-preset-toggle]");
   var presetBlock = one("[data-preset-block]");
+  var customToggle = one("[data-custom-toggle]");
+  var customAmountBlock = one("[data-custom-amount-block]");
 
   // Show only the amount fields that belong to fixed or customer mode.
   function updateAmount(changed) {
@@ -280,16 +283,29 @@
         else clearGroup("presets", presetInputs());
       }
     }
+    if (customAmountBlock && customToggle) {
+      customAmountBlock.hidden = !customToggle.checked;
+    }
     var fixedAmount = one("[data-fixed-amount]");
     var fixedLabel = one("[data-fixed-label]");
     if (fixedAmount) fixedAmount.required = mode === "fixed";
     if (fixedLabel) fixedLabel.required = mode === "fixed";
+    /* Customer mode always needs at least one way to pay: presets or typed. */
+    if (presetToggle) {
+      presetToggle.required = mode === "customer" && customToggle && !customToggle.checked;
+    }
+    if (customToggle) {
+      customToggle.required = mode === "customer" && presetToggle && !presetToggle.checked;
+    }
   }
   all("[data-amount-mode]").forEach(function (radio) {
     radio.addEventListener("change", function () { updateAmount(true); refresh(); });
   });
   if (presetToggle) {
     presetToggle.addEventListener("change", function () { updateAmount(true); refresh(); });
+  }
+  if (customToggle) {
+    customToggle.addEventListener("change", function () { updateAmount(true); refresh(); });
   }
 
   /* ---------------------------------------------------- preview + review */
@@ -326,6 +342,8 @@
     var mode = checked("amount_mode") || "customer";
     var amountBox = one("[data-preview-amount]");
     var buttons = [];
+    var presetButtons = 0;
+    var typedAllowed = !customToggle || customToggle.checked;
     if (mode === "fixed") {
       buttons.push((text("[data-fixed-label]") || "Fixed price") + " · " +
         money(text("[data-fixed-amount]")));
@@ -336,6 +354,7 @@
           var amount = all("[data-preset-amount]")[index];
           var duration = all("[data-preset-duration]")[index];
           if (input.value.trim()) {
+            presetButtons += 1;
             buttons.push(input.value.trim() + " · " +
               money(amount ? amount.value.trim() : "") +
               (duration && duration.value.trim()
@@ -343,9 +362,13 @@
           }
         });
       }
-      var max = text("[data-max-amount]");
-      buttons.push("Type your own amount" + (max ? " (up to " + money(max) + ")" : ""));
-      setReview("amount", buttons.join("; "));
+      if (typedAllowed) {
+        var max = text("[data-max-amount]");
+        buttons.push(max
+          ? "Type your own amount (up to " + money(max) + ")"
+          : "Type your own amount (No limit set — default " + money(DEFAULT_MAX) + " limit)");
+      }
+      setReview("amount", buttons.length ? buttons.join("; ") : "No prices set yet");
     }
     if (amountBox) {
       amountBox.textContent = "";
@@ -374,8 +397,7 @@
       } else {
         previewQuestion.textContent = mode === "fixed"
           ? "Check the amount"
-          : (presetToggle && presetToggle.checked && buttons.length > 1
-              ? "Choose amount" : "Enter amount");
+          : (presetButtons > 0 ? "Choose amount" : "Enter amount");
       }
     }
 

@@ -1,7 +1,7 @@
 """Focused regression tests for the debugging and UI pass.
 
 Covers the sign-in next destination (and its open-redirect guard), the
-TOTP amr kept when choosing an organisation, the picture-removal
+TOTP session kept when choosing an organisation, the picture-removal
 confirmation, the refused-page wording, and the kiosk preview markup.
 """
 
@@ -78,7 +78,7 @@ async def test_signin_error_keeps_next_hidden_field(client):
     assert 'name="next" value="/staff-check"' in response.text
 
 
-async def test_choose_organisation_keeps_totp_amr_for_trusted_device(client):
+async def test_choose_organisation_keeps_totp_session_for_staff_check(client):
     info = await make_org()
     other = await make_org(email="other@example.test", org_name="Krantas, UAB")
     async with SessionLocal() as session:
@@ -106,13 +106,8 @@ async def test_choose_organisation_keeps_totp_amr_for_trusted_device(client):
 
     check_page = await client.get("/staff-check")
     assert check_page.status_code == 200
-    enrolled = await client.post(
-        "/staff-check/device",
-        data={"label": "Counter tablet", "csrf": csrf(check_page.text)},
-        follow_redirects=False,
-    )
-    assert enrolled.status_code == 200, enrolled.text
-    assert client.cookies.get("sc_device")
+    assert "Use this device for staff check" not in check_page.text
+    assert not client.cookies.get("sc_device")
 
 
 async def test_background_remove_without_picture_does_not_claim_removed(client):

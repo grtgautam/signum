@@ -17,10 +17,11 @@
       <table class="table table-audit">
         <thead><tr><th scope="col">Time</th><th scope="col">Actor</th><th scope="col">Action</th><th scope="col">Target</th></tr></thead>
         <tbody>
-        {% for entry, email in rows %}
+        {% for row in rows %}
+          {% set entry = row.entry %}
           <tr>
             <td class="stamp" data-label="Time">{{ entry.created_at | local_time }}</td>
-            <td data-label="Actor">{{ email or 'system' }}</td>
+            <td data-label="Actor">{{ row.email or 'system' }}</td>
             {% set action_labels = {
               'org.created': 'Organisation created', 'org.renamed': 'Organisation renamed',
               'org.closed': 'Organisation closed', 'org.reopened': 'Organisation reopened',
@@ -38,11 +39,10 @@
               'member.invite_revoked': 'Invitation cancelled',
               'member.role_changed': 'Role changed', 'member.deactivated': 'Person deactivated',
               'transactions.exported': 'Transactions exported (CSV)',
-              'transactions.searched': 'Transactions searched',
               'ops.shop_closed': 'Shop closed by operator',
               'ops.shop_reopened': 'Shop reopened by operator'} %}
             <td data-label="Action">{{ action_labels.get(entry.action, "Organisation change") }}</td>
-            <td data-label="Target">{{ entry.target or '—' }}</td>
+            <td data-label="Target">{{ row.target or '—' }}</td>
           </tr>
         {% endfor %}
         </tbody>

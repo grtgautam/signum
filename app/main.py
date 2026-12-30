@@ -4,7 +4,7 @@ import logging
 import uuid
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import DBAPIError, OperationalError, ProgrammingError
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -13,7 +13,6 @@ from .access import ShopClosed
 from .routes import account, auth, dash, kiosk, operator, pay, public, staff
 from .security import sessions
 from .security.sessions import CsrfError
-from .services import trusted_devices
 from .settings import get_settings
 from .templating import TEMPLATES_DIR, templates
 
@@ -78,21 +77,8 @@ def create_app() -> FastAPI:
         # Add security headers, private caching and a request id to every response.
         request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:12]
         request.state.request_id = request_id
-        # A trusted staff-check device cookie may open the standalone
-        # staff-check page only. On every other route (dashboard,
-        # settings, CSV export, invitations, /ops, every mutation) a
-        # request that carries it is refused, even before routing.
         path = request.url.path
-        device_cookie = request.cookies.get(trusted_devices.COOKIE)
-        if device_cookie and not (
-            path == trusted_devices.COOKIE_PATH
-            or path.startswith(trusted_devices.COOKIE_PATH + "/")
-        ):
-            response: Response = templates.TemplateResponse(
-                request, "errors/403.html", {"settings": settings}, status_code=403
-            )
-        else:
-            response = await call_next(request)
+        response = await call_next(request)
         response.headers["Content-Security-Policy"] = CSP
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
@@ -118,13 +104,6 @@ def create_app() -> FastAPI:
         if settings.is_prod:
             response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         return response
-
-    @app.exception_handler(trusted_devices.DeviceRefused)
-    async def device_refused(request: Request, exc: trusted_devices.DeviceRefused):
-        # Answer 403 when a staff-check device cookie is not valid here.
-        return templates.TemplateResponse(
-            request, "errors/403.html", {"settings": settings}, status_code=403
-        )
 
     @app.exception_handler(CsrfError)
     async def csrf_handler(request: Request, exc: CsrfError):

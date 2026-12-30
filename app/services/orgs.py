@@ -285,7 +285,7 @@ async def _create_registration(
     await audit.write(session, organisation_id=org.id, actor_user_id=user.id,
                       action="org.created", target=org.name)
     await audit.write(session, organisation_id=org.id, actor_user_id=user.id,
-                      action="signing_key.created", target=key_id)
+                      action="signing_key.created", target=org.name)
     if kiosk is not None:
         await audit.write(session, organisation_id=org.id, actor_user_id=user.id,
                           action="kiosk.enrolled",
@@ -700,9 +700,11 @@ async def change_role(session: AsyncSession, ctx: Ctx, membership_id: str, role:
     if membership.role == "owner" and role != "owner":
         if await _owner_count(session, ctx.org_id) <= 1:
             raise InviteError("An organisation needs at least one owner.")
+    member_user = await session.get(User, membership.user_id)
+    member_target = member_user.email if member_user is not None else "Team member"
     membership.role = role
     await audit.write(session, organisation_id=ctx.org_id, actor_user_id=ctx.user.id,
-                      action="member.role_changed", target=membership.user_id)
+                      action="member.role_changed", target=member_target)
     await session.commit()
 
 
@@ -715,7 +717,9 @@ async def deactivate_member(session: AsyncSession, ctx: Ctx, membership_id: str)
         raise InviteError("You cannot deactivate yourself.")
     if membership.role == "owner" and await _owner_count(session, ctx.org_id) <= 1:
         raise InviteError("An organisation needs at least one owner.")
+    member_user = await session.get(User, membership.user_id)
+    member_target = member_user.email if member_user is not None else "Team member"
     membership.deactivated_at = datetime.now(timezone.utc)
     await audit.write(session, organisation_id=ctx.org_id, actor_user_id=ctx.user.id,
-                      action="member.deactivated", target=membership.user_id)
+                      action="member.deactivated", target=member_target)
     await session.commit()

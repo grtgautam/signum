@@ -10,7 +10,8 @@
     <p class="eyebrow">Offline checker</p>
     <h1 class="h2">Check a code</h1>
     <p class="muted">Open a signed payment link, or paste one below. The signature is checked
-      in this browser; nothing is sent to the server.</p>
+      in this browser. The pasted address stays in this page, is never put in the
+      page address, and is not sent to the server by this page.</p>
   </div>
 
   <figure class="verify-photo">
@@ -53,13 +54,13 @@
     <a class="btn btn-primary wide" id="continue" href="/" hidden>Continue to payment</a>
   </section>
 
-  <form class="card form-card" id="paste" method="get" action="/verify">
+  <form class="card form-card" id="paste" autocomplete="off">
     <label class="field">
       <span>Payment address</span>
-      <input type="text" id="address" name="u" placeholder="{{ settings.app_base_url }}/pay/…" autocomplete="off" spellcheck="false">
+      <input type="text" id="address" placeholder="{{ settings.app_base_url }}/pay/…" autocomplete="off" spellcheck="false" autocapitalize="off">
     </label>
     <button class="btn btn-secondary wide" type="submit">Check this address</button>
-    <p class="form-note">The public keys are embedded in this page. No request is sent to the server.</p>
+    <p class="form-note">The public keys are embedded in this page. The address is checked by local JavaScript; no request containing it is sent to the server.</p>
   </form>
 
   <ol class="legend muted small">
@@ -73,5 +74,5 @@
 <!-- the public keys of the platform, embedded so the check needs no network call -->
 <script type="application/json" id="keys">{{ key_map | safe }}</script>
 <script type="application/json" id="config">{{ {"base": settings.app_base_url} | tojson }}</script>
-<script src="/static/verify.js"></script>
+<script src="/static/verify.js?v=2"></script>
 {% endblock %}

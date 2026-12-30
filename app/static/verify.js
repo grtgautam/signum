@@ -205,6 +205,36 @@
       });
   }
 
+  /* The check is local only. A fragment (#u=...) is never sent to the server;
+   * a query string is never read, and any old ?u=... is scrubbed from the
+   * address bar so the pasted value does not stay in the URL or history. */
+  if (window.location.search && window.history && window.history.replaceState) {
+    window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+  }
+  var addressField = document.getElementById("address");
+  var pasteForm = document.getElementById("paste");
+  function checkFromForm() {
+    var value = addressField ? (addressField.value || "").trim() : "";
+    if (!value) {
+      fail("Paste a payment address first.");
+      return;
+    }
+    check(value);
+  }
+  if (pasteForm) {
+    pasteForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      checkFromForm();
+    });
+  }
+  if (addressField) {
+    addressField.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        checkFromForm();
+      }
+    });
+  }
   var fromHash = "";
   if (window.location.hash.indexOf("#u=") === 0) {
     try {
@@ -213,12 +243,12 @@
       fromHash = window.location.hash.slice(3);
     }
   }
-  var fromQuery = new URLSearchParams(window.location.search).get("u") || "";
-  var address = fromHash || fromQuery;
-  if (address) {
-    document.getElementById("address").value = address;
+  if (fromHash) {
+    if (addressField) addressField.value = fromHash;
+    check(fromHash);
+  } else {
+    check("");
   }
-  check(address);
 
   /* Page countdown: 90 seconds to zero, then a grey expired state. It runs
      beside the signature check and does not change its result. */

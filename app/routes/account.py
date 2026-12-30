@@ -230,7 +230,7 @@ async def totp_confirm(request: Request, code: str = Form(""), csrf: str = Form(
     await audit.write_platform(
         session, actor_user_id=user.id,
         action="user.totp_reset" if was_enabled else "user.totp_enabled",
-        target=user.id,
+        target="Account security",
     )
     await session.commit()
     response = await _totp_page(
@@ -309,7 +309,7 @@ async def totp_recovery(request: Request, password: str = Form(""), code: str = 
         ))
     await audit.write_platform(
         session, actor_user_id=user.id,
-        action="user.totp_recovery_regenerated", target=user.id,
+        action="user.totp_recovery_regenerated", target="Account security",
     )
     await session.commit()
     return await _totp_page(request, user, session, recovery_codes=codes,

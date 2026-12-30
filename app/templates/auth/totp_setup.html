@@ -7,7 +7,7 @@
   <section class="auth-panel totp-modal" role="dialog" aria-modal="true" aria-labelledby="totp-setup-title">
     {% if error %}<div class="banner banner-danger" role="alert">{{ error }}</div>{% endif %}
     <div class="auth-card">
-      <img class="auth-mark" src="/static/img/signum-mark.svg" alt="Signum mark" width="44" height="44">
+      <a class="auth-mark-link" href="/" aria-label="Signum homepage"><img class="auth-mark" src="/static/img/signum-mark.svg" alt="" width="44" height="44"></a>
       {% if recovery_codes is not none %}
         <h1 id="totp-setup-title">Save your recovery codes</h1>
         <p class="auth-sub">Set up for {{ user.email }}. Each code works once — keep them offline; they are shown only now.</p>
@@ -54,6 +54,7 @@
         {% endif %}
         <p class="auth-alt"><a href="/signin">Back to sign in</a></p>
       {% endif %}
+      <p class="auth-alt"><a href="/" aria-label="Signum homepage">Back to homepage</a></p>
     </div>
   </section>
 </main>

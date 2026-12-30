@@ -170,6 +170,6 @@ def test_kiosk_fit_css_not_trapped_in_a_media_query():
     base = (ROOT / "app/templates/base.html").read_text(encoding="utf-8")
     connect = (ROOT / "app/templates/kiosk/connect.html").read_text(
         encoding="utf-8")
-    assert "/static/app.css?v=69" in base
-    assert "/static/kiosk.js?v=24" in SCREEN
-    assert "/static/kiosk.js?v=24" in connect
+    assert "/static/app.css?v=74" in base
+    assert "/static/kiosk.js?v=28" in SCREEN
+    assert "/static/kiosk.js?v=28" in connect

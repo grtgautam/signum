@@ -213,6 +213,192 @@
     button.addEventListener("click", function () { window.print(); });
   });
 
+  /* Dashboard filter dropdowns: replace the native select popup with an
+     in-page listbox that opens on click, touch and keyboard. The real
+     <select> stays in the form, so submission and the no-JS fallback
+     keep working. */
+  var selectCount = 0;
+  var openSelectClose = null;
+  function enhanceFilterSelect(select) {
+    if (!select || select.getAttribute("data-enhanced-select") === "1") return;
+    select.setAttribute("data-enhanced-select", "1");
+    var wrap = document.createElement("div");
+    wrap.className = "select-wrap";
+    select.parentNode.insertBefore(wrap, select);
+    wrap.appendChild(select);
+    select.classList.add("select-native");
+    select.setAttribute("tabindex", "-1");
+    select.setAttribute("aria-hidden", "true");
+
+    selectCount += 1;
+    var uid = "filter-select-" + selectCount;
+    var label = select.id
+      ? document.querySelector('label[for="' + select.id + '"]') : null;
+    if (!label) label = select.closest("label");
+    var toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "select-toggle";
+    toggle.id = uid + "-toggle";
+    toggle.setAttribute("aria-haspopup", "listbox");
+    toggle.setAttribute("aria-expanded", "false");
+    var valueSpan = document.createElement("span");
+    valueSpan.className = "select-toggle-value";
+    valueSpan.id = uid + "-value";
+    var caret = document.createElement("span");
+    caret.className = "select-caret";
+    caret.setAttribute("aria-hidden", "true");
+    toggle.appendChild(valueSpan);
+    toggle.appendChild(caret);
+
+    var menu = document.createElement("ul");
+    menu.className = "select-menu";
+    menu.id = uid + "-menu";
+    menu.setAttribute("role", "listbox");
+    menu.hidden = true;
+
+    var options = Array.prototype.slice.call(select.options);
+    var activeIndex = Math.max(0, select.selectedIndex);
+    options.forEach(function (option, index) {
+      var item = document.createElement("li");
+      item.className = "select-option";
+      item.id = uid + "-option-" + index;
+      item.setAttribute("role", "option");
+      item.setAttribute("data-value", option.value);
+      item.textContent = option.textContent;
+      item.addEventListener("click", function (event) {
+        event.preventDefault();
+        choose(index, true);
+      });
+      item.addEventListener("mousemove", function () {
+        if (activeIndex !== index) setActive(index);
+      });
+      menu.appendChild(item);
+    });
+
+    if (label) {
+      if (!label.id) label.id = uid + "-label";
+      label.htmlFor = toggle.id;
+      toggle.setAttribute("aria-labelledby", label.id + " " + valueSpan.id);
+    } else {
+      toggle.setAttribute("aria-label",
+        select.getAttribute("aria-label") || select.name || "Filter");
+    }
+    wrap.appendChild(toggle);
+    wrap.appendChild(menu);
+
+    function optionNodes() {
+      return Array.prototype.slice.call(menu.querySelectorAll('[role="option"]'));
+    }
+    function sync() {
+      var current = select.options[select.selectedIndex];
+      valueSpan.textContent = current ? current.textContent : "";
+      optionNodes().forEach(function (item, index) {
+        item.setAttribute("aria-selected",
+          index === select.selectedIndex ? "true" : "false");
+      });
+    }
+    function setActive(index) {
+      var nodes = optionNodes();
+      if (!nodes.length) return;
+      if (index < 0) index = nodes.length - 1;
+      if (index >= nodes.length) index = 0;
+      activeIndex = index;
+      nodes.forEach(function (item, i) {
+        item.classList.toggle("is-active", i === activeIndex);
+      });
+      toggle.setAttribute("aria-activedescendant", nodes[activeIndex].id);
+      if (nodes[activeIndex].scrollIntoView) {
+        nodes[activeIndex].scrollIntoView({ block: "nearest" });
+      }
+    }
+    function close(restoreFocus) {
+      if (menu.hidden) return;
+      menu.hidden = true;
+      toggle.setAttribute("aria-expanded", "false");
+      wrap.classList.remove("is-open");
+      toggle.removeAttribute("aria-activedescendant");
+      if (openSelectClose === close) openSelectClose = null;
+      if (restoreFocus) toggle.focus();
+    }
+    function open() {
+      if (openSelectClose && openSelectClose !== close) openSelectClose(false);
+      openSelectClose = close;
+      menu.hidden = false;
+      toggle.setAttribute("aria-expanded", "true");
+      wrap.classList.add("is-open");
+      setActive(Math.max(0, select.selectedIndex));
+    }
+    function choose(index, dispatchChange) {
+      if (index < 0 || index >= select.options.length) return;
+      select.selectedIndex = index;
+      sync();
+      close(true);
+      if (dispatchChange) {
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    }
+    function typeahead(key) {
+      var nodes = optionNodes();
+      var start = select.selectedIndex + 1;
+      for (var offset = 0; offset < nodes.length; offset += 1) {
+        var i = (start + offset) % nodes.length;
+        if (nodes[i].textContent.trim().toLowerCase().indexOf(key) === 0) {
+          if (menu.hidden) open();
+          setActive(i);
+          return true;
+        }
+      }
+      return false;
+    }
+
+    toggle.addEventListener("click", function (event) {
+      event.preventDefault();
+      if (menu.hidden) open(); else close(true);
+    });
+    toggle.addEventListener("keydown", function (event) {
+      var key = event.key;
+      if (key === "ArrowDown" || key === "ArrowUp") {
+        event.preventDefault();
+        if (menu.hidden) open();
+        else setActive(activeIndex + (key === "ArrowDown" ? 1 : -1));
+      } else if (key === "Home" || key === "End") {
+        if (!menu.hidden) {
+          event.preventDefault();
+          setActive(key === "Home" ? 0 : select.options.length - 1);
+        }
+      } else if (key === "Enter" || key === " ") {
+        event.preventDefault();
+        if (menu.hidden) open();
+        else choose(activeIndex, true);
+      } else if (key === "Escape") {
+        if (!menu.hidden) {
+          event.preventDefault();
+          close(true);
+        }
+      } else if (key === "Tab") {
+        close(false);
+      } else if (key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        if (typeahead(key.toLowerCase())) event.preventDefault();
+      }
+    });
+    select.addEventListener("change", function () {
+      if (!menu.hidden) close(false);
+      sync();
+    });
+    sync();
+  }
+
+  Array.prototype.forEach.call(
+    document.querySelectorAll("form.filters select, form.location-switch select"),
+    enhanceFilterSelect
+  );
+  document.addEventListener("click", function (event) {
+    if (openSelectClose && event.target && event.target.closest &&
+        !event.target.closest(".select-wrap")) {
+      openSelectClose(false);
+    }
+  });
+
   /* A location switcher sends the form when the select changes. Without this
      script the form still has a "Show" button inside <noscript>. */
   Array.prototype.forEach.call(document.querySelectorAll("select[data-autosubmit]"), function (select) {

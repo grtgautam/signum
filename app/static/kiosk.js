@@ -120,6 +120,7 @@
       hintContextThenConfirmPrint: "Enter the print job name or code, then check the amount.",
       summaryChooseAmount: "Choose an amount",
       summaryEnterAmount: "Enter an amount",
+      summaryEnterReason: "Enter what it is for",
       headingParking: "Pay for parking", headingOrder: "Pay for your order",
       headingTable: "Pay for your table", headingPrint: "Pay for printing",
       headingPayHere: "Pay here",
@@ -141,11 +142,13 @@
       hintFixedCheck: "Check the amount, then show your code.",
       hintTapContext: "{prompt} and tap an amount, then show your code.",
       hintTapAmount: "Tap an amount, or choose another amount.",
+      hintTapPresetOnly: "Tap an amount, then show your code.",
       hintChooseOther: "Choose another amount to show your code.",
       hintEnterAmount: "Enter the amount, then show the code.",
       hintEdit: "Check the details, then show a new code.",
       anotherAmount: "Another amount", enterYourself: "Enter it yourself",
       orEnterAmount: "Or enter your own amount",
+      presetOnly: "This kiosk only accepts the ready-made amounts.",
       clearAll: "Clear all", deleteChar: "Delete the last character",
       deleteDigit: "Delete the last digit",
       plateToggle: "Plate letters or numbers",
@@ -158,7 +161,7 @@
       hintCustom: "Type the reference from your slip or receipt, for example A-12. Up to 20 letters, numbers or hyphens.",
       connectionLost: "Connection lost. This kiosk will keep trying to reconnect.",
       outOfService: "This kiosk is out of service",
-      askStaff: "Something went wrong. Start again.",
+      genericProblem: "Something went wrong. Start again.",
       setupIncomplete: "Account setup is not complete",
       setupIncompleteHint: "Finish two-factor authentication setup in the dashboard. This screen will continue on its own.",
       fixedNow: "This kiosk now charges a fixed amount. Confirm it to show your code.",
@@ -223,6 +226,7 @@
       hintContextThenConfirmPrint: "Įveskite spaudos darbo pavadinimą arba kodą, tada patikrinkite sumą.",
       summaryChooseAmount: "Pasirinkite sumą",
       summaryEnterAmount: "Įveskite sumą",
+      summaryEnterReason: "Nurodykite, už ką mokate",
       headingParking: "Mokėkite už stovėjimą", headingOrder: "Mokėkite už savo užsakymą",
       headingTable: "Mokėkite už savo staliuką", headingPrint: "Mokėkite už spausdinimą",
       headingPayHere: "Mokėkite čia",
@@ -244,11 +248,13 @@
       hintFixedCheck: "Patikrinkite sumą, tada parodykite kodą.",
       hintTapContext: "{prompt} ir spustelėkite sumą, tada parodykite kodą.",
       hintTapAmount: "Spustelėkite sumą arba pasirinkite kitą sumą.",
+      hintTapPresetOnly: "Spustelėkite sumą, tada parodykite kodą.",
       hintChooseOther: "Pasirinkite kitą sumą, kad parodytumėte kodą.",
       hintEnterAmount: "Įveskite sumą, tada parodykite kodą.",
       hintEdit: "Patikrinkite duomenis, tada parodykite naują kodą.",
       anotherAmount: "Kita suma", enterYourself: "Įveskite patys",
       orEnterAmount: "Arba įveskite savo sumą",
+      presetOnly: "Šiame kioske galima rinktis tik paruoštas sumas.",
       clearAll: "Išvalyti viską", deleteChar: "Ištrinti paskutinį simbolį",
       deleteDigit: "Ištrinti paskutinį skaitmenį",
       plateToggle: "Numerio raidės ar skaitmenys",
@@ -261,7 +267,7 @@
       hintCustom: "Įveskite nuorodą iš lapelio ar kvito, pavyzdžiui, A-12. Iki 20 raidžių, skaitmenų ar brūkšnelių.",
       connectionLost: "Ryšys nutrūko. Šis kioskas bandys prisijungti dar kartą.",
       outOfService: "Šis kioskas neveikia",
-      askStaff: "Kažkas nepavyko. Pradėkite iš naujo.",
+      genericProblem: "Kažkas nepavyko. Pradėkite iš naujo.",
       setupIncomplete: "Paskyros nustatymas nebaigtas",
       setupIncompleteHint: "Užbaikite dviejų veiksnių autentifikavimo nustatymą valdymo skydelyje. Šis ekranas tęs darbą pats.",
       fixedNow: "Šis kioskas dabar ima fiksuotą sumą. Patvirtinkite ją, kad parodytumėte kodą.",
@@ -320,7 +326,7 @@
     return text;
   }
   /* Server error lines are English; the known ones are shown in the
-   * screen language, anything unknown becomes a plain ask-the-staff
+   * screen language, anything unknown becomes a plain start-again
    * line instead of English the customer may not read. */
   var SERVER_LT = {
     "Enter your vehicle plate first.": "Pirmiausia įveskite savo transporto priemonės numerį.",
@@ -637,6 +643,11 @@
     return !!(me && me.context_required && me.context_type !== "none");
   }
 
+  // True when this kiosk may take a typed amount, not only presets.
+  function customAmountAllowed() {
+    return !!(me && me.allow_custom_amount !== false);
+  }
+
   /* The first step this kiosk shows: details when it asks for a
    * plate/order/table, otherwise straight to amount (or confirm). */
   function initialFlowStep() {
@@ -760,7 +771,7 @@
    * amount. Nothing is issuable from the details step. */
   function currentSelection() {
     if (flowStep === "context") return null;
-    if (flowStep === "amount" &&
+    if (flowStep === "amount" && customAmountAllowed() &&
         (keypadOpen || !(me && me.presets && me.presets.length))) {
       return cents > 0 ? { amount_minor: cents, source: "keypad" } : null;
     }
@@ -797,19 +808,20 @@
     }
     showBar.hidden = false;
     var sel = currentSelection();
-    var summary = contextRequired() ? contextSummaryText()
-      : sel ? ((sel.source === "keypad"
-          ? (reasonEl.value || "").trim() : sel.label) || "")
-        : "";
-    if (!summary) {
-      summary = flowStep === "amount" && keypadOpen
-        ? t("summaryEnterAmount") : t("summaryChooseAmount");
-    }
+    var keypadActive = flowStep === "amount" && customAmountAllowed() &&
+      (keypadOpen || !(me && me.presets && me.presets.length));
+    var reason = (reasonEl.value || "").trim();
+    var summary = "";
+    if (contextRequired()) summary = contextSummaryText();
+    else if (sel && sel.source === "keypad") summary = reason || t("summaryEnterReason");
+    else if (sel) summary = sel.label || "";
+    else if (flowStep === "amount" && keypadActive) summary = t("summaryEnterAmount");
+    else summary = t("summaryChooseAmount");
     showSummary.textContent = summary;
     showCodeBtn.textContent = sel
       ? t("showQr") + " · " + money(sel.amount_minor) : t("showQr");
     var reasonMissing = !!(sel && sel.source === "keypad" &&
-      !contextRequired() && !(reasonEl.value || "").trim());
+      !contextRequired() && !reason);
     showCodeBtn.disabled = creating || !sel || reasonMissing;
   }
 
@@ -1181,9 +1193,10 @@
                      source: "preset", presetIndex: snap.presetIndex };
       }
     }
-    cents = Math.max(0, Math.min(99999999, snap.cents | 0));
+    cents = Math.max(0, Math.min(amountCap(), snap.cents | 0));
     reasonEl.value = String(snap.reason || "").slice(0, 80);
-    keypadOpen = !!snap.keypadOpen && me.amount_mode !== "fixed";
+    keypadOpen = !!snap.keypadOpen && me.amount_mode !== "fixed" &&
+      customAmountAllowed();
     /* Same step in the new language: a value typed but not continued
      * stays on the details step; a continued one stays on amount. */
     contextDone = !!snap.contextDone;
@@ -1210,7 +1223,11 @@
     screen.setAttribute("data-flow-step", flowStep);
 
     var hasPresets = !!(me.presets && me.presets.length);
-    if (flowStep === "amount" && !hasPresets) keypadOpen = true;
+    var customAllowed = customAmountAllowed();
+    if (flowStep === "amount") {
+      if (!customAllowed) keypadOpen = false;
+      else if (!hasPresets) keypadOpen = true;
+    }
 
     if (me.amount_mode === "fixed") {
       /* The one fixed amount is already selected; the sticky bar issues. */
@@ -1248,6 +1265,8 @@
       hintEl.textContent = t("hintFixedCheck");
     } else if (keypadOpen) {
       hintEl.textContent = t("hintEnterAmount");
+    } else if (!customAmountAllowed()) {
+      hintEl.textContent = t("hintTapPresetOnly");
     } else {
       hintEl.textContent = t("hintTapAmount");
     }
@@ -1409,7 +1428,7 @@
     shopEl.hidden = true;
     choicePanel.setAttribute("aria-busy", "false");
     labelEl.textContent = t("outOfService");
-    hintEl.textContent = t("askStaff");
+    hintEl.textContent = t("genericProblem");
     choiceError.textContent = "";
     keypadError.textContent = "";
     contextInput.value = "";
@@ -1429,10 +1448,13 @@
     hintEl.textContent = t("setupIncompleteHint");
   }
 
-  // Build the preset buttons and the "Another amount" button.
+  // Build the preset buttons and, only when typed amounts are allowed,
+  // the "Another amount" button.
   function renderChoices() {
     choicesEl.textContent = "";
-    (me.presets || []).forEach(function (preset, index) {
+    var customAllowed = customAmountAllowed();
+    var presets = me.presets || [];
+    presets.forEach(function (preset, index) {
       var button = document.createElement("button");
       button.type = "button";
       button.className = "kiosk-choice";
@@ -1457,26 +1479,32 @@
       });
       choicesEl.appendChild(button);
     });
-    var customSeparator = document.createElement("p");
-    customSeparator.className = "kiosk-choices-separator";
-    customSeparator.textContent = t("orEnterAmount");
-    choicesEl.appendChild(customSeparator);
-    var other = document.createElement("button");
-    other.type = "button";
-    other.className = "kiosk-choice kiosk-choice-other";
-    other.innerHTML = '<span class="kiosk-choice-other-text"><strong>' +
-      t("anotherAmount") + '</strong><span>' + t("enterYourself") + '</span></span>' +
-      '<svg class="kiosk-choice-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h1M12 8h1M16 8h.01M8 12h1M12 12h1M16 12h.01M8 16h1M12 16h4"/></svg>';
-    other.addEventListener("click", openKeypad);
-    choicesEl.appendChild(other);
+    if (customAllowed && presets.length) {
+      var customSeparator = document.createElement("p");
+      customSeparator.className = "kiosk-choices-separator";
+      customSeparator.textContent = t("orEnterAmount");
+      choicesEl.appendChild(customSeparator);
+      var other = document.createElement("button");
+      other.type = "button";
+      other.className = "kiosk-choice kiosk-choice-other";
+      other.innerHTML = '<span class="kiosk-choice-other-text"><strong>' +
+        t("anotherAmount") + '</strong><span>' + t("enterYourself") + '</span></span>' +
+        '<svg class="kiosk-choice-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h1M12 8h1M16 8h.01M8 12h1M12 12h1M16 12h.01M8 16h1M12 16h4"/></svg>';
+      other.addEventListener("click", openKeypad);
+      choicesEl.appendChild(other);
+    }
+    /* Odd preset-only lists take the full last row, with no empty cell. */
+    choicesEl.classList.toggle("kiosk-choices-presets-only",
+      !customAllowed && presets.length > 0);
     /* When the presets fill whole rows, let "Another amount" take the last row. */
-    choicesEl.classList.toggle("kiosk-choices-wide-other", (me.presets || []).length % 2 === 0);
+    choicesEl.classList.toggle("kiosk-choices-wide-other",
+      customAllowed && presets.length % 2 === 0);
     markSelected();
   }
 
   // Refetch, then open the amount keypad (or the confirm step after a fixed-price switch).
   function openKeypad() {
-    if (creating || outOfService) return;
+    if (creating || outOfService || !customAmountAllowed()) return;
     var generation = phaseGeneration;
     var typed = contextInput.value;
     refreshMe({ quiet: true }).then(function () {
@@ -1493,6 +1521,14 @@
         scheduleIdleClear();
         return;
       }
+      if (!customAmountAllowed()) {
+        /* Staff turned typed amounts off while this screen was open. */
+        keypadOpen = false;
+        renderChoicePhase(contextInput.value, "");
+        choiceError.textContent = t("presetOnly");
+        scheduleIdleClear();
+        return;
+      }
       /* Same amount step, keypad instead of presets. The plate/order
        * summary stays on top; cents, reason and any preset selection
        * are kept, so Back to the amounts loses nothing. */
@@ -1503,9 +1539,11 @@
     });
   }
 
-  // Highest amount the keypad accepts.
+  /* Highest amount the keypad accepts. The server always reports the
+   * effective ceiling; 1000.00 EUR is the safe fallback if an older
+   * config omits it. */
   function amountCap() {
-    return me && me.max_amount_minor ? me.max_amount_minor : 99999999;
+    return me && me.max_amount_minor ? me.max_amount_minor : 100000;
   }
 
   // Show the typed keypad amount and the helper line.
@@ -1513,9 +1551,7 @@
     setMoney(keypadAmount, cents);
     if (keypadHint) {
       keypadHint.textContent = t("centsHint") +
-        (me && me.max_amount_minor
-          ? " " + fmt("maxHint", { amount: money(me.max_amount_minor) })
-          : "");
+        (me ? " " + fmt("maxHint", { amount: money(amountCap()) }) : "");
     }
   }
 
@@ -1544,7 +1580,12 @@
       updateShowBar();
     });
   });
-  reasonEl.addEventListener("input", updateShowBar);
+  reasonEl.addEventListener("input", function () {
+    /* Fixing the missing reference clears the stale error without reload,
+     * and keeps the entered amount and the rest of the form. */
+    if (keypadError.textContent === t("sayWhatFor")) keypadError.textContent = "";
+    updateShowBar();
+  });
 
   /* Polling failed: the payment state is unknown, not expired. The customer
      may already have paid, so the screen says so, hides the code so nobody
@@ -1798,9 +1839,13 @@
             return;
           }
         }
-        if (opts.source === "keypad" && me.max_amount_minor &&
-            amountMinor > me.max_amount_minor) {
-          keypadError.textContent = fmt("maxAmount", { amount: money(me.max_amount_minor) });
+        if (opts.source === "keypad" && !customAmountAllowed()) {
+          abortToChoices(t("presetOnly"));
+          unlockCreating();
+          return;
+        }
+        if (opts.source === "keypad" && amountMinor > amountCap()) {
+          keypadError.textContent = fmt("maxAmount", { amount: money(amountCap()) });
           scheduleIdleClear();
           unlockCreating();
           return;
@@ -2000,8 +2045,8 @@
         keypadError.textContent = t("enterAmountFirst");
         return;
       }
-      if (me.max_amount_minor && cents > me.max_amount_minor) {
-        keypadError.textContent = fmt("maxAmount", { amount: money(me.max_amount_minor) });
+      if (cents > amountCap()) {
+        keypadError.textContent = fmt("maxAmount", { amount: money(amountCap()) });
         return;
       }
       var reason = (reasonEl.value || "").trim();

@@ -23,8 +23,9 @@ from ..access import Ctx, location_filter, scoped
 from ..db import get_session
 from ..deps import dashboard_ctx, get_session_data, require_user
 from ..models import (
-    AuditLog, Invitation, InvitationLocation, Kiosk, Location,     Membership, MembershipLocation, PaymentRequest, SecurityEvent, SigningKey,
-    Transaction, TrustedDevice, User,
+    AuditLog, Invitation, InvitationLocation, Kiosk, Location,
+    Membership, MembershipLocation, PaymentRequest, SecurityEvent,
+    SigningKey, Transaction, User,
 )
 from ..security import limits
 from ..security import payload as payload_mod
@@ -66,7 +67,6 @@ SAVED_MESSAGES = {
     "org-reopened": "Saved: the organisation is open again.",
     "role-changed": "Saved: the member role was changed.",
     "member-deactivated": "Saved: the member was deactivated. Their history stays readable.",
-    "device-revoked": "Saved: the staff-check device was revoked. It stopped working at once.",
 }
 
 
@@ -344,12 +344,13 @@ async def overview(
     )
     pending_invites = (await session.execute(pending_stmt)).scalar_one()
 
+    now = datetime.now(timezone.utc)
     return render(
         request, "dash/overview.html", ctx,
         paid_count=paid_count, declined_count=declined_count,
         paid_amount=paid_amount, refused=refused,
-        kiosks=kiosk_rows,
-        active_kiosk_count=sum(1 for k in kiosk_rows if k.status == "active"),
+        kiosks=kiosk_rows, now=now,
+        health=kiosks.health_counts(kiosk_rows, marked, now),
         marked=marked, recent=recent, kiosk_names=kiosk_names,
         payments=payments, labels=events.LABELS, plain=events.PLAIN,
         locations=locations, selected=selected,
@@ -601,7 +602,7 @@ async def _duplicate_warnings(
 async def _transactions_page(
     request: Request, ctx: Ctx, session: AsyncSession, *, status: str,
     location: str, kiosk: str, period: str, query: str,
-    context_type: str = "", audit_search: bool = False,
+    context_type: str = "",
 ):
     # Shared payments list: filters, totals, duplicates and the page render.
     locations = await _locations(session, ctx)
@@ -644,16 +645,8 @@ async def _transactions_page(
         await session.execute(totals_stmt)
     ).one()
 
-    if audit_search and query:
-        # Plate/order searches are audited with the result count and
-        # the type scope, never with the value that was searched.
-        await audit.write(
-            session, organisation_id=ctx.org_id, actor_user_id=ctx.user.id,
-            action="transactions.searched",
-            target=f"exact search: {total_count} results, type={context_type or 'any'}",
-        )
-        await session.commit()
-
+    # A plain transaction search is a read, not an admin change. It must
+    # not write an Audit log entry; exports stay audited and labelled.
     currency_stmt = _apply_transaction_filters(
         _transaction_stmt(
             PaymentRequest.currency, func.count(),
@@ -761,9 +754,8 @@ async def transactions_search(
 ):
     """Staff search by POST so a plate never lands in the URL or access log.
 
-    Exact-value searches are rate limited per account and audited
-    with the result count and type scope, never the value itself,
-    so plate guessing is slow and visible.
+    Exact-value searches are rate limited per account, so plate guessing
+    is slow. A search is a read only: it writes no Audit log entry.
     """
     _csrf(request, csrf)
     query = _clean_query(q)
@@ -772,7 +764,7 @@ async def transactions_search(
     return await _transactions_page(
         request, ctx, session, status=status, location=location,
         kiosk=kiosk, period=period, query=query,
-        context_type=_clean_context_type(context_type), audit_search=True,
+        context_type=_clean_context_type(context_type),
     )
 
 
@@ -787,7 +779,7 @@ CHECK_CONTEXT_LABELS = {
 
 def _check_page(request, ctx, *, locations, selected_location="",
                 options=None, context_type="", value="", result=None,
-                error=None, status_code=200, devices=None):
+                error=None, status_code=200):
     """Render the staff check page. ``locations`` is named apart so the
     layout location switcher does not fight the check form's own
     location select."""
@@ -819,23 +811,7 @@ def _check_page(request, ctx, *, locations, selected_location="",
         value=value, display_value=display_value, result=result, error=error,
         vilnius_time=staff_check.vilnius_time,
         vilnius_clock=staff_check.vilnius_clock,
-        devices=devices or [], now=datetime.now(timezone.utc),
     )
-
-
-async def _staff_devices(session, ctx):
-    """Trusted staff-check devices of this organisation, for owner/manager."""
-    if ctx.role not in ("owner", "manager"):
-        return []
-    rows = (
-        await session.execute(
-            select(TrustedDevice, User)
-            .join(User, User.id == TrustedDevice.created_by)
-            .where(TrustedDevice.organisation_id == ctx.org_id)
-            .order_by(TrustedDevice.created_at.desc())
-        )
-    ).all()
-    return [{"device": device, "enrolled_by": creator} for device, creator in rows]
 
 
 async def _check_location(session, ctx, location_id: str):
@@ -877,7 +853,6 @@ async def staff_check_form(
     return _check_page(
         request, ctx, locations=locations, selected_location=selected,
         options=options, context_type=kind,
-        devices=await _staff_devices(session, ctx),
     )
 
 
@@ -898,7 +873,6 @@ async def staff_check_search(
     """
     _csrf(request, csrf)
     locations, selected = await _check_location(session, ctx, location_id)
-    devices = await _staff_devices(session, ctx)
     options = await staff_check.context_options(session, ctx, include_all=True)
     kind = _clean_context_type(context_type)
     query = _clean_query(value)
@@ -911,7 +885,7 @@ async def staff_check_search(
             request, ctx, locations=locations, selected_location=selected,
             options=options, context_type=options[0]["value"], value=query,
             error="Choose what you are checking from the list.",
-            status_code=400, devices=devices,
+            status_code=400,
         )
     label = staff_check.label_from_options(options, kind)
     try:
@@ -920,7 +894,7 @@ async def staff_check_search(
         return _check_page(
             request, ctx, locations=locations, selected_location=selected,
             options=options, context_type=kind, value=query, error=str(exc),
-            status_code=400, devices=devices,
+            status_code=400,
         )
     result = await staff_check.check(
         session, ctx, context_type=kind,
@@ -940,39 +914,7 @@ async def staff_check_search(
     return _check_page(
         request, ctx, locations=locations, selected_location=selected,
         options=options, context_type=kind, value=query, result=result,
-        devices=devices,
     )
-
-
-@router.post("/staff-devices/{device_id}/revoke")
-async def revoke_staff_device(
-    # Revoke one trusted staff-check device. It stops working at once.
-    request: Request, device_id: str, csrf: str = Form(""),
-    ctx: Ctx = Depends(dashboard_ctx), session: AsyncSession = Depends(get_session),
-):
-    """Revoke one trusted staff-check device at once. Owner or manager."""
-    _csrf(request, csrf)
-    access.require(ctx, "owner", "manager")
-    if not limits.allow("staff_device_admin", f"{ctx.org_id}:{ctx.user.id}"):
-        raise HTTPException(status_code=429, detail="Too many changes. Try again later.")
-    device = (
-        await session.execute(
-            select(TrustedDevice).where(
-                TrustedDevice.id == device_id,
-                TrustedDevice.organisation_id == ctx.org_id,
-            )
-        )
-    ).scalar_one_or_none()
-    if device is None:
-        raise access.not_found()
-    if device.revoked_at is None:
-        device.revoked_at = datetime.now(timezone.utc)
-        await audit.write(
-            session, organisation_id=ctx.org_id, actor_user_id=ctx.user.id,
-            action="check.device_revoked", target=f"{device.label} · {device.id}",
-        )
-        await session.commit()
-    return RedirectResponse("/app/check?saved=device-revoked", status_code=303)
 
 
 # ------------------------------------------------------------------ CSV export
@@ -1300,6 +1242,7 @@ async def security_events(
             "type": event_type,
             "label": events.LABELS.get(event_type, event_type),
             "plain": events.PLAIN.get(event_type, event_type),
+            "advice": events.NEXT_STEPS.get(event_type, events.DEFAULT_ADVICE),
             "count": count,
         }
         for event_type, count in sorted(
@@ -1309,6 +1252,7 @@ async def security_events(
     return render(
         request, "dash/events.html", ctx, rows=rows, names=names,
         labels=events.LABELS, plain=events.PLAIN, summary=summary,
+        advice=events.NEXT_STEPS, default_advice=events.DEFAULT_ADVICE,
         type=type, locations=locations, selected=selected,
     )
 
@@ -1385,6 +1329,7 @@ async def _location_context(session: AsyncSession, ctx: Ctx, location: Location)
     marks = await risk.marks(session, ctx.org_id)
     return {
         "location": location, "kiosks": kiosk_rows, "marks": marks,
+        "now": datetime.now(timezone.utc),
         "can_manage": ctx.role in {"owner", "manager"},
     }
 
@@ -1519,10 +1464,12 @@ async def kiosks_list(
             )
         ).all()
     )
+    now = datetime.now(timezone.utc)
+    marked = [k for k in rows if marks.get(k.id, {}).get("needs_inspection")]
     return render(
         request, "dash/kiosks.html", ctx, rows=rows, names=names, marks=marks,
         locations=locations, selected=selected, last_codes=last_codes,
-        now=datetime.now(timezone.utc),
+        now=now, health=kiosks.health_counts(rows, marked, now),
         can_manage=ctx.role in {"owner", "manager"},
     )
 
@@ -1670,6 +1617,7 @@ def _kiosk_form_context(session, ctx, kiosk, location, **extra) -> dict:
         "fixed_amount": _euros(kiosk.fixed_amount_minor if kiosk else None),
         "fixed_label": (kiosk.fixed_label or "") if kiosk else "",
         "max_amount": _euros(kiosk.max_amount_minor if kiosk else None),
+        "allow_custom_amount": (bool(kiosk.allow_custom_amount) if kiosk else True),
         "background_scene": (kiosk.background_scene or "") if kiosk else "",
         "context_type": (kiosk.context_type or "none") if kiosk else "none",
         "context_label": (kiosk.context_label or "") if kiosk else "",
@@ -1678,6 +1626,7 @@ def _kiosk_form_context(session, ctx, kiosk, location, **extra) -> dict:
         "kiosk": kiosk, "location": location, "presets": _preset_rows(kiosk),
         "values": values,
         "has_background": bool(kiosk and kiosk.background_image),
+        "default_max_minor": kiosks.DEFAULT_MAX_AMOUNT_MINOR,
         "scene_labels": kiosks.SCENE_LABELS,
         **_kiosk_cards(_kiosk_profile(kiosk), values),
     }
@@ -1698,11 +1647,19 @@ def _amounts_from_form(form) -> "kiosks.AmountSettings":
     # checkbox's "1") clears whatever stale preset fields ride along,
     # without validating values the user just switched off.
     show_presets = form.get("show_presets") == "1"
+    # The page posts hidden 0 plus checkbox 1; an old/partial post without
+    # the field keeps the old default (typed amounts allowed).
+    allow_values = (
+        form.getlist("allow_custom_amount")
+        if hasattr(form, "getlist") else [form.get("allow_custom_amount")]
+    )
+    allow_custom = True if not allow_values else "1" in [str(v) for v in allow_values]
     return kiosks.parse_amount_settings(
         amount_mode=form.get("amount_mode", "customer"),
         fixed_amount=form.get("fixed_amount", ""),
         fixed_label=form.get("fixed_label", ""),
         max_amount=form.get("max_amount", ""),
+        allow_custom_amount=allow_custom,
         preset_labels=(
             [form.get(f"preset_label_{i}", "") for i in range(1, kiosks.MAX_PRESETS + 1)]
             if show_presets else []
@@ -1746,15 +1703,25 @@ def _kiosk_values_from_form(form, kiosk=None) -> dict:
         "fixed_amount": _euros(kiosk.fixed_amount_minor if kiosk else None),
         "fixed_label": (kiosk.fixed_label or "") if kiosk else "",
         "max_amount": _euros(kiosk.max_amount_minor if kiosk else None),
+        "allow_custom_amount": (bool(kiosk.allow_custom_amount) if kiosk else True),
         "background_scene": (kiosk.background_scene or "") if kiosk else "",
         "context_type": (kiosk.context_type or "none") if kiosk else "none",
         "context_label": (kiosk.context_label or "") if kiosk else "",
     }
-    return {
+    values = {
         key: (str(form.get(key)) if key in form and isinstance(form.get(key), str)
               else stored[key])
-        for key in stored
+        for key in stored if key != "allow_custom_amount"
     }
+    if "allow_custom_amount" in form:
+        allow_values = (
+            form.getlist("allow_custom_amount")
+            if hasattr(form, "getlist") else [form.get("allow_custom_amount")]
+        )
+        values["allow_custom_amount"] = "1" in [str(v) for v in allow_values]
+    else:
+        values["allow_custom_amount"] = stored["allow_custom_amount"]
+    return values
 
 
 @router.get("/locations/{location_id}/kiosks/new")
@@ -1833,6 +1800,7 @@ async def kiosk_detail(
         request, "dash/kiosk.html", ctx, **{
             **_kiosk_form_context(session, ctx, kiosk, location),
             "mark": marks.get(kiosk.id),
+            "now": datetime.now(timezone.utc),
             "can_manage": ctx.role in {"owner", "manager"},
             "error": None,
         },
@@ -2047,6 +2015,14 @@ async def _settings_context(session: AsyncSession, ctx: Ctx) -> dict:
         ).all()
     )
     active_kiosks = kiosk_counts.get("active", 0)
+    # Same health language and counts as Overview and Kiosks, so the
+    # owner sees one set of numbers everywhere.
+    all_kiosks = list((await session.execute(
+        select(Kiosk).where(Kiosk.organisation_id == ctx.org_id)
+    )).scalars())
+    marks = await risk.marks(session, ctx.org_id)
+    marked_kiosks = [k for k in all_kiosks if marks.get(k.id, {}).get("needs_inspection")]
+    kiosk_health = kiosks.health_counts(all_kiosks, marked_kiosks)
     # Same basis as /ops (ops_metrics): the Vilnius calendar month, so
     # the owner mirror and the operator page never disagree at month end.
     local_now = datetime.now(timezone.utc).astimezone(VILNIUS)
@@ -2075,7 +2051,7 @@ async def _settings_context(session: AsyncSession, ctx: Ctx) -> dict:
     base = get_settings().app_base_url.rstrip("/")
     return {
         "key": key, "locations": locations, "members": members,
-        "plan_usage": plan_usage,
+        "plan_usage": plan_usage, "kiosk_health": kiosk_health,
         "json_url": f"{base}/.well-known/signum/{ctx.org_id}.json",
         "pem_url": f"{base}/.well-known/signum/{ctx.org_id}.pem",
         "ttl": get_settings().qr_ttl_seconds,
@@ -2326,8 +2302,6 @@ async def _users_context(session: AsyncSession, ctx: Ctx) -> dict:
     return {
         "rows": rows, "scope": scope, "locations_all": locations_all,
         "pending_invites": pending_invites, "owner_count": owner_count,
-        "devices": await _staff_devices(session, ctx),
-        "now": now,
     }
 
 
@@ -2338,7 +2312,7 @@ async def users(
     session: AsyncSession = Depends(get_session),
 ):
     # Owners manage members and invites; managers may open the Staff section
-    # read-only to find the staff-check devices and the link to /staff-check.
+    # read-only to find the link to /staff-check.
     access.require(ctx, "owner", "manager")
     return render(
         request, "dash/users.html", ctx, invite_link=None, error=None,
@@ -2435,7 +2409,7 @@ async def audit_log(
     session: AsyncSession = Depends(get_session),
 ):
     access.require(ctx, "owner")
-    rows = (
+    raw_rows = (
         await session.execute(
             select(AuditLog, User.email)
             .outerjoin(User, User.id == AuditLog.actor_user_id)
@@ -2444,6 +2418,21 @@ async def audit_log(
             .limit(300)
         )
     ).all()
+    # New rows store human-readable targets. Old rows that stored an internal
+    # key, member or device ID are shown by name/role label instead, so the
+    # audit page never exposes an internal ID.
+    rows = []
+    for entry, email in raw_rows:
+        target = entry.target or ""
+        if entry.action == "signing_key.created" and audit.looks_like_id(target):
+            target = ctx.organisation.name
+        elif entry.action in {"member.role_changed", "member.deactivated"} \
+                and audit.looks_like_id(target):
+            target = "Team member"
+        elif entry.action in {"check.device_enrolled", "check.device_revoked",
+                              "check.device_used"}:
+            target = audit.strip_id_parts(target) or "Staff-check device"
+        rows.append({"entry": entry, "email": email, "target": target})
     return render(request, "dash/audit.html", ctx, rows=rows)
 
 

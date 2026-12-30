@@ -102,7 +102,7 @@ async def test_new_kiosk_page_is_five_steps_with_examples_and_preview(client):
     assert "Nothing extra — they just pay" in html
     assert "Plain default background" in html
     assert 'data-save-state' in html
-    assert "/static/kiosk_settings.js?v=8" in html
+    assert "/static/kiosk_settings.js?v=10" in html
 
 
 async def test_edit_page_shows_only_the_chosen_options(client, db):

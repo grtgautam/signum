@@ -6,12 +6,12 @@
 <main class="auth-page">
   <div class="auth-split">
     <section class="auth-panel">
-      <a class="wordmark auth-home" href="/">Signum</a>
+      <a class="wordmark auth-home" href="/" aria-label="Signum homepage">Signum</a>
 
       {% if error %}<div class="banner banner-danger" role="alert">{{ error }}</div>{% endif %}
 
       <form class="auth-card" method="post" action="/signin">
-        <img class="auth-mark" src="/static/img/signum-mark.svg" alt="Signum mark" width="44" height="44">
+        <a class="auth-mark-link" href="/" aria-label="Signum homepage"><img class="auth-mark" src="/static/img/signum-mark.svg" alt="" width="44" height="44"></a>
         <h1>Operator sign in</h1>
         <p class="auth-sub">Platform operations, separate from an organisation console. <strong>Operator exemption:</strong> password only, no authenticator code. <a href="/privacy#limits">Privacy</a></p>
 
@@ -23,6 +23,7 @@
           <input type="password" name="password" required autocomplete="current-password"></label>
         <button class="btn btn-primary wide" type="submit">Sign in</button>
         <p class="auth-alt">An organisation account signs in at <a href="/signin">the console</a> instead.</p>
+        <p class="auth-alt"><a href="/" aria-label="Signum homepage">Back to homepage</a></p>
       </form>
     </section>
   </div>

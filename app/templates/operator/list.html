@@ -5,7 +5,7 @@
 {% block body %}
 <div class="ops-app">
   <aside class="ops-side">
-    <a class="wordmark" href="/">Signum</a>
+    <a href="/" class="wordmark" aria-label="Signum homepage">Signum</a>
     <p class="ops-side-kicker">Operator console</p>
     <nav class="ops-nav" aria-label="Operator console sections">
       <p class="ops-nav-group">Console</p>
@@ -288,7 +288,7 @@
           </div>
         </header>
         {% if log_rows %}
-        <table class="table ops-table">
+        <table class="table ops-table table-audit">
           <thead><tr><th scope="col">Time</th><th scope="col">Action</th><th scope="col">Target</th><th scope="col">By</th></tr></thead>
           <tbody>
           {% for entry in log_rows %}

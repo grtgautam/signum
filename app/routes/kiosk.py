@@ -156,7 +156,8 @@ async def me(request: Request, session: AsyncSession = Depends(get_session)):
             "amount_mode": kiosk.amount_mode,
             "fixed_amount_minor": kiosk.fixed_amount_minor,
             "fixed_label": kiosk.fixed_label,
-            "max_amount_minor": kiosk.max_amount_minor,
+            "max_amount_minor": kiosks.effective_max_amount_minor(kiosk),
+            "allow_custom_amount": bool(kiosk.allow_custom_amount),
             "presets": kiosk.amount_presets or [],
             "background_scene": kiosk.background_scene,
             "background_url": kiosks.scene_url(kiosk),
@@ -207,11 +208,33 @@ async def create_code(
             )
         description = kiosk.fixed_label
     else:
+        preset_amounts = {
+            int(preset.get("amount_minor"))
+            for preset in (kiosk.amount_presets or [])
+            if isinstance(preset, dict) and preset.get("amount_minor") is not None
+        }
+        if not kiosk.allow_custom_amount and body.amount_minor not in preset_amounts:
+            # Preset-only kiosk: a tampered request for any other amount is
+            # refused before a payment row or QR code is made.
+            return JSONResponse(
+                {"error": "This kiosk only accepts the preset amounts."},
+                status_code=409,
+            )
+        # An explicit kiosk ceiling always applies. Without one, a typed
+        # amount that is not a configured price button stops at the default
+        # cap (1000.00 EUR), so a tampered request cannot issue a giant code.
         if kiosk.max_amount_minor is not None and body.amount_minor > kiosk.max_amount_minor:
             return JSONResponse(
                 {"error": "The amount is above the maximum for this kiosk."}, status_code=409
             )
-        description = body.description
+        if (
+            body.amount_minor not in preset_amounts
+            and body.amount_minor > kiosks.effective_max_amount_minor(kiosk)
+        ):
+            return JSONResponse(
+                {"error": "The amount is above the maximum for this kiosk."}, status_code=409
+            )
+        description = (body.description or "").strip()
 
     idempotency_key = body.idempotency_key or request.headers.get(
         "Idempotency-Key"

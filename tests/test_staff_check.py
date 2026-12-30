@@ -178,8 +178,8 @@ def test_preset_duration_stored_only_when_set_and_validated():
             preset_durations=[good],
         )
         assert parsed.presets[0]["duration_minutes"] == int(good)
-    # Same label + amount, differing duration: ambiguous at issue.
-    with pytest.raises(kiosks.KioskError, match="same duration"):
+    # Duplicate preset labels are always ambiguous on the kiosk buttons.
+    with pytest.raises(kiosks.KioskError, match="same label"):
         kiosks.parse_amount_settings(
             preset_labels=["Parking", "Parking"],
             preset_amounts=["5.00", "5.00"],

@@ -208,7 +208,7 @@ function meData(overrides) {
   return Object.assign({
     kiosk: "Kiosk 1", organisation: "Org", location: "Loc", status: "active",
     amount_mode: "customer", fixed_amount_minor: null, fixed_label: null,
-    max_amount_minor: null,
+    max_amount_minor: null, allow_custom_amount: true,
     presets: [{ label: "Parking 1h", amount_minor: 200 },
               { label: "Parking day", amount_minor: 500 }],
     background_scene: null, background_url: null, logo_url: null,
@@ -441,6 +441,9 @@ async function main() {
       .textContent === "1" &&
     stepChip(env, "scan").querySelector(".kiosk-step-num")
       .textContent === "2");
+  check("fixed_no_custom_button",
+    env.byId.choices.children.length === 0 &&
+    env.byId.choices.querySelectorAll(".kiosk-choice-other").length === 0);
 
   /* 3: context + fixed: details, then confirm (no amount choice) */
   env = load({ me: meData({
@@ -473,13 +476,95 @@ async function main() {
   amountKey(env, "5").click();
   amountKey(env, "0").click();
   check("keypad_show_disabled_until_reason",
-    env.byId["show-code"].disabled);
+    env.byId["show-code"].disabled &&
+    env.byId["show-code-summary"].textContent === "Enter what it is for");
   env.byId.reason.value = "Coffee";
   env.byId.reason.dispatch("input");
   check("keypad_show_enabled_with_reason",
     !env.byId["show-code"].disabled &&
     env.byId["show-code"].textContent.includes("2.50") &&
     env.byId["show-code-summary"].textContent === "Coffee");
+  /* Keypad mashing stops at the default 1000.00 EUR cap, not 999999.99. */
+  amountKey(env, "9").click();
+  amountKey(env, "9").click();
+  amountKey(env, "9").click();
+  check("keypad_default_max_blocks_mashing",
+    env.byId["keypad-amount"].textContent.includes("250.99") &&
+    env.byId["keypad-error"].textContent.includes("1000.00 EUR"));
+
+  /* Explicit kiosk ceiling (20.00 EUR) is respected by the keypad. */
+  env = load({ me: meData({
+    presets: [], context_type: "none", context_label: null,
+    context_required: false, context_prompt: null,
+    context_placeholder: null, max_amount_minor: 2000,
+  }) });
+  await flush();
+  amountKey(env, "2").click();
+  amountKey(env, "0").click();
+  amountKey(env, "0").click();
+  amountKey(env, "0").click();
+  amountKey(env, "0").click();
+  check("keypad_explicit_max_respected",
+    env.byId["keypad-amount"].textContent.includes("20.00") &&
+    env.byId["keypad-error"].textContent.includes("20.00 EUR"));
+
+  /* 4b: preset-only kiosk: presets only, no Another amount button */
+  env = load({ me: meData({
+    allow_custom_amount: false,
+    presets: [{ label: "Parking 1h", amount_minor: 500 },
+              { label: "Parking day", amount_minor: 900 }],
+    context_type: "none", context_label: null,
+    context_required: false, context_prompt: null, context_placeholder: null,
+  }) });
+  await flush();
+  check("preset_only_has_no_custom_button",
+    flow(env) === "amount" && !env.byId.choices.hidden &&
+    env.byId["keypad-wrap"].hidden &&
+    env.byId.choices.querySelectorAll("[data-preset-index]").length === 2 &&
+    env.byId.choices.querySelectorAll(".kiosk-choice-other").length === 0 &&
+    env.byId.choices.querySelectorAll(".kiosk-choices-separator").length === 0 &&
+    env.byId.choices.classList.contains("kiosk-choices-presets-only") &&
+    !env.byId.choices.classList.contains("kiosk-choices-wide-other") &&
+    env.byId.hint.textContent === "Tap an amount, then show your code." &&
+    !env.byId.hint.textContent.includes("another amount"));
+  env.byId.choices.querySelectorAll("[data-preset-index]")[0].click();
+  check("preset_only_preset_selects",
+    !env.byId["show-code"].disabled &&
+    env.byId["show-code"].textContent.includes("5.00"));
+  env.byId["show-code"].click();
+  await flush();
+  check("preset_only_issues_qr",
+    flow(env) === "scan" && !env.byId["code-panel"].hidden &&
+    env.byId["code-amount"].textContent.includes("5.00"));
+
+  /* 4c: presets + custom: Another amount button present and opens keypad */
+  env = load({ me: meData({
+    allow_custom_amount: true,
+    context_type: "none", context_label: null,
+    context_required: false, context_prompt: null, context_placeholder: null,
+  }) });
+  await flush();
+  check("presets_plus_custom_button_present",
+    flow(env) === "amount" && !env.byId.choices.hidden &&
+    env.byId.choices.querySelectorAll(".kiosk-choice-other").length === 1 &&
+    env.byId.choices.querySelectorAll(".kiosk-choices-separator").length === 1 &&
+    !env.byId.choices.classList.contains("kiosk-choices-presets-only"));
+  otherButton(env).click();
+  await flush();
+  check("presets_plus_custom_opens_keypad",
+    !env.byId["keypad-wrap"].hidden && env.byId.choices.hidden);
+
+  /* 4d: custom only: keypad directly, no preset or Another amount button */
+  env = load({ me: meData({
+    allow_custom_amount: true, presets: [],
+    context_type: "none", context_label: null,
+    context_required: false, context_prompt: null, context_placeholder: null,
+  }) });
+  await flush();
+  check("custom_only_keypad_no_custom_button",
+    flow(env) === "amount" && !env.byId["keypad-wrap"].hidden &&
+    env.byId.choices.hidden &&
+    env.byId.choices.querySelectorAll(".kiosk-choice-other").length === 0);
 
   /* 5: order number in Lithuanian */
   env = load({ lang: "lt", me: meData({
@@ -578,6 +663,85 @@ async function main() {
     flow(env) === "amount" &&
     env.byId["context-summary-text"].textContent ===
       "Print job code P-042");
+
+  /* 10: EN and LT customer screens: amount, QR, expired, cancelled, paid */
+  const copy = {
+    en: {
+      amount: "Choose amount", showQr: "Show QR code",
+      waiting: "● Waiting for payment",
+      expired: "Code expired", cancelled: "Payment cancelled",
+      paid: "Payment received", thanks: "Thank you.", done: "Done",
+    },
+    lt: {
+      amount: "Pasirinkite sumą", showQr: "Rodyti QR kodą",
+      waiting: "● Laukiama mokėjimo",
+      expired: "Kodo galiojimas baigėsi", cancelled: "Mokėjimas atšauktas",
+      paid: "Mokėjimas gautas", thanks: "Ačiū.", done: "Baigta",
+    },
+  };
+  async function toScan(lang, status) {
+    const e = load({ lang, me: meData(), codeStatus: status });
+    await flush();
+    typeContext(e, "ABC123");
+    e.byId["context-continue"].click();
+    return e;
+  }
+  for (const lang of ["en", "lt"]) {
+    env = await toScan(lang, "issued");
+    check(lang + "_amount_copy",
+      flow(env) === "amount" &&
+      env.byId["mode-label"].textContent === copy[lang].amount &&
+      env.byId["show-code"].textContent.includes(copy[lang].showQr));
+    presetButton(env, 1).click();
+    env.byId["show-code"].click();
+    await flush();
+    check(lang + "_qr_copy_flow", flow(env) === "scan");
+    check(lang + "_qr_copy_panel", !env.byId["code-panel"].hidden);
+    check(lang + "_qr_copy_qr", !env.byId.qr.hidden);
+    check(lang + "_qr_copy_status",
+      env.byId.status.textContent === copy[lang].waiting);
+    check(lang + "_qr_copy_amount",
+      env.byId["code-amount"].textContent.includes("5.00"));
+
+    env = await toScan(lang, "expired");
+    presetButton(env, 1).click();
+    env.byId["show-code"].click();
+    await flush();
+    check(lang + "_expired_copy",
+      flow(env) === "scan" &&
+      env.byId.status.textContent === copy[lang].expired &&
+      env.byId["code-note"].textContent.length > 0 &&
+      !env.byId["try-again"].hidden &&
+      env.byId.qr.hidden && env.byId["paid-check"].hidden);
+
+    env = await toScan(lang, "cancelled");
+    presetButton(env, 1).click();
+    env.byId["show-code"].click();
+    await flush();
+    check(lang + "_cancelled_copy",
+      flow(env) === "scan" &&
+      env.byId.status.textContent === copy[lang].cancelled &&
+      env.byId["code-note"].textContent.length > 0 &&
+      env.byId["try-again"].hidden &&
+      env.byId.qr.hidden && env.byId["paid-check"].hidden);
+
+    env = await toScan(lang, "paid");
+    presetButton(env, 1).click();
+    env.byId["show-code"].click();
+    await flush();
+    check(lang + "_paid_copy",
+      flow(env) === "done" &&
+      env.byId.status.textContent === copy[lang].paid &&
+      env.byId["code-note"].textContent.includes(copy[lang].thanks) &&
+      env.byId["code-note"].textContent.includes("123") === false &&
+      !env.byId["paid-check"].hidden &&
+      env.byId["try-again"].hidden && env.byId.qr.hidden);
+    for (const status of ["expired", "cancelled", "paid"]) {
+      const text = env.byId.status.textContent + " " + env.byId["code-note"].textContent;
+      check(lang + "_" + status + "_no_staff_wording",
+        !/ask staff|ask the staff|darbuotoj|klausti/i.test(text));
+    }
+  }
 
   console.log(JSON.stringify(checks));
 }

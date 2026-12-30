@@ -294,7 +294,7 @@ async def test_kiosk_edit_error_preserves_typed_values_and_preview_header(client
     kiosk_id, _secret = await enrol_kiosk(client, location_id, name="Typed kiosk")
     page = await client.get(f"/app/kiosks/{kiosk_id}")
     # Preview header mirrors the real screen: org, location, EN/LT.
-    for needle in (        "data-preview-org", "Evertas, UAB", "EN · LT",
+    for needle in (        "data-preview-org", "Evertas, UAB", "✓ EN", "Lietuvių",
                    "Enter amount", "data-save-summary"):
         assert needle in page.text, needle
 

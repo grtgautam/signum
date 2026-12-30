@@ -91,6 +91,7 @@
       </form>
     {% endif %}
     <p class="form-note"><a href="{{ '/ops' if user.is_operator else '/app/me' }}">Back to {{ 'the operator console' if user.is_operator else 'my account' }}</a></p>
+    <p class="form-note"><a href="/" aria-label="Signum homepage">Back to homepage</a></p>
   </div>
 </main>
 {% include "public/_footer.html" %}

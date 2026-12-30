@@ -3,7 +3,7 @@
 {% set active = 'kiosks' %}
 {% block page_title %}{{ kiosk.name }}{% endblock %}
 {% block heading %}{{ kiosk.name }}{% endblock %}
-{% block subhead %}<p class="page-sub"><a href="/app/kiosks">← All kiosks</a> · <a href="/app/locations/{{ location.id }}">{{ location.name }}</a> · <span class="badge {{ 'badge-ok' if kiosk.status == 'active' else 'badge-muted' }}">{{ kiosk.status }}</span></p>{% endblock %}
+{% block subhead %}<p class="page-sub"><a href="/app/kiosks">← All kiosks</a> · <a href="/app/locations/{{ location.id }}">{{ location.name }}</a> · <span class="badge {{ kiosk_status_badge(kiosk, now) }}">{{ kiosk_status_label(kiosk, now) }}</span></p>{% endblock %}
 {% block content %}
 {% if error %}<div class="banner banner-danger" role="alert">{{ error }}</div>{% endif %}
 {% if mark and mark.needs_inspection %}
@@ -99,8 +99,9 @@
           <div><dt>Amount</dt><dd>{{ kiosk.fixed_amount_minor | money('EUR') }}</dd></div>
           <div><dt>Service</dt><dd>{{ kiosk.fixed_label or '—' }}</dd></div>
         {% else %}
-          <div><dt>Mode</dt><dd>The customer picks the amount</dd></div>
-          <div><dt>Maximum</dt><dd>{{ (kiosk.max_amount_minor | money('EUR')) if kiosk.max_amount_minor else 'No extra limit' }}</dd></div>
+          <div><dt>Mode</dt><dd>{% if kiosk.amount_presets and not kiosk.allow_custom_amount %}Ready-made price buttons only{% else %}The customer picks the amount{% endif %}</dd></div>
+          <div><dt>Typed amount</dt><dd>{% if kiosk.allow_custom_amount %}Allowed{% else %}Not allowed{% endif %}</dd></div>
+          {% if kiosk.allow_custom_amount %}<div><dt>Maximum</dt><dd>{{ (kiosk.max_amount_minor | money('EUR')) if kiosk.max_amount_minor else ((default_max_minor | money('EUR')) ~ ' (default)') }}</dd></div>{% endif %}
           <div><dt>Presets</dt><dd>
             {% if kiosk.amount_presets %}
               {% for preset in kiosk.amount_presets %}{{ preset.label }} · {{ preset.amount_minor | money('EUR') }}{% if preset.duration_minutes %} · valid {{ preset.duration_minutes }} min{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}
@@ -151,5 +152,5 @@
     {% endif %}
   </aside>
 </div>
-<script src="/static/kiosk_settings.js?v=8"></script>
+<script src="/static/kiosk_settings.js?v=10"></script>
 {% endblock %}

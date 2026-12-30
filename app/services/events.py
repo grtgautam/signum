@@ -162,6 +162,43 @@ PLAIN = {
     ),
 }
 
+# The next step depends on what happened. Sign-in failures are an account
+# problem; QR and kiosk failures are a kiosk problem. The dashboard shows
+# one of these under the plain explanation, never a generic kiosk line on
+# a wrong-password event.
+ACCOUNT_ADVICE = (
+    "If this was you, check your password or recovery codes and try again. "
+    "If it was not you, change your password and review your staff."
+)
+KIOSK_QR_ADVICE = (
+    "Check the kiosk screen and the payment code. If the customer still "
+    "needs to pay, get a fresh code from the kiosk screen."
+)
+KIOSK_ADMIN_ADVICE = (
+    "Check that the kiosk is active and connected to the right network. "
+    "If needed, rotate its secret or enrol it again on the kiosk page."
+)
+NEXT_STEPS = {
+    SIGNIN_FAILED: ACCOUNT_ADVICE,
+    TOTP_FAILED: ACCOUNT_ADVICE,
+    BAD_SIGNATURE: KIOSK_QR_ADVICE,
+    EXPIRED: KIOSK_QR_ADVICE,
+    REPEATED: KIOSK_QR_ADVICE,
+    CHANGED: KIOSK_QR_ADVICE,
+    UNKNOWN_CODE: KIOSK_QR_ADVICE,
+    SECOND_DEVICE: KIOSK_QR_ADVICE,
+    INACTIVE_KIOSK: KIOSK_QR_ADVICE,
+    CODE_EXPIRED: KIOSK_QR_ADVICE,
+    PAYMENT_CANCELLED: KIOSK_QR_ADVICE,
+    KIOSK_CANCELLED: KIOSK_QR_ADVICE,
+    PAYMENT_DECLINED: KIOSK_QR_ADVICE,
+    KIOSK_AUTH_FAILED: KIOSK_ADMIN_ADVICE,
+    KIOSK_DISABLED: KIOSK_ADMIN_ADVICE,
+    KIOSK_REVOKED: KIOSK_ADMIN_ADVICE,
+    RATE_LIMITED: KIOSK_ADMIN_ADVICE,
+}
+DEFAULT_ADVICE = "Check the kiosk and location, then follow your normal process."
+
 
 async def _purge(session: AsyncSession, now: datetime) -> None:
     """Retention cleanup, in the caller's transaction.

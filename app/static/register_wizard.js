@@ -63,8 +63,36 @@
   // Find a form field by its name attribute.
   function field(name) { return form.elements[name]; }
 
+  /* Show / Hide toggles for the password and its confirmation. The same
+   * button pattern runs on the sign-in form in ui.js; the register page
+   * does not load ui.js, so the helper lives here too. */
+  Array.prototype.forEach.call(form.querySelectorAll("[data-toggle-password]"), function (btn) {
+    var input = document.getElementById(btn.getAttribute("aria-controls"));
+    if (!input) return;
+    btn.addEventListener("click", function () {
+      var show = input.type === "password";
+      input.type = show ? "text" : "password";
+      btn.textContent = show ? "Hide" : "Show";
+      btn.setAttribute("aria-pressed", show ? "true" : "false");
+      input.focus();
+    });
+  });
+
   // Mirror the server password rule so a weak password is caught before POST.
   var passwordInput = field("password");
+  var confirmPasswordInput = field("confirm_password");
+  var passwordError = form.querySelector("[data-password-strength-error]");
+  var confirmPasswordError = form.querySelector("[data-password-confirm-error]");
+  var emailConfirmInput = field("email_confirm");
+  var emailConfirmError = form.querySelector("[data-email-confirm-error]");
+
+  // Show or clear the inline password strength error.
+  function showPasswordError(message) {
+    if (!passwordError) return;
+    passwordError.textContent = message || "";
+    passwordError.hidden = !message;
+  }
+
   function passwordProblem(value) {
     if (!value) return "";
     if (value.length < 12) return "Use at least 12 characters.";
@@ -80,9 +108,69 @@
   // Set or clear the inline password message as the user types.
   function validatePassword() {
     if (!passwordInput) return;
-    passwordInput.setCustomValidity(passwordProblem(passwordInput.value || ""));
+    var problem = passwordProblem(passwordInput.value || "");
+    passwordInput.setCustomValidity(problem);
+    showPasswordError(problem);
   }
-  if (passwordInput) passwordInput.addEventListener("input", validatePassword);
+
+  // Show or clear the confirm-password error line.
+  function showConfirmPasswordError(message) {
+    if (!confirmPasswordError) return;
+    confirmPasswordError.textContent = message || "";
+    confirmPasswordError.hidden = !message;
+    if (confirmPasswordInput) {
+      confirmPasswordInput.setAttribute("aria-invalid", message ? "true" : "false");
+    }
+  }
+
+  // Compare the two passwords; the message clears as soon as they match.
+  function validateConfirmPassword() {
+    if (!confirmPasswordInput) return true;
+    var value = confirmPasswordInput.value || "";
+    var original = passwordInput ? (passwordInput.value || "") : "";
+    var problem = "";
+    if (value && value !== original) problem = "The two passwords do not match.";
+    confirmPasswordInput.setCustomValidity(problem);
+    showConfirmPasswordError(problem);
+    return !problem;
+  }
+
+  // Show or clear the confirm-email error line.
+  function showEmailConfirmError(message) {
+    if (!emailConfirmError) return;
+    emailConfirmError.textContent = message || "";
+    emailConfirmError.hidden = !message;
+    if (emailConfirmInput) {
+      emailConfirmInput.setAttribute("aria-invalid", message ? "true" : "false");
+    }
+  }
+
+  // Compare the two emails; a fixed typo clears the error without reload.
+  function validateEmailConfirm() {
+    if (!emailConfirmInput) return true;
+    var value = (emailConfirmInput.value || "").trim().toLowerCase();
+    var original = (field("email") ? field("email").value || "" : "").trim().toLowerCase();
+    var problem = "";
+    if (value && original && value !== original) {
+      problem = "The two email addresses do not match.";
+    }
+    emailConfirmInput.setCustomValidity(problem);
+    showEmailConfirmError(problem);
+    return !problem;
+  }
+
+  if (passwordInput) {
+    passwordInput.addEventListener("input", function () {
+      validatePassword();
+      validateConfirmPassword();
+    });
+  }
+  if (confirmPasswordInput) {
+    confirmPasswordInput.addEventListener("input", validateConfirmPassword);
+  }
+  if (emailConfirmInput) {
+    emailConfirmInput.addEventListener("input", validateEmailConfirm);
+  }
 
   // Fill the kiosk fields and preset rows from the chosen business type.
   function applyTemplate() {
@@ -117,12 +205,82 @@
     validateKioskLabels();
   }
 
+  // Show or clear an inline error paragraph next to a named field.
+  function showFieldError(name, message) {
+    var node = form.querySelector('[data-error-for="' + name + '"]');
+    if (!node) return;
+    node.textContent = message || "";
+    node.hidden = !message;
+    var input = field(name);
+    if (input) input.setAttribute("aria-invalid", message ? "true" : "false");
+  }
+
+  var MAX_AMOUNT_MINOR = 99999999;
+  var MAX_PRESET_DURATION = 43200;
+
+  // Parse an amount like the server: more than 0, max 2 decimals, sane maximum.
+  function parseAmountMinor(raw) {
+    var value = String(raw == null ? "" : raw).trim().replace(",", ".");
+    if (!value) return null;
+    if (!/^\d{1,6}(\.\d{1,2})?$/.test(value)) return NaN;
+    var parts = value.split(".");
+    var minor = parseInt(parts[0], 10) * 100 +
+      parseInt(((parts[1] || "") + "00").slice(0, 2), 10);
+    if (!(minor >= 1 && minor <= MAX_AMOUNT_MINOR)) return NaN;
+    return minor;
+  }
+  function formatMinor(minor) { return (minor / 100).toFixed(2); }
+
+  // Required names are trimmed and must not be empty or whitespace-only.
+  function validateNameField(name, emptyMessage, shortMessage, showEmpty) {
+    var input = field(name);
+    if (!input) return "";
+    var raw = input.value || "";
+    var value = raw.trim();
+    var problem = "";
+    if (!value) {
+      if (showEmpty || raw.length) problem = emptyMessage;
+    } else if (shortMessage && value.length < 2) {
+      problem = shortMessage;
+    } else if (value.length > 120) {
+      problem = "Use at most 120 characters.";
+    }
+    input.setCustomValidity(problem);
+    showFieldError(name, problem);
+    return problem;
+  }
+  function validateOrgName(showEmpty) {
+    return validateNameField(
+      "org_name", "Enter the organisation name.",
+      "The organisation name must be at least 2 characters.", showEmpty
+    );
+  }
+  function validateLocationName(showEmpty) {
+    return validateNameField(
+      "location_name", "Enter the first location.", "", showEmpty
+    );
+  }
+  function createKioskChecked() {
+    var box = document.getElementById("create-kiosk");
+    return !box || box.checked;
+  }
+  function validateKioskName(showEmpty) {
+    var input = field("kiosk_name");
+    if (!input) return "";
+    if (!createKioskChecked()) {
+      input.setCustomValidity("");
+      showFieldError("kiosk_name", "");
+      return "";
+    }
+    return validateNameField("kiosk_name", "Enter the kiosk name.", "", showEmpty);
+  }
+
   // Mirror the server rules for the context and preset labels, so a
   // boundary mistake shows at the field before the form is posted.
   function validateContextLabel() {
     var input = field("context_label");
     var kindField = field("context_type");
-    if (!input || !kindField) return;
+    if (!input || !kindField) return "";
     var template = TEMPLATES[field("business_type").value] || TEMPLATES.other;
     var value = input.value.trim();
     var problem = "";
@@ -132,30 +290,122 @@
       problem = "The context label must be at most 40 characters.";
     }
     input.setCustomValidity(problem);
+    input.setAttribute("aria-invalid", problem ? "true" : "false");
+    return problem;
   }
-  function validatePresetLabels() {
+  function validateMaximumAmount() {
+    var input = field("max_amount");
+    if (!input) return { problem: "", minor: null };
+    var raw = input.value.trim();
+    var problem = "";
+    var minor = null;
+    if (raw) {
+      minor = parseAmountMinor(raw);
+      if (minor === null || isNaN(minor)) {
+        minor = null;
+        problem = "Maximum amount must be more than 0, with at most 2 decimals (for example 20.00).";
+      }
+    }
+    input.setCustomValidity(problem);
+    input.setAttribute("aria-invalid", problem ? "true" : "false");
+    return { problem: problem, minor: minor };
+  }
+  function presetRows() {
     var labels = form.querySelectorAll(".preset-label");
     var amounts = form.querySelectorAll(".preset-amount");
     var durations = form.querySelectorAll(".preset-duration");
-    Array.prototype.forEach.call(labels, function (label, index) {
-      var amount = amounts[index] ? amounts[index].value.trim() : "";
-      var duration = durations[index] ? durations[index].value.trim() : "";
-      var name = label.value.trim();
-      var problem = "";
-      if (!name && (amount || duration)) {
-        problem = "Preset " + (index + 1) + " needs a label.";
-      } else if (name && !amount) {
-        problem = "Preset " + (index + 1) + " needs an amount.";
-      }
-      label.setCustomValidity(problem);
+    return Array.prototype.map.call(labels, function (label, index) {
+      return {
+        label: label,
+        amount: amounts[index] || null,
+        duration: durations[index] || null,
+        index: index,
+      };
     });
   }
-  function validateKioskLabels() {
-    validateContextLabel();
-    validatePresetLabels();
+  function validatePresetLabels() {
+    var rows = presetRows();
+    var maxCheck = validateMaximumAmount();
+    var maxMinor = maxCheck.minor;
+    var seen = {};
+    var firstProblem = "";
+    rows.forEach(function (row) {
+      var name = row.label.value.trim();
+      var rawAmount = row.amount ? row.amount.value.trim() : "";
+      var rawDuration = row.duration ? row.duration.value.trim() : "";
+      var problem = "";
+      if (!name && !rawAmount && !rawDuration) {
+        problem = "";
+      } else if (!name) {
+        problem = "Preset " + (row.index + 1) + " needs a label.";
+      } else if (!rawAmount) {
+        problem = "Preset " + (row.index + 1) + " needs an amount.";
+      } else {
+        var minor = parseAmountMinor(rawAmount);
+        if (minor === null || isNaN(minor)) {
+          problem = "Preset " + (row.index + 1) +
+            " amount must be more than 0, with at most 2 decimals (for example 3.50).";
+        } else if (maxMinor !== null && minor > maxMinor) {
+          problem = "Preset " + (row.index + 1) + " is above the maximum amount.";
+        }
+      }
+      if (!problem && rawDuration) {
+        if (!/^\d+$/.test(rawDuration) ||
+            parseInt(rawDuration, 10) < 1 ||
+            parseInt(rawDuration, 10) > MAX_PRESET_DURATION) {
+          problem = "Preset " + (row.index + 1) + " duration must be whole minutes, 1 to " +
+            MAX_PRESET_DURATION + ", or empty.";
+        }
+      }
+      if (!problem && name) {
+        var key = name.toLowerCase();
+        if (Object.prototype.hasOwnProperty.call(seen, key)) {
+          problem = "Preset " + (row.index + 1) + " uses the same label as preset " +
+            seen[key] + ". Each preset needs a different label.";
+        } else {
+          seen[key] = row.index + 1;
+        }
+      }
+      row.label.setCustomValidity(problem);
+      row.label.setAttribute("aria-invalid", problem ? "true" : "false");
+      if (row.amount) {
+        var badAmount = rawAmount && isNaN(parseAmountMinor(rawAmount));
+        row.amount.setAttribute("aria-invalid", badAmount ? "true" : "false");
+      }
+      if (!firstProblem && problem) firstProblem = problem;
+    });
+    if (!firstProblem && maxCheck.problem) firstProblem = maxCheck.problem;
+    var kioskError = form.querySelector("[data-kiosk-error]");
+    if (kioskError) {
+      kioskError.textContent = firstProblem;
+      kioskError.hidden = !firstProblem;
+    }
+    return firstProblem;
+  }
+  function validateKioskLabels(showEmpty) {
+    var kioskError = form.querySelector("[data-kiosk-error]");
+    if (!createKioskChecked()) {
+      presetRows().forEach(function (row) { row.label.setCustomValidity(""); });
+      ["kiosk_name", "context_label", "max_amount"].forEach(function (name) {
+        var input = field(name);
+        if (input) input.setCustomValidity("");
+      });
+      showFieldError("kiosk_name", "");
+      if (kioskError) { kioskError.textContent = ""; kioskError.hidden = true; }
+      return "";
+    }
+    var nameProblem = validateKioskName(showEmpty);
+    var contextProblem = validateContextLabel();
+    var presetProblem = validatePresetLabels();
+    var first = nameProblem || contextProblem || presetProblem || "";
+    if (kioskError) {
+      kioskError.textContent = first;
+      kioskError.hidden = !first;
+    }
+    return first;
   }
 
-  // Build the step-5 review list from the current form values.
+  // Build the step-5 review list from the current, trimmed form values.
   function review() {
     var box = document.getElementById("wizard-review");
     if (!box) return;
@@ -164,43 +414,103 @@
     var typeLabel = typeSelect.options[typeSelect.selectedIndex]
       ? typeSelect.options[typeSelect.selectedIndex].text : typeSelect.value;
     var logo = field("logo");
-    var presets = [];
-    var labels = form.querySelectorAll(".preset-label");
-    var amounts = form.querySelectorAll(".preset-amount");
-    var durations = form.querySelectorAll(".preset-duration");
-    Array.prototype.forEach.call(labels, function (input, index) {
-      var amount = amounts[index] ? amounts[index].value.trim() : "";
-      var duration = durations[index] ? durations[index].value.trim() : "";
-      if (input.value.trim() || amount || duration) {
-        presets.push(input.value.trim() + " €" + (amount || "—") +
-          (duration ? " · valid " + duration + " min" : ""));
+    var orgName = field("org_name").value.trim();
+    var locationName = field("location_name").value.trim();
+    var locationAddress = field("location_address").value.trim();
+    var kioskName = field("kiosk_name").value.trim();
+    var problems = [];
+    if (!orgName) problems.push("organisation name is missing");
+    else if (orgName.length < 2) problems.push("organisation name is too short");
+    if (!locationName) problems.push("first location is missing");
+    if (createKiosk && !kioskName) problems.push("kiosk name is missing");
+
+    var maxText = "No limit set — default €1000.00 limit";
+    var maxMinor = null;
+    if (createKiosk) {
+      var rawMax = field("max_amount").value.trim();
+      if (rawMax) {
+        maxMinor = parseAmountMinor(rawMax);
+        if (maxMinor === null || isNaN(maxMinor)) {
+          maxMinor = null;
+          problems.push("maximum amount is invalid");
+          maxText = "Not ready — fix the maximum amount";
+        } else {
+          maxText = "€" + formatMinor(maxMinor);
+        }
       }
-    });
+    }
+
+    var presets = [];
+    if (createKiosk) {
+      var seenLabels = {};
+      var labels = form.querySelectorAll(".preset-label");
+      var amounts = form.querySelectorAll(".preset-amount");
+      var durations = form.querySelectorAll(".preset-duration");
+      Array.prototype.forEach.call(labels, function (input, index) {
+        var name = input.value.trim();
+        var rawAmount = amounts[index] ? amounts[index].value.trim() : "";
+        var duration = durations[index] ? durations[index].value.trim() : "";
+        if (!name && !rawAmount && !duration) return;
+        var rowLabel = name || ("Preset " + (index + 1));
+        if (!name) {
+          problems.push("preset " + (index + 1) + " has no label");
+          presets.push(rowLabel + ": not ready");
+          return;
+        }
+        if (!rawAmount) {
+          problems.push("preset " + (index + 1) + " has no amount");
+          presets.push(rowLabel + ": not ready");
+          return;
+        }
+        var minor = parseAmountMinor(rawAmount);
+        if (minor === null || isNaN(minor)) {
+          problems.push("preset " + (index + 1) + " amount is invalid");
+          presets.push(rowLabel + ": amount needs fixing (not ready)");
+          return;
+        }
+        if (maxMinor !== null && minor > maxMinor) {
+          problems.push("preset " + (index + 1) + " is above the maximum amount");
+          presets.push(rowLabel + ": above maximum (not ready)");
+          return;
+        }
+        var key = name.toLowerCase();
+        if (Object.prototype.hasOwnProperty.call(seenLabels, key)) {
+          problems.push("preset " + (index + 1) + " repeats a label");
+          presets.push(rowLabel + ": duplicate label (not ready)");
+          return;
+        }
+        seenLabels[key] = index + 1;
+        presets.push(rowLabel + " €" + formatMinor(minor) +
+          (duration ? " · valid " + duration + " min" : ""));
+      });
+    }
     var contextType = field("context_type").value;
     var rows = [
-      ["Account email", field("email").value || "—"],
+      ["Account email", field("email").value.trim() || "Not entered — go back to step 1"],
       ["Password", field("password").value
         ? "Typed (at least 12 characters, with uppercase, lowercase, number and symbol)"
         : "Not typed yet — go back to step 1 and type it"],
-      ["Organisation", (field("org_name").value || "—") + " (" + typeLabel + ")"],
+      ["Organisation", (orgName || "Not entered — go back and enter the organisation name") +
+        " (" + typeLabel + ")"],
       ["Logo", logo && logo.files && logo.files.length
         ? logo.files[0].name : "None — add one later in Organisation settings"],
-      ["First location", (field("location_name").value || "—") +
-        (field("location_address").value
-          ? ", " + field("location_address").value : " (no address)")],
+      ["First location", (locationName || "Not entered — go back and enter the first location") +
+        (locationAddress ? ", " + locationAddress : (locationName ? " (no address)" : ""))],
       ["First kiosk", createKiosk
-        ? (field("kiosk_name").value || "Named from the template")
+        ? (kioskName || "Not entered — go back and enter the kiosk name")
         : "Skipped — add one later in the dashboard"]
     ];
+    if (problems.length) {
+      rows.unshift(["Ready to create?", "Not yet — fix these first: " + problems.join("; ")]);
+    }
     if (createKiosk) {
       rows.push(["Customer enters first",
-        CONTEXT_LABELS[contextType] +
-        (contextType !== "none" && field("context_label").value
-          ? " (“" + field("context_label").value + "”)" : "")]);
+        (CONTEXT_LABELS[contextType] || "Details") +
+        (contextType !== "none" && field("context_label").value.trim()
+          ? " (“" + field("context_label").value.trim() + "”)" : "")]);
       rows.push(["Price buttons",
         presets.length ? presets.join("; ") : "None — the customer types an amount"]);
-      rows.push(["Maximum amount",
-        field("max_amount").value ? "€" + field("max_amount").value : "No extra limit"]);
+      rows.push(["Maximum amount", maxText]);
     }
     rows.push(["Plan", "Free plan label (pricing is a proposal only, no billing connected)."]);
     rows.push(["Next",
@@ -252,10 +562,19 @@
 
   // Check the browser validity rules of all fields on one step.
   function stepValid(index) {
-    if (index === 0) validatePassword();
-    if (index === 3) validateKioskLabels();
+    if (index === 0) {
+      validatePassword();
+      validateEmailConfirm();
+      validateConfirmPassword();
+    }
+    if (index === 1) validateOrgName(true);
+    if (index === 2) validateLocationName(true);
+    if (index === 3) validateKioskLabels(true);
     var inputs = steps[index].querySelectorAll("input, select");
+    var skipKiosk = index === 3 && !createKioskChecked();
+    var kioskBox = document.getElementById("kiosk-fields");
     for (var i = 0; i < inputs.length; i++) {
+      if (skipKiosk && kioskBox && kioskBox.contains(inputs[i])) continue;
       if (!inputs[i].checkValidity()) {
         show(index);
         inputs[i].reportValidity();
@@ -322,6 +641,7 @@
     emailInput.addEventListener("input", function () {
       emailChecked = "";
       showEmailError("");
+      validateEmailConfirm();
     });
   }
 
@@ -363,8 +683,31 @@
         kioskEdited = true;
         validateKioskLabels();
       });
+      input.addEventListener("blur", function () {
+        input.value = input.value.trim();
+        kioskEdited = true;
+        validateKioskLabels();
+      });
     }
   );
+  ["org_name", "location_name"].forEach(function (name) {
+    var input = field(name);
+    if (!input) return;
+    input.addEventListener("input", function () {
+      if (name === "org_name") validateOrgName(false);
+      else validateLocationName(false);
+    });
+  });
+  ["org_name", "location_name", "kiosk_name"].forEach(function (name) {
+    var input = field(name);
+    if (!input) return;
+    input.addEventListener("blur", function () {
+      input.value = input.value.trim();
+      if (name === "org_name") validateOrgName(false);
+      else if (name === "location_name") validateLocationName(false);
+      else validateKioskLabels();
+    });
+  });
 
   field("business_type").addEventListener("change", function () {
     if (kioskEdited && !window.confirm(
@@ -381,6 +724,7 @@
   });
   document.getElementById("create-kiosk").addEventListener("change", function (event) {
     document.getElementById("kiosk-fields").hidden = !event.target.checked;
+    validateKioskLabels(false);
   });
 
   /* Fresh page: pre-fill from the template. After a server error the
@@ -408,7 +752,11 @@
     form.addEventListener("change", function () { errorBox.hidden = true; });
   }
   validatePassword();
-  validateKioskLabels();
+  validateConfirmPassword();
+  validateEmailConfirm();
+  validateOrgName(false);
+  validateLocationName(false);
+  validateKioskLabels(false);
   var initial = parseInt(form.getAttribute("data-initial-step") || "1", 10);
   show(isNaN(initial) ? 0 : initial - 1, hasError);
 })();

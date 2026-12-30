@@ -4,6 +4,7 @@
 {% block body_class %}page-public{% endblock %}
 {% block body %}
 {% set lang = 'lt' if request.query_params.get('lang') == 'lt' else 'en' %}
+{% set lang_q = '?lang=lt' if lang == 'lt' else '' %}
 {% include "_topbar.html" %}
 <main class="error-page">
   <div class="error-card error-card-meme">
@@ -20,7 +21,8 @@
       <p class="muted">This page cannot take a payment and no payment was taken here.</p>
       <p class="next-step"><strong>Next step:</strong> check the address. If you scanned a code, go back to the kiosk screen and get a new code. Never pay from a photo, printout or sticker of a QR code.</p>
       {% endif %}
-      <a class="btn btn-primary wide" href="/how{% if lang == 'lt' %}?lang=lt{% endif %}">{% if lang == 'lt' %}Kaip tai veikia{% else %}How it works{% endif %}</a>
+      <a class="btn btn-primary wide" href="/{{ lang_q }}" aria-label="Signum homepage">{% if lang == 'lt' %}Grįžti į pradžią{% else %}Back to homepage{% endif %}</a>
+      <a class="btn btn-secondary wide" href="/how{{ lang_q }}">{% if lang == 'lt' %}Kaip tai veikia{% else %}How it works{% endif %}</a>
       <a class="btn btn-secondary wide" href="/safety{% if lang == 'lt' %}?lang=lt{% endif %}">{% if lang == 'lt' %}Saugumas{% else %}Safety{% endif %}</a>
     </div>
   </div>

@@ -1,6 +1,6 @@
 /* Homepage steps slideshow: one step at a time, no library.
- * Auto-advance 6 s, pausing on hover and focus. Pause/play, arrows,
- * dots, left/right keys, touch swipe and reduced-motion support.
+ * Auto-advance 6 s, pausing on hover and focus. Auto-play on/off,
+ * arrows, dots, left/right keys, touch swipe and reduced-motion support.
  * Reduced motion starts paused; the button can turn auto-play on.
  */
 (function () {
@@ -43,13 +43,20 @@
     }
   }
 
-  // Show one slide and its dot; announce tells screen readers the step.
+  // Show one slide and its dot. The aria label, visible step caption and
+  // screen-reader status always move together, including auto-advance.
   function show(i, announce) {
     index = (i + slides.length) % slides.length;
     for (var n = 0; n < slides.length; n++) {
       var on = n === index;
+      var stepLabel = labels.status
+        .replace("{n}", String(n + 1))
+        .replace("{total}", String(slides.length));
       slides[n].hidden = !on;
       slides[n].classList.toggle("is-active", on);
+      slides[n].setAttribute("aria-label", stepLabel);
+      var caption = slides[n].querySelector(".lp-step-index");
+      if (caption) caption.textContent = stepLabel;
     }
     for (var d = 0; d < dots.length; d++) {
       var active = d === index;
@@ -57,7 +64,7 @@
       if (active) dots[d].setAttribute("aria-current", "true");
       else dots[d].removeAttribute("aria-current");
     }
-    if (announce && statusEl) {
+    if (statusEl) {
       statusEl.textContent = labels.status
         .replace("{n}", String(index + 1))
         .replace("{total}", String(slides.length));
@@ -76,9 +83,9 @@
       return;
     }
     toggleBtn.disabled = false;
-    toggleBtn.setAttribute("aria-pressed", String(userPaused));
+    toggleBtn.setAttribute("aria-pressed", String(!userPaused));
     toggleBtn.setAttribute("aria-label", userPaused ? labels.playAria : labels.pauseAria);
-    if (toggleText) toggleText.textContent = userPaused ? labels.play : labels.pause;
+    if (toggleText) toggleText.textContent = userPaused ? labels.reduced : labels.autoOn;
   }
 
   // Restart or stop the timer based on pause, hover, focus and page visibility.
@@ -88,7 +95,7 @@
     if (document.hidden || held) return;
     if (reduced.matches ? !autoOn : userPaused) return;
     timer = setInterval(function () {
-      show(index + 1, false);
+      show(index + 1, true);
     }, DELAY);
   }
 

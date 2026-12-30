@@ -20,7 +20,7 @@
         <span class="muted small">{{ rows | length }} in total</span>
       </div>
       <div class="cfg-table-wrap">
-      <table class="table">
+      <table class="table table-users">
         <thead><tr><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Locations</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
         <tbody>
         {% for membership, member in rows %}
@@ -68,7 +68,7 @@
       </div>
       {% if pending_invites is defined and pending_invites %}
       <div class="cfg-table-wrap">
-      <table class="table">
+      <table class="table table-users">
         <thead><tr><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Locations</th><th scope="col">Valid until</th>{# Action column only when a revoke button can actually appear #}
             <th scope="col">Status</th>{% if pending_invites | selectattr('can_revoke') | list %}<th scope="col">Action</th>{% endif %}</tr></thead>
         <tbody>
@@ -94,41 +94,12 @@
     </div>
 
     {% if ctx.role in ('owner', 'manager') %}
-    <section class="card staff-devices" id="staff-devices">
+    <section class="card" id="staff-check">
       <div class="table-card-head">
-        <h2 class="h3">Staff-check devices</h2>
+        <h2 class="h3">Staff check</h2>
         <a class="btn btn-secondary btn-sm" href="/staff-check">Open staff check</a>
       </div>
-      <p class="muted small">Shared tablets trusted to open the standalone staff check page at <a href="/staff-check">/staff-check</a> without typing a code. Each device expires after 30 days or stops at once when revoked.</p>
-      {% if devices %}
-      <div class="cfg-table-wrap">
-      <table class="table">
-        <thead><tr><th scope="col">Device</th><th scope="col">Enrolled by</th><th scope="col">Last used</th><th scope="col">Expires</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
-        <tbody>
-        {% for row in devices %}
-          {% set device = row.device %}
-          <tr>
-            <td>{{ device.label }}</td>
-            <td>{{ row.enrolled_by.email }}</td>
-            <td class="stamp">{{ device.last_used_at | local_time if device.last_used_at else '—' }}</td>
-            <td class="stamp">{{ device.expires_at | local_time }}</td>
-            <td><span class="badge {{ 'badge-ok' if not device.revoked_at and device.expires_at > now else 'badge-muted' }}">{{ 'active' if not device.revoked_at and device.expires_at > now else ('revoked' if device.revoked_at else 'expired') }}</span></td>
-            <td>
-              {% if not device.revoked_at and device.expires_at > now %}
-              <form method="post" action="/app/staff-devices/{{ device.id }}/revoke" class="inline-form" data-confirm="Revoke this staff-check device? It stops working at once.">
-                <input type="hidden" name="csrf" value="{{ csrf }}">
-                <button class="btn btn-quiet btn-sm" type="submit">Revoke</button>
-              </form>
-              {% else %}—{% endif %}
-            </td>
-          </tr>
-        {% endfor %}
-        </tbody>
-      </table>
-      </div>
-      {% else %}
-      <p class="empty">No staff-check devices yet. Open <a href="/staff-check">/staff-check</a> on a shared tablet and choose “Trust this device” to add one.</p>
-      {% endif %}
+      <p class="muted small">The standalone staff check page uses your own sign-in and authenticator code at <a href="/staff-check">/staff-check</a>.</p>
     </section>
     {% endif %}
 
@@ -209,10 +180,10 @@
     {% else %}
     <div class="card">
       <h2 class="h3">Invitations</h2>
-      <p class="muted small">Managers can see the team and staff-check devices here. Only an owner can invite staff, change roles or deactivate members.</p>
+      <p class="muted small">Managers can see the team here. Only an owner can invite staff, change roles or deactivate members.</p>
     </div>
     {% endif %}
   </aside>
 </div>
-<script src="/static/ui.js?v=3"></script>
+<script src="/static/ui.js?v=4"></script>
 {% endblock %}

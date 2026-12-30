@@ -34,10 +34,10 @@
 
     <div class="banner banner-warn pay-next-step" role="status">
       {% if lang == 'lt' %}
-      <p class="banner-line"><strong>Kitas žingsnis:</strong> pradėkite iš naujo kioske{% if request_row.context_value %} su teisingu įrašu: {{ ctx_label | lower }}{% endif %} ir nuskenuokite naują kodą.</p>
+      <p class="banner-line"><strong>Kitas žingsnis:</strong> grįžkite prie kiosko ekrano ir gaukite naują kodą{% if request_row.context_value %} su teisingu įrašu: {{ ctx_label | lower }}{% endif %}, tada nuskenuokite jį iš karto.</p>
       <p class="small">Jei kiosko ekranas nerodo atšaukimo, išsaugokite šią nuorodą.</p>
       {% else %}
-      <p class="banner-line"><strong>Next step:</strong> start again on the kiosk{% if request_row.context_value %} with the correct {{ request_row.context_label | lower }}{% endif %} and scan the new code.</p>
+      <p class="banner-line"><strong>Next step:</strong> go back to the kiosk screen and get a new code{% if request_row.context_value %} with the correct {{ request_row.context_label | lower }}{% endif %}, then scan it straight away.</p>
       <p class="small">If the kiosk screen does not show this payment as cancelled, keep this reference.</p>
       {% endif %}
     </div>

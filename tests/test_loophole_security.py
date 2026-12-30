@@ -690,7 +690,7 @@ async def _seed_context_transaction(info, context_type, value):
         await session.commit()
 
 
-async def test_plate_search_type_scope_audit_and_rate(client):
+async def test_plate_search_type_scope_no_audit_and_rate(client):
     info = await make_org()
     await _seed_context_transaction(info, "parking_plate", "ABC123")
     await _seed_context_transaction(info, "order_number", "ABC123")
@@ -710,19 +710,16 @@ async def test_plate_search_type_scope_audit_and_rate(client):
     )
     assert "2 approved" in untyped.text
 
+    # A plain search is a read, not an admin change: no Audit log entry.
     async with SessionLocal() as session:
         rows = (
             await session.execute(
                 select(AuditLog).where(
                     AuditLog.action == "transactions.searched"
-                ).order_by(AuditLog.created_at)
+                )
             )
         ).scalars().all()
-    assert [row.target for row in rows] == [
-        "exact search: 1 results, type=parking_plate",
-        "exact search: 2 results, type=any",
-    ]
-    assert all("ABC123" not in (row.target or "") for row in rows)
+    assert rows == []
 
     # Exhaust the per-account search budget: the next search is 429.
     key = f"{info['org_id']}:{info['user_id']}"

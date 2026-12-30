@@ -4,7 +4,7 @@
 <footer class="lp-footer">
   <div class="lp-wrap lp-footer-grid">
     <div class="lp-footer-brand">
-      <a class="wordmark" href="/{{ lang_q }}">Signum</a>
+      <a class="wordmark" href="/{{ lang_q }}" aria-label="Signum homepage">Signum</a>
       {% if lang == 'lt' %}
       <p>Pasirašyti, vienkartiniai QR mokėjimo kodai parduotuvių kasoms ir savitarnos kioskams.</p>
       <p class="lp-footer-small">ECDSA P-256. 90 sekundžių. Vienas naudojimas.</p>
@@ -17,6 +17,7 @@
     <div class="lp-footer-col">
       <h3>{% if lang == 'lt' %}Produktas{% else %}Product{% endif %}</h3>
       <ul>
+        <li><a href="/{{ lang_q }}" aria-label="Signum homepage">{% if lang == 'lt' %}Pradžia{% else %}Home{% endif %}</a></li>
         <li><a href="/how{{ lang_q }}">{% if lang == 'lt' %}Kaip tai veikia{% else %}How it works{% endif %}</a></li>
         <li><a href="/safety{{ lang_q }}">{% if lang == 'lt' %}Saugumas{% else %}Safety{% endif %}</a></li>
         <li><a href="/kiosk">{% if lang == 'lt' %}Kiosko režimas{% else %}Kiosk mode{% endif %}</a></li>

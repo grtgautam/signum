@@ -126,7 +126,7 @@ async def _finish_signin(session: AsyncSession, request: Request, user: User,
         return response
     if destination == "ops":
         await audit.write_platform(
-            session, actor_user_id=user.id, action="ops.signin", target=user.id
+            session, actor_user_id=user.id, action="ops.signin", target="Operator console"
         )
         await session.commit()
     target = wanted or {"app": "/app", "ops": "/ops", "choose": "/signin/choose"}[destination]
@@ -242,13 +242,18 @@ async def register_submit(
     # First pass: read the plain fields and the repeated preset rows.
     values = {
         name: text(name) for name in (
-            "org_name", "email", "location_name", "location_address",
+            "org_name", "email", "email_confirm", "location_name", "location_address",
             "business_type", "kiosk_name", "context_type", "context_label",
             "max_amount",
         )
     }
     values["create_kiosk"] = text("create_kiosk") in {"1", "on", "true"}
     values["agree_terms"] = text("agree_terms") in {"1", "on", "true"}
+    # Names are trimmed before validation and storage, so whitespace-only
+    # text can never become an organisation, location or kiosk name.
+    for name in ("org_name", "location_name", "location_address", "kiosk_name",
+                 "max_amount", "context_label"):
+        values[name] = values[name].strip()
     values["preset_labels"] = [v for v in form.getlist("preset_label")
                                if isinstance(v, str)]
     values["preset_amounts"] = [v for v in form.getlist("preset_amount")
@@ -270,6 +275,22 @@ async def register_submit(
             error="Tick the box to agree to the Terms of use.",
         )
 
+    # Confirmation fields stop a typo in an email or password from creating
+    # an account the owner cannot get back into. Validated on the server as
+    # well as in the browser; old test posts without the fields still work.
+    if "email_confirm" in form and (
+        values["email_confirm"].strip().lower() != values["email"].strip().lower()
+    ):
+        return _register_page(
+            request, values=values, status_code=400,
+            error="The two email addresses do not match.",
+        )
+    if "confirm_password" in form and text("confirm_password") != text("password"):
+        return _register_page(
+            request, values=values, status_code=400,
+            error="The two passwords do not match.",
+        )
+
     business_type = values["business_type"].strip().lower() or "other"
     # The business type picks the defaults for the first kiosk.
     template = orgs.BUSINESS_TEMPLATES.get(business_type)
@@ -277,6 +298,24 @@ async def register_submit(
         return _register_page(
             request, values=values, status_code=400,
             error="Choose a business type from the list.",
+        )
+
+    # Required names are checked on the server as well as in the browser.
+    # The wizard reopens the step each error belongs to.
+    if not 2 <= len(values["org_name"]) <= 120:
+        return _register_page(
+            request, values=values, status_code=400,
+            error="The organisation name must be 2 to 120 characters.",
+        )
+    if not 1 <= len(values["location_name"]) <= 120:
+        return _register_page(
+            request, values=values, status_code=400,
+            error="The first location must be 1 to 120 characters.",
+        )
+    if values["create_kiosk"] and not 1 <= len(values["kiosk_name"]) <= 120:
+        return _register_page(
+            request, values=values, status_code=400,
+            error="The kiosk name must be 1 to 120 characters.",
         )
 
     # Validate the optional logo and first kiosk before creating
@@ -301,9 +340,14 @@ async def register_submit(
         # Check the preset, context and scene settings now, so a bad
         # value fails before the account is made.
         try:
+            # A submitted empty maximum means no explicit cap. Only an old
+            # post without the field at all keeps the template default.
+            max_amount = values["max_amount"] or None
+            if "max_amount" not in form:
+                max_amount = template["max_amount"] or None
             amounts = kiosks.parse_amount_settings(
                 amount_mode="customer",
-                max_amount=values["max_amount"] or template["max_amount"] or None,
+                max_amount=max_amount,
                 preset_labels=values["preset_labels"],
                 preset_amounts=values["preset_amounts"],
                 preset_durations=values["preset_durations"],
@@ -317,7 +361,7 @@ async def register_submit(
             return _register_page(request, values=values, status_code=400,
                                   error=str(exc))
         first_kiosk = {
-            "name": values["kiosk_name"] or template["kiosk_name"],
+            "name": values["kiosk_name"],
             "max_amount_minor": amounts.max_amount_minor,
             "presets": amounts.presets,
             "context_type": context.context_type,
@@ -554,7 +598,7 @@ async def _complete_pending(session: AsyncSession, request: Request, pending, us
             )
     if pending.destination == "ops":
         await audit.write_platform(
-            session, actor_user_id=user.id, action="ops.signin", target=user.id
+            session, actor_user_id=user.id, action="ops.signin", target="Operator console"
         )
         await session.commit()
     target = pending.next_path if (
@@ -733,7 +777,7 @@ async def totp_setup_confirm(
             pending, user,
         )
     await audit.write_platform(
-        session, actor_user_id=user.id, action="user.totp_enabled", target=user.id
+        session, actor_user_id=user.id, action="user.totp_enabled", target="Account security"
     )
     await session.commit()
     # Enrolled, but no session yet: the recovery codes come first.

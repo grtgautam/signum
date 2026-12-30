@@ -9,7 +9,7 @@
       {% if error %}<div class="banner banner-danger" role="alert">{{ error }}</div>{% endif %}
 
       <form class="auth-card" method="post" action="/signin" autocomplete="on">
-        <img class="auth-mark" src="/static/img/signum-mark.svg" alt="Signum mark" width="44" height="44">
+        <a class="auth-mark-link" href="/" aria-label="Signum homepage"><img class="auth-mark" src="/static/img/signum-mark.svg" alt="" width="44" height="44"></a>
         <h1>Sign in</h1>
         <p class="auth-sub">Real organisation accounts: password, then authenticator code.</p>
 
@@ -24,6 +24,7 @@
         <button class="btn btn-primary wide" type="submit">Sign in</button>
         <p class="auth-alt">No account yet? <a href="/register">Create organisation account</a></p>
         <p class="auth-note">No email password reset yet. If you set up recovery codes, use one at the code step. If you lose your password, phone and recovery codes, you are locked out.</p>
+        <p class="auth-alt"><a href="/" aria-label="Signum homepage">Back to homepage</a></p>
       </form>
 
       {% if demo_exempt %}

@@ -57,8 +57,6 @@
   </div>
 {% endif %}
 
-{% set never = [] %}
-{% for k in kiosks %}{% if k.status == 'active' and not k.last_seen_at %}{% set _ = never.append(k.id) %}{% endif %}{% endfor %}
 <div class="kpi-grid">
   <div class="kpi">
     <p class="kpi-label">Payments today</p>
@@ -72,8 +70,9 @@
   </div>
   <div class="kpi">
     <p class="kpi-label">Kiosks needing a look</p>
-    <p class="kpi-value">{{ marked | length + never | length }}</p>
-    <p class="kpi-cap">{{ active_kiosk_count }} active · {{ never | length }} not connected yet{% if marked %} · {{ marked | length }} marked{% endif %}.</p>
+    <p class="kpi-value">{{ health.attention }}</p>
+    <p class="kpi-cap">{{ health.active }} active · {{ health.stale }} stale · {{ health.not_connected }} not connected yet{% if health.marked %} · {{ health.marked }} marked{% endif %}.</p>
+    <p class="kpi-cap">Stale means no contact for 7 days or more. Need a look counts stale, not connected yet, or marked for inspection.</p>
   </div>
   <div class="kpi">
     <p class="kpi-label">Security events today</p>
@@ -90,6 +89,7 @@
         <h2 class="h3">Latest payments</h2>
         <a class="inline-cta" href="/app/transactions">All transactions</a>
       </div>
+      <div class="cfg-table-wrap" tabindex="0" role="region" aria-label="Latest payments table; scroll sideways to see all columns">
       <table class="table table-today">
         <thead><tr><th scope="col">Time</th><th scope="col">Kiosk</th><th scope="col">Reference</th><th scope="col" class="num">Amount</th><th scope="col">Status</th></tr></thead>
         <tbody>
@@ -104,6 +104,7 @@
         {% endfor %}
         </tbody>
       </table>
+      </div>
     </div>
     {% else %}
     <div class="card empty-compact">
@@ -125,13 +126,7 @@
         <div>
           <dt>{{ k.name }}</dt>
           <dd>
-            {% if k.status == 'active' and not k.last_seen_at %}
-              <span class="badge badge-muted">Not connected yet</span>
-            {% elif k.status == 'active' %}
-              <span class="badge badge-ok">Active</span>
-            {% else %}
-              <span class="badge badge-muted">{{ k.status|capitalize }}</span>
-            {% endif %}
+            <span class="badge {{ kiosk_status_badge(k, now) }}">{{ kiosk_status_label(k, now) }}</span>
             {% if k in marked %}<span class="badge badge-warn">needs inspection</span>{% endif %}
           </dd>
         </div>
@@ -141,6 +136,7 @@
       <p class="muted small">No kiosks yet.</p>
       {% if can_manage_kiosks and first_location_id %}<p><a class="btn btn-primary btn-sm" href="/app/locations/{{ first_location_id }}/kiosks/new">Create a kiosk</a></p>{% endif %}
       {% endif %}
+      <p class="muted small">Stale means no contact from the kiosk for 7 days or more. Counts match Kiosks and Organisation settings.</p>
       <p><a class="btn btn-quiet btn-sm" href="/app/kiosks">All kiosks</a></p>
     </div>
   </aside>

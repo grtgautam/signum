@@ -36,8 +36,7 @@ WINDOWS: dict[str, tuple[int, int]] = {
     "demo": (20, 60),               # landing-page demo: 20 issues or retries a minute
     "staff_search": (20, 300),      # exact plate/order search: 20 per 5 min per account
     "staff_check": (60, 300),       # staff check: 60 exact checks per 5 min per account
-    "staff_device_use": (120, 300), # trusted device page/check use per 5 min
-    "staff_device_admin": (20, 300),# enroll and revoke: 20 per 5 min per account
+    "staff_check_page": (120, 300), # staff check page loads: 120 per 5 min per account
     # Opening a payment address. Generous enough for many customers
     # behind one NAT address, far below a flood: a genuine scan is one
     # open plus the same-phone reopen, never dozens a minute.

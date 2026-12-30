@@ -14,7 +14,7 @@
 {% set lang_q = '?lang=lt' if lang == 'lt' else '' %}
 <header class="lp-header">
   <div class="lp-wrap lp-header-inner">
-    <a class="wordmark" href="/{{ lang_q }}">Signum</a>
+    <a class="wordmark" href="/{{ lang_q }}" aria-label="Signum homepage">Signum</a>
 
     <nav class="lp-nav" aria-label="{% if lang == 'lt' %}Pagrindinė navigacija{% else %}Main navigation{% endif %}">
       <a href="/how{{ lang_q }}">{% if lang == 'lt' %}Kaip tai veikia{% else %}How it works{% endif %}</a>

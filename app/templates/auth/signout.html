@@ -15,13 +15,14 @@
         <button class="btn btn-primary wide" type="submit">Sign out</button>
       </form>
       <p class="form-note"><a href="/app">Back to console</a></p>
+      <p class="form-note"><a href="/" aria-label="Signum homepage">Back to homepage</a></p>
     {% else %}
       <div class="mark mark-ok" aria-hidden="true">✓</div>
       <h1 class="h2">You have signed out</h1>
       <p class="muted">Your session cookie has been cleared. Any open kiosk tab keeps only its own device credential.</p>
       <div class="hero-actions centred-actions">
         <a class="btn btn-primary wide" href="/signin">Sign in again</a>
-        <a class="btn btn-secondary wide" href="/">Back to home</a>
+        <a class="btn btn-secondary wide" href="/" aria-label="Signum homepage">Back to homepage</a>
       </div>
     {% endif %}
   </div>

@@ -44,10 +44,10 @@
 
     <div class="banner banner-warn pay-next-step" role="status">
       {% if lang == 'lt' %}
-      <p class="banner-line"><strong>Kitas žingsnis:</strong> norėdami bandyti dar kartą, gaukite naują kodą kioske{% if request_row.context_value %} ({% if lang == 'lt' %}dar kartą įveskite: {{ ctx_label | lower }}{% endif %}){% endif %}.</p>
+      <p class="banner-line"><strong>Kitas žingsnis:</strong> grįžkite prie kiosko ekrano ir gaukite naują kodą{% if request_row.context_value %} (dar kartą įveskite: {{ ctx_label | lower }}){% endif %}.</p>
       <p class="small">Šio kodo nenaudokite dar kartą. Jei kiosko ekranas nerodo atmetimo, išsaugokite šią nuorodą.</p>
       {% else %}
-      <p class="banner-line"><strong>Next step:</strong> To try again, get a new code.{% if request_row.context_value %} Enter the {{ request_row.context_label | lower }} again on the kiosk and scan it.{% endif %}</p>
+      <p class="banner-line"><strong>Next step:</strong> go back to the kiosk screen and get a new code.{% if request_row.context_value %} Enter the {{ request_row.context_label | lower }} again on the kiosk and scan it.{% endif %}</p>
       <p class="small">Do not reuse this code. If the kiosk screen does not show the decline, keep this reference.</p>
       {% endif %}
     </div>

@@ -25,18 +25,12 @@
           <tr>
             <td class="stamp" data-label="Time">{{ e.created_at | local_time }}</td>
             <td data-label="Kiosk">{{ names.get(e.kiosk_id_verified, e.kiosk_id_verified) }}</td>
-            <td data-label="What happened">{{ plain.get(e.type, labels.get(e.type, e.type)) }}<span class="ref-sub muted small">Next step: check the kiosk and location, then follow your normal process.</span><details class="cfg-details"><summary>Details</summary><span class="muted small">source reference: {{ e.source_ref or '—' }}</span></details></td>
+            <td data-label="What happened">{{ plain.get(e.type, labels.get(e.type, e.type)) }}<span class="ref-sub muted small">Next step: {{ advice.get(e.type, default_advice) }}</span><details class="cfg-details"><summary>Details</summary><span class="muted small">source reference: {{ e.source_ref or '—' }}</span></details></td>
           </tr>
         {% endfor %}
         </tbody>
       </table>
       </div>
-    </div>
-    {% else %}
-    <div class="empty-state">
-      <img src="/static/img/empty-events.webp" alt="" width="420" height="420" loading="lazy">
-      <strong>No verified-device events</strong>
-      <p>Events from your kiosks and accounts will appear here.</p>
     </div>
     {% endif %}
 
@@ -54,7 +48,7 @@
           <tr>
             <td class="stamp" data-label="Time">{{ e.created_at | local_time }}</td>
             <td data-label="Kiosk">Unverified kiosk <span class="badge badge-warn">claimed</span></td>
-            <td data-label="What happened">{{ plain.get(e.type, labels.get(e.type, e.type)) }}<span class="ref-sub muted small">Next step: check the kiosk and location, then follow your normal process.</span><details class="cfg-details"><summary>Details</summary><span class="muted small">claimed kiosk ID: <code>{{ e.kiosk_id_claimed }}</code><br>source reference: {{ e.source_ref or '—' }}</span></details></td>
+            <td data-label="What happened">{{ plain.get(e.type, labels.get(e.type, e.type)) }}<span class="ref-sub muted small">Next step: {{ advice.get(e.type, default_advice) }}</span><details class="cfg-details"><summary>Details</summary><span class="muted small">claimed kiosk ID: <code>{{ e.kiosk_id_claimed }}</code><br>source reference: {{ e.source_ref or '—' }}</span></details></td>
           </tr>
         {% endfor %}
         </tbody>
@@ -76,12 +70,20 @@
         {% for e in other %}
           <tr>
             <td class="stamp" data-label="Time">{{ e.created_at | local_time }}</td>
-            <td data-label="What happened">{{ plain.get(e.type, labels.get(e.type, e.type)) }}<span class="ref-sub muted small">Next step: check the kiosk and location, then follow your normal process.</span><details class="cfg-details"><summary>Details</summary><span class="muted small">source reference: {{ e.source_ref or '—' }}</span></details></td>
+            <td data-label="What happened">{{ plain.get(e.type, labels.get(e.type, e.type)) }}<span class="ref-sub muted small">Next step: {{ advice.get(e.type, default_advice) }}</span><details class="cfg-details"><summary>Details</summary><span class="muted small">source reference: {{ e.source_ref or '—' }}</span></details></td>
           </tr>
         {% endfor %}
         </tbody>
       </table>
       </div>
+    </div>
+    {% endif %}
+
+    {% if not rows %}
+    <div class="empty-state">
+      <img src="/static/img/empty-events.webp" alt="" width="420" height="420" loading="lazy">
+      <strong>No security events yet</strong>
+      <p>Events from your kiosks and accounts will appear here.</p>
     </div>
     {% endif %}
   </div>
@@ -90,16 +92,18 @@
     <div class="card side-filter">
       <h2 class="h3">Filter</h2>
       <form class="filters" method="get" action="/app/security-events">
-        <label class="field inline"><span>Type</span>
-          <select name="type">
+        <div class="field inline">
+          <label class="field-label" for="events-type">Type</label>
+          <select id="events-type" name="type">
             <option value="">All event types</option>
             {% for key, label in labels.items() %}
               <option value="{{ key }}" {{ 'selected' if type == key }}>{{ label }}</option>
             {% endfor %}
           </select>
-        </label>
+        </div>
         {% if selected %}<input type="hidden" name="location" value="{{ selected }}">{% endif %}
         <button class="btn btn-secondary btn-sm" type="submit">Apply</button>
+        {% if type %}<a class="btn btn-quiet btn-sm" href="/app/security-events{% if selected %}?location={{ selected }}{% endif %}">Clear filter</a>{% endif %}
       </form>
     </div>
 

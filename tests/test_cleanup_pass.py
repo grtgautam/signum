@@ -1,5 +1,5 @@
 """Cleanup pass regressions: business-type-only onboarding wording, step-1
-email check, staff-check devices in the Staff section, and SEO routes."""
+email check, the staff-check link in the Staff section, and SEO routes."""
 
 import re
 from pathlib import Path
@@ -211,28 +211,31 @@ async def test_kiosk_settings_show_only_its_type_wording(
         assert needle not in wizard, needle
 
 
-async def test_staff_section_lists_staff_check_devices_and_link(client):
+async def test_staff_section_has_staff_check_link_without_devices(client):
     await make_org()
     await signin(client)
     page = await client.get("/app/users")
     assert page.status_code == 200
-    assert "Staff-check devices" in page.text
+    assert "Staff check" in page.text
+    assert "Staff-check devices" not in page.text
     assert 'href="/staff-check"' in page.text
 
     check = await client.get("/app/check")
     assert check.status_code == 200
-    assert "Staff-check devices" in check.text
+    assert "Staff check" in check.text
+    assert "Staff-check devices" not in check.text
     assert 'href="/staff-check"' in check.text
 
     token = csrf(check.text)
-    enrolled = await client.post(
+    gone = await client.post(
         "/staff-check/device",
         data={"csrf": token, "label": "Front desk tablet"},
+        follow_redirects=False,
     )
-    assert enrolled.status_code == 200
+    assert gone.status_code == 404
     again = await client.get("/app/users")
-    assert "Front desk tablet" in again.text
-    assert "/app/staff-devices/" in again.text
+    assert "Front desk tablet" not in again.text
+    assert "/app/staff-devices/" not in again.text
 
 
 async def test_manager_can_open_staff_section_read_only(client):
@@ -247,7 +250,8 @@ async def test_manager_can_open_staff_section_read_only(client):
         await signin(manager, email="manager@example.test", password=PASSWORD)
         page = await manager.get("/app/users")
         assert page.status_code == 200
-        assert "Staff-check devices" in page.text
+        assert "Staff check" in page.text
+        assert "Staff-check devices" not in page.text
         assert 'href="/staff-check"' in page.text
         assert 'href="/app/users"' in page.text
         assert 'action="/app/users/invite"' not in page.text

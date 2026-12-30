@@ -84,6 +84,9 @@ async def index(
     ).scalars())
     action_labels = {
         "ops.signin": "Signed in to the operator console",
+        "user.totp_enabled": "Enabled two-factor authentication",
+        "user.totp_reset": "Reset two-factor authentication",
+        "user.totp_recovery_regenerated": "Regenerated recovery codes",
         "ops.plan_changed": "Changed plan label",
         "ops.shop_suspended": "Suspended organisation",
         "ops.shop_resumed": "Reactivated organisation",
@@ -107,12 +110,21 @@ async def index(
         )
     log_rows = []
     for entry in entries:
-        target = audit.redact_emails(entry.target or "")
+        raw_target = audit.redact_emails(entry.target or "")
         # Plan changes store "old -> new · org id · org name": keep the
         # readable old -> new and the organisation name, drop the raw id.
-        parts = [part.strip() for part in target.split("·")]
-        if len(parts) == 3 and entry.action == "ops.plan_changed":
-            target = f"{parts[0]} · {parts[2]}"
+        target = audit.strip_id_parts(raw_target) if raw_target else ""
+        if entry.action == "ops.plan_changed":
+            parts = [part.strip() for part in raw_target.split("·")]
+            if len(parts) >= 3:
+                target = f"{parts[0]} · {parts[-1]}"
+        elif entry.action in {"ops.signin", "user.totp_enabled", "user.totp_reset",
+                              "user.totp_recovery_regenerated"}:
+            # Old rows stored the internal account ID as the target.
+            if audit.looks_like_id(raw_target):
+                target = ""
+        else:
+            target = target or raw_target
         log_rows.append({
             "created_at": entry.created_at,
             "action": action_labels.get(entry.action, "Operator action"),

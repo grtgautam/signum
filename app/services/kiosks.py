@@ -15,7 +15,26 @@ from ..security import keys
 from . import audit, kiosk_context, screen
 
 MAX_AMOUNT_MINOR = 99_999_999
+# When a kiosk has no explicit ceiling, typed custom amounts stop at
+# 1000.00 EUR. That is low enough that keypad mashing cannot make an
+# absurd payment code, while still covering normal counter prices.
+DEFAULT_MAX_AMOUNT_MINOR = 100_000
 MAX_PRESETS = 6
+STALE_AFTER = timedelta(days=7)
+STATUS_LABELS = {
+    "active": "Active",
+    "stale": "Stale",
+    "not_connected": "Not connected yet",
+    "disabled": "Disabled",
+    "revoked": "Revoked",
+}
+STATUS_BADGES = {
+    "active": "badge-ok",
+    "stale": "badge-warn",
+    "not_connected": "badge-muted",
+    "disabled": "badge-muted",
+    "revoked": "badge-muted",
+}
 MAX_PRESET_DURATION_MINUTES = 43200  # 30 days
 # The built-in screen scenes that ship with the app. A scene is only a file name;
 # an uploaded picture still wins over it.
@@ -37,6 +56,65 @@ class KioskError(Exception):
     pass
 
 
+def effective_max_amount_minor(kiosk) -> int:
+    """The ceiling the kiosk screen and server enforce for typed amounts."""
+    if kiosk is not None and kiosk.max_amount_minor is not None:
+        return int(kiosk.max_amount_minor)
+    return DEFAULT_MAX_AMOUNT_MINOR
+
+
+def status_key(kiosk, now: datetime | None = None) -> str:
+    """One status language for every dashboard page.
+
+    Stale means an active kiosk has not contacted Signum for 7 days or
+    more. A kiosk that never connected is not connected yet, not stale.
+    """
+    if kiosk.status != "active":
+        return kiosk.status
+    if kiosk.last_seen_at is None:
+        return "not_connected"
+    if now is not None:
+        seen = kiosk.last_seen_at
+        if now.tzinfo is None and seen.tzinfo is not None:
+            now = now.replace(tzinfo=timezone.utc)
+        elif now.tzinfo is not None and seen.tzinfo is None:
+            seen = seen.replace(tzinfo=timezone.utc)
+        if now - seen >= STALE_AFTER:
+            return "stale"
+    return "active"
+
+
+def status_label(kiosk, now: datetime | None = None) -> str:
+    return STATUS_LABELS.get(status_key(kiosk, now), kiosk.status.capitalize())
+
+
+def status_badge(kiosk, now: datetime | None = None) -> str:
+    return STATUS_BADGES.get(status_key(kiosk, now), "badge-muted")
+
+
+def health_counts(kiosk_rows, marked, now: datetime | None = None) -> dict:
+    """Shared counts across Overview, Kiosks and Organisation settings.
+
+    ``attention`` is the number of kiosks needing a look: stale, not
+    connected yet, or marked for inspection (each kiosk counted once).
+    """
+    if now is None:
+        now = datetime.now(timezone.utc)
+    counts = {"active": 0, "stale": 0, "not_connected": 0, "disabled": 0, "revoked": 0}
+    attention_ids = set()
+    for kiosk in kiosk_rows:
+        key = status_key(kiosk, now)
+        counts[key] = counts.get(key, 0) + 1
+        if key in {"stale", "not_connected"}:
+            attention_ids.add(kiosk.id)
+    marked_ids = {k.id for k in marked}
+    attention_ids |= marked_ids
+    counts["marked"] = len(marked_ids)
+    counts["attention"] = len(attention_ids)
+    counts["total"] = len(kiosk_rows)
+    return counts
+
+
 @dataclass(frozen=True)
 class AmountSettings:
     """What one kiosk charges, as the shop entered it (FR-25)."""
@@ -45,6 +123,7 @@ class AmountSettings:
     fixed_amount_minor: int | None = None
     fixed_label: str | None = None
     max_amount_minor: int | None = None
+    allow_custom_amount: bool = True
     presets: list[dict] = field(default_factory=list)
 
 
@@ -63,6 +142,12 @@ def parse_amount(text: str | None, *, what: str = "amount") -> int | None:
     if not raw:
         return None
     if not _AMOUNT.match(raw):
+        if re.fullmatch(r"\d+[.,]\d{3,}", raw):
+            raise KioskError(
+                f"The {what} must have at most 2 decimal places, for example 3.50."
+            )
+        if re.fullmatch(r"\d+([.,]\d+)?", raw):
+            raise KioskError(f"The {what} must be between 0.01 and 999999.99.")
         raise KioskError(f"The {what} must look like 3.50.")
     whole, _, cents = raw.partition(".")
     minor = int(whole) * 100 + int((cents + "00")[:2])
@@ -110,6 +195,7 @@ def parse_preset_duration(value, *, index: int) -> int | None:
 def parse_amount_settings(
     *, amount_mode: str = "customer", fixed_amount: str | None = None,
     fixed_label: str | None = None, max_amount: str | None = None,
+    allow_custom_amount: bool | str | None = True,
     preset_labels: list[str] | None = None, preset_amounts: list[str] | None = None,
     preset_durations: list | None = None,
 ) -> AmountSettings:
@@ -117,6 +203,12 @@ def parse_amount_settings(
     mode = (_form_text(amount_mode, "amount mode") or "customer").strip().lower()
     if mode not in MODES:
         raise KioskError("Choose a fixed amount or an amount the customer picks.")
+    if isinstance(allow_custom_amount, str):
+        allow_custom = allow_custom_amount.strip().lower() in {
+            "1", "true", "on", "yes",
+        }
+    else:
+        allow_custom = True if allow_custom_amount is None else bool(allow_custom_amount)
 
     ceiling = parse_amount(max_amount, what="maximum amount")
     fixed_minor: int | None = None
@@ -134,7 +226,7 @@ def parse_amount_settings(
         labels = list(preset_labels or [])
         amounts = list(preset_amounts or [])
         durations = list(preset_durations or [])
-        seen: dict[tuple[str, int], int | None] = {}
+        seen_labels: dict[str, int] = {}
         for index in range(max(len(labels), len(amounts), len(durations))):
             name = _form_text(
                 labels[index] if index < len(labels) else "", "preset label"
@@ -153,26 +245,30 @@ def parse_amount_settings(
                 raise KioskError(f"Preset {index + 1} needs an amount.")
             if ceiling is not None and preset_minor > ceiling:
                 raise KioskError(f"Preset {index + 1} is above the maximum amount.")
-            # Issue matches a preset by exact label + amount, so the
-            # same pair with two different durations would be
-            # ambiguous. Refuse it here instead of guessing later.
-            key = (name, preset_minor)
-            if key in seen and seen[key] != duration:
+            # Labels identify the ready-made buttons on the kiosk screen,
+            # so two buttons with the same words (whatever their price)
+            # would be ambiguous. Refuse duplicate labels outright.
+            name_key = name.casefold()
+            if name_key in seen_labels:
                 raise KioskError(
-                    "Two presets with the same label and amount must "
-                    "have the same duration."
+                    f"Preset {index + 1} uses the same label as preset "
+                    f"{seen_labels[name_key]}. Each preset needs a different label."
                 )
-            seen[key] = duration
+            seen_labels[name_key] = index + 1
             preset = {"label": name, "amount_minor": preset_minor}
             if duration is not None:
                 preset["duration_minutes"] = duration
             presets.append(preset)
         if len(presets) > MAX_PRESETS:
             raise KioskError(f"A kiosk can hold {MAX_PRESETS} presets.")
+        if not allow_custom and not presets:
+            raise KioskError(
+                "Add at least one price button, or let the customer type their own amount."
+            )
 
     return AmountSettings(
         amount_mode=mode, fixed_amount_minor=fixed_minor, fixed_label=label,
-        max_amount_minor=ceiling, presets=presets,
+        max_amount_minor=ceiling, allow_custom_amount=allow_custom, presets=presets,
     )
 
 
@@ -187,6 +283,9 @@ def apply_amount_settings(kiosk: Kiosk, values: AmountSettings) -> list[str]:
         changed.append("fixed amount" if values.amount_mode == "fixed" else "fixed amount (cleared)")
     if kiosk.max_amount_minor != values.max_amount_minor:
         changed.append("customer maximum")
+    current_allow = True if kiosk.allow_custom_amount is None else bool(kiosk.allow_custom_amount)
+    if current_allow != values.allow_custom_amount:
+        changed.append("typed custom amount")
     if list(kiosk.amount_presets or []) != values.presets:
         changed.append(f"presets ({len(values.presets)})")
     if not changed:
@@ -195,6 +294,7 @@ def apply_amount_settings(kiosk: Kiosk, values: AmountSettings) -> list[str]:
     kiosk.fixed_amount_minor = values.fixed_amount_minor
     kiosk.fixed_label = values.fixed_label
     kiosk.max_amount_minor = values.max_amount_minor
+    kiosk.allow_custom_amount = values.allow_custom_amount
     kiosk.amount_presets = values.presets
     return changed
 

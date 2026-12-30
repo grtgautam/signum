@@ -37,10 +37,10 @@
 
     {% if lang == 'lt' %}
     <p class="muted small">Joks mokėjimas nebuvo paimtas.<br>Pinigai iš jūsų sąskaitos neišėjo.</p>
-    <p class="next-step"><strong>Kitas žingsnis:</strong> grįžkite prie kiosko ekrano, pradėkite iš naujo ir nuskenuokite naują gyvą kodą. Šiame puslapyje nėra mokėjimo mygtuko. Niekada nemokėkite pagal QR kodo nuotrauką, atspausdintą kodą ar lipduką.</p>
+    <p class="next-step"><strong>Kitas žingsnis:</strong> grįžkite prie kiosko ekrano ir gaukite naują kodą, tada nuskenuokite jį iš karto. Šiame puslapyje nėra mokėjimo mygtuko. Niekada nemokėkite pagal QR kodo nuotrauką, atspausdintą kodą ar lipduką.</p>
     {% else %}
     <p class="muted small">No payment was taken.<br>No money has left your account.</p>
-    <p class="next-step"><strong>Next step:</strong> check the kiosk screen and ask for a new live code on the kiosk screen. There is no payment control on this page. Never pay from a photo, printout or sticker of a QR code.</p>
+    <p class="next-step"><strong>Next step:</strong> go back to the kiosk screen and get a new code. There is no payment control on this page. Never pay from a photo, printout or sticker of a QR code.</p>
     {% endif %}
     {% set ref_value = (request_row.ref if request_row is defined and request_row else '') %}
     {% include "public/_reference.html" %}

@@ -7,7 +7,7 @@
   <section class="auth-panel totp-modal" role="dialog" aria-modal="true" aria-labelledby="totp-code-title" aria-describedby="totp-code-help">
     {% if error %}<div class="banner banner-danger" role="alert">{{ error }}</div>{% endif %}
     <form class="auth-card" method="post" action="/signin/totp">
-      <img class="auth-mark" src="/static/img/signum-mark.svg" alt="Signum mark" width="44" height="44">
+      <a class="auth-mark-link" href="/" aria-label="Signum homepage"><img class="auth-mark" src="/static/img/signum-mark.svg" alt="" width="44" height="44"></a>
       <h1 id="totp-code-title">Enter authenticator code</h1>
       <p class="auth-sub" id="totp-code-help">Password accepted. Real organisation accounts must enter the 6-digit code from the authenticator app, or one recovery code.</p>
       <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -16,6 +16,7 @@
       <p class="auth-note" id="totp-code-limits">Enter it within 5 minutes. Five wrong codes lock entry for 15 minutes.</p>
       <button class="btn btn-primary wide" type="submit">Continue</button>
       <p class="auth-alt"><a href="/signin">Cancel and return to sign in</a></p>
+      <p class="auth-alt"><a href="/" aria-label="Signum homepage">Back to homepage</a></p>
     </form>
   </section>
 </main>

@@ -701,7 +701,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: var(--s5) 0; }
 
 /* ------------------------------------------------------------------ fields */
 .field { display: block; margin-bottom: var(--s4); }
-.field > span { display: block; font-size: .82rem; font-weight: 500; color: var(--slate); margin-bottom: 6px; }
+.field > span, .field > label.field-label { display: block; font-size: .82rem; font-weight: 500; color: var(--slate); margin-bottom: 6px; }
 .field input, .field select, .field textarea {
   width: 100%; min-block-size: 46px; padding: 8px var(--s3); border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm); background: #fff; font: inherit; font-size: .94rem; color: var(--ink);
@@ -725,6 +725,44 @@ hr { border: 0; border-top: 1px solid var(--line); margin: var(--s5) 0; }
   width: auto; min-block-size: 34px; font-size: .82rem; padding: 4px 10px;
   border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background-color: #fff;
 }
+/* In-page dropdown for dashboard filters: opens on click, touch and keyboard. */
+.select-wrap { position: relative; width: 100%; min-width: 0; }
+.select-native {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; opacity: 0;
+  pointer-events: none;
+}
+.select-toggle {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  width: 100%; min-block-size: 46px; padding: 8px var(--s3);
+  border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+  background: #fff; font: inherit; font-size: .94rem; color: var(--ink);
+  text-align: left; cursor: pointer;
+  transition: border-color .15s var(--ease), box-shadow .15s var(--ease);
+}
+.select-toggle:hover { border-color: #94A3B8; }
+.select-toggle:focus { border-color: var(--accent-text); box-shadow: var(--focus); outline: none; }
+.select-toggle-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.select-caret {
+  flex: none; width: 8px; height: 8px; margin-right: 3px;
+  border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg) translateY(-2px); transition: transform .15s var(--ease);
+}
+.select-wrap.is-open .select-caret { transform: rotate(-135deg) translateY(-2px); }
+.select-menu {
+  position: absolute; z-index: 60; left: 0; right: 0; top: calc(100% + 4px);
+  margin: 0; padding: 6px; list-style: none;
+  background: #fff; border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+  box-shadow: 0 18px 40px -12px rgba(15, 23, 42, .28);
+  max-height: min(320px, 55vh); overflow-y: auto; overscroll-behavior: contain;
+}
+.select-menu[hidden] { display: none !important; }
+.select-option {
+  padding: 9px 10px; border-radius: 8px; font-size: .9rem;
+  line-height: 1.35; color: var(--ink); cursor: pointer;
+}
+.select-option:hover, .select-option.is-active { background: var(--accent-soft); }
+.select-option[aria-selected="true"] { font-weight: 650; color: var(--accent-text); }
 
 /* ------------------------------------------------------------------ banners */
 .banner { border-radius: var(--radius-sm); padding: var(--s3) var(--s4); margin-bottom: var(--s4); border: 1px solid transparent; border-left-width: 3px; font-size: .94rem; }
@@ -821,6 +859,16 @@ hr { border: 0; border-top: 1px solid var(--line); margin: var(--s5) 0; }
 .location-switch label { font-size: .69rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
 .location-switch select { border: 0; background: transparent; font: inherit; font-size: .82rem; color: var(--ink); max-width: 170px; padding: 4px; }
 .location-switch select:focus { outline: none; box-shadow: none; }
+.location-switch .select-wrap { width: auto; }
+.location-switch .select-toggle {
+  border: 0; background: transparent; min-block-size: 34px; width: auto;
+  font: inherit; font-size: .82rem; color: var(--ink); max-width: 190px; padding: 4px 4px 4px 4px;
+  box-shadow: none;
+}
+.location-switch .select-toggle:hover { border-color: transparent; }
+.location-switch .select-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.location-switch .select-toggle-value { max-width: 150px; }
+.location-switch .select-menu { left: auto; right: 0; width: max-content; min-width: 190px; max-width: min(260px, 80vw); }
 
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s3); margin-bottom: var(--s5); }
 .stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s4); }
@@ -1724,6 +1772,11 @@ dialog.drawer::backdrop { background: rgba(7, 10, 18, .48); backdrop-filter: blu
   padding: 36px 32px 30px;
 }
 .auth-mark { width: 44px; height: 44px; display: block; margin: 0 auto 18px; }
+.auth-mark-link { display: flex; width: fit-content; margin: 0 auto 18px; border-radius: 12px; }
+.auth-mark-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+.auth-mark-link .auth-mark { margin: 0; }
+.page-auth .auth-mark-link { margin-bottom: 14px; }
+.page-auth .auth-mark-link .auth-mark { margin-bottom: 0; }
 .auth-card h1 { font-size: 1.55rem; text-align: center; margin: 0 0 6px; letter-spacing: -.02em; }
 .auth-sub { text-align: center; color: var(--muted); font-size: .9rem; margin: 0 0 26px; }
 .auth-card .field > span { font-weight: 600; color: var(--ink); font-size: .82rem; }
@@ -2604,6 +2657,7 @@ dialog.drawer::backdrop { background: rgba(7, 10, 18, .48); backdrop-filter: blu
   stroke: rgba(255, 255, 255, .92); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
 }
 .kiosk-panel .kiosk-choices-wide-other .kiosk-choice-other { grid-column: 1 / -1; }
+.kiosk-panel .kiosk-choices-presets-only .kiosk-choice:last-child:nth-child(odd) { grid-column: 1 / -1; }
 
 .kiosk-panel .kiosk-keypad-wrap { order: 7; max-width: none; width: 100%; text-align: left; }
 .kiosk-panel .kiosk-keypad { background: transparent; border: 0; border-radius: 0; padding: 0; }
@@ -2996,7 +3050,7 @@ dialog.drawer::backdrop { background: rgba(7, 10, 18, .48); backdrop-filter: blu
 .timeline-body strong { font-size: .92rem; color: var(--ink); }
 .timeline-step.is-missing .timeline-body strong { color: var(--muted); font-weight: 500; }
 
-@media (max-width: 1100px) {
+@media (max-width: 1200px) {
   .dash-split { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 720px) {
@@ -3709,9 +3763,13 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .kiosk-preview-org { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
 .kiosk-preview-loc { margin: 2px 0 0; font-size: .82rem; color: var(--muted);
   overflow-wrap: anywhere; }
-.kiosk-preview-lang { flex: none; font-size: .78rem; font-weight: 700;
-  border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px;
-  background: var(--surface); }
+.kiosk-preview-lang { flex: none; display: inline-flex; align-items: center;
+  font-size: .72rem; font-weight: 600; }
+.kiosk-preview-lang span { padding: 3px 6px; opacity: .72;
+  border-left: 1px solid var(--line); }
+.kiosk-preview-lang span:first-child { border-left: 0; }
+.kiosk-preview-lang span.is-active { opacity: 1; font-weight: 800;
+  text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .kiosk-preview-steps { margin: 0 0 10px; font-size: .78rem; color: var(--muted); }
 .kiosk-preview-eyebrow { margin: 0 0 4px; font-size: .75rem; font-weight: 700;
   letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
@@ -3740,7 +3798,25 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 }
 .dead-copy { min-height: 48px; }
 .field input::placeholder, .field textarea::placeholder {
-  color: var(--muted); opacity: 1;
+  color: var(--muted); opacity: .58; font-style: italic;
+}
+
+/* Audit targets are names, e.g. "Evertas, UAB" or "Counter tablet: ...".
+   Wrap them at spaces and keep the action/actor columns compact. */
+.page-app .table-audit td[data-label="Target"],
+.page-ops .table-audit td[data-label="Target"] {
+  white-space: normal; overflow-wrap: break-word; word-break: normal;
+  min-width: 180px;
+}
+.page-ops .ops-table { table-layout: auto; width: 100%; }
+.page-ops .ops-table td[data-label="Target"] { max-width: 34ch; }
+.page-app .table-audit td[data-label="Target"] .mono,
+.page-ops .table-audit td[data-label="Target"] .mono {
+  white-space: normal; overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .page-app .table-audit td[data-label="Target"],
+  .page-ops .table-audit td[data-label="Target"] { min-width: 0; }
 }
 .kiosk-context input::placeholder { color: var(--muted); }
 .page-kiosk-screen :focus-visible {
@@ -3808,7 +3884,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   max-width: 440px; line-height: 1.45;
 }
 
-/* Out of service is clean: heading, ask-the-staff line and the language
+/* Out of service is clean: heading, short problem line and the language
    toggle only — no amounts, trust lines, steps or payment words. */
 .kiosk[data-state="disabled"] .kiosk-steps,
 .kiosk[data-state="disabled"] .kiosk-eyebrow,
@@ -4725,7 +4801,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .page-app .summary-row dt { text-transform: none; letter-spacing: 0; font-size: .86rem; color: var(--ink); }
 .page-app .summary-row dd { margin: 0; }
 
-@media (max-width: 1100px) {
+@media (max-width: 1200px) {
   .page-app .dash-split-wide { grid-template-columns: minmax(0, 1fr); }
   .page-app .dash-split-wide .dash-side {
     position: static; order: -1;
@@ -4792,7 +4868,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 /* ui-dash tables, second pass from screenshots */
 .page-app .table-payments td[data-label="For"] { min-width: 150px; }
 .page-app .kpi-value { font-size: clamp(1.25rem, 1rem + .6vw, 1.5rem); }
-@media (max-width: 1100px) {
+@media (max-width: 1200px) {
   .page-app .dash-split-wide .dash-side {
     grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   }
@@ -5260,13 +5336,11 @@ body.page-staff-check { background: var(--color-surface, #F7F7F5); }
 .staff-standalone { max-width: 680px; margin: 0 auto; padding: 20px 16px 48px; }
 .staff-standalone-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .staff-standalone-brand { margin: 0 0 2px; font-size: .85rem; letter-spacing: .04em; text-transform: uppercase; color: #555; }
-.staff-standalone-device { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: #EEF4FF; font-size: .92rem; }
 .staff-standalone-form .field input.staff-standalone-input {
   min-height: 64px; font-size: 1.55rem; font-weight: 600; letter-spacing: .02em;
 }
 .staff-standalone .staff-check-result { margin-top: 16px; }
 .staff-standalone .staff-check-headline { font-size: 2.6rem; }
-.staff-standalone-enroll { margin-top: 20px; }
 @media (max-width: 560px) {
   .staff-standalone { padding: 12px 10px 40px; }
   .staff-standalone-form .field input.staff-standalone-input { min-height: 72px; font-size: 1.7rem; }
@@ -5987,3 +6061,80 @@ body.page-staff-check { background: var(--color-surface, #F7F7F5); }
   background: var(--warn-soft); border-color: #B45309; color: #7C2D12;
 }
 .staff-check-result.is-expired .staff-check-headline { color: #B45309; }
+
+/* ------------------------------------------------------------------
+   Table readability and scroll affordance (desktop + mobile).
+   Tables scroll inside their card instead of clipping or breaking
+   times, emails, amounts and statuses into fragments.
+   ------------------------------------------------------------------ */
+.page-app .cfg-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: auto;
+  scrollbar-color: #94A3B8 #EEF1F0;
+}
+.page-app .cfg-table-wrap::-webkit-scrollbar { height: 10px; }
+.page-app .cfg-table-wrap::-webkit-scrollbar-track { background: #EEF1F0; border-radius: 999px; }
+.page-app .cfg-table-wrap::-webkit-scrollbar-thumb { background: #94A3B8; border-radius: 999px; }
+.page-app .cfg-table-wrap > .table { min-width: 660px; }
+.page-app .cfg-table-wrap > .table-users { min-width: 800px; }
+.page-app .cfg-table-wrap > .table-payments { min-width: 860px; }
+.page-app .cfg-table-wrap > .table-today { min-width: 760px; }
+.page-app .cfg-table-wrap > .table-events { min-width: 760px; }
+.page-app .cfg-table-wrap > .table-audit { min-width: 720px; }
+.page-app .table-payments td.stamp,
+.page-app .table-today td.stamp,
+.page-app .table-events td.stamp,
+.page-app .table-audit td.stamp,
+.page-app .table-users td.stamp { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.page-app .table-payments td[data-label="Amount"],
+.page-app .table-today td[data-label="Amount"] { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.page-app .table-users td:nth-child(1),
+.page-app .table-users td:nth-child(2) { white-space: nowrap; overflow-wrap: normal; }
+.page-app .table-audit td[data-label="Actor"] { white-space: nowrap; overflow-wrap: normal; }
+.page-app .table-payments td[data-label="Location / kiosk"] { min-width: 130px; }
+.page-app .table-payments .ref-sub { white-space: nowrap; }
+@media (min-width: 561px) and (max-width: 860px) {
+  .page-app .cfg-table-wrap { overflow-x: visible; }
+  .page-app .cfg-table-wrap > .table,
+  .page-app .cfg-table-wrap > .table-users,
+  .page-app .cfg-table-wrap > .table-payments,
+  .page-app .cfg-table-wrap > .table-today,
+  .page-app .cfg-table-wrap > .table-events,
+  .page-app .cfg-table-wrap > .table-audit { min-width: 0; }
+  .page-app .table-card .table td.stamp { white-space: normal; }
+  .page-app .table-users td:nth-child(1),
+  .page-app .table-users td:nth-child(2) { white-space: normal; overflow-wrap: anywhere; }
+}
+@media (max-width: 560px) {
+  .page-app .cfg-table-wrap { overflow-x: visible; }
+  .page-app .cfg-table-wrap > .table,
+  .page-app .cfg-table-wrap > .table-users,
+  .page-app .cfg-table-wrap > .table-payments,
+  .page-app .cfg-table-wrap > .table-today,
+  .page-app .cfg-table-wrap > .table-events,
+  .page-app .cfg-table-wrap > .table-audit { min-width: 0; }
+  .page-app .table-card .table td.stamp { white-space: normal; }
+  .page-app .table-users td:nth-child(1),
+  .page-app .table-users td:nth-child(2) { white-space: normal; overflow-wrap: anywhere; }
+}
+
+/* Kiosk required reference marker. */
+.kiosk-req-mark {
+  display: inline-block;
+  margin-left: 4px;
+  font-size: .76em;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #B45309;
+}
+
+/* Desktop/tablet split: once the dashboard is one column (<=1200px),
+   let the payments table use the card width instead of forcing a tiny
+   sideways scroll for the last few pixels. */
+@media (min-width: 861px) and (max-width: 1200px) {
+  .page-app .cfg-table-wrap > .table-payments { min-width: 0; }
+  .page-app .table-payments td[data-label="Location / kiosk"] { min-width: 100px; }
+  .page-app .table-payments td[data-label="Payment for"] { min-width: 100px; }
+}

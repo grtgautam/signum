@@ -20,6 +20,7 @@
         <h2 class="h3">Payments</h2>
         <span class="muted small">Totals count every payment matching the filters. Plate, order or table was entered on the kiosk, not verified. Payments are simulated.</span>
       </div>
+      <div class="cfg-table-wrap" tabindex="0" role="region" aria-label="Payments table; scroll sideways to see all columns">
       <table class="table table-payments">
         <thead><tr><th scope="col">Time</th><th scope="col">Reference</th><th scope="col">Location / kiosk</th><th scope="col">Payment for</th><th scope="col" class="num">Amount</th><th scope="col">Status</th></tr></thead>
         <tbody>
@@ -35,6 +36,7 @@
         {% endfor %}
         </tbody>
       </table>
+      </div>
     </div>
     {% else %}
     <div class="card empty-compact">
@@ -52,39 +54,43 @@
           <input type="search" name="q" value="{{ q or '' }}" maxlength="64"
                  placeholder="Plate, order or reference" autocomplete="off"
                  autocapitalize="characters" enterkeyhint="search"></label>
-        <label class="field inline"><span>Search type</span>
-          <select name="context_type">
+        <div class="field inline">
+          <label class="field-label" for="txn-context-type">Search type</label>
+          <select id="txn-context-type" name="context_type">
             <option value="" {{ 'selected' if not context_type }}>Any type or reference</option>
             <option value="parking_plate" {{ 'selected' if context_type == 'parking_plate' }}>Vehicle plate only</option>
             <option value="order_number" {{ 'selected' if context_type == 'order_number' }}>Order number only</option>
             <option value="table" {{ 'selected' if context_type == 'table' }}>Table number only</option>
             <option value="custom" {{ 'selected' if context_type == 'custom' }}>Custom reference only</option>
           </select>
-        </label>
+        </div>
         <p class="muted small">Exact match only. The search is sent privately and never appears in the page address. No match? Check letter O against number 0, and letter I against number 1. <a href="/privacy">Privacy</a></p>
-        <label class="field inline"><span>Period</span>
-          <select name="period">
+        <div class="field inline">
+          <label class="field-label" for="txn-period">Period</label>
+          <select id="txn-period" name="period">
             <option value="all" {{ 'selected' if period == 'all' }}>All time</option>
             <option value="today" {{ 'selected' if period == 'today' }}>Today</option>
             <option value="yesterday" {{ 'selected' if period == 'yesterday' }}>Yesterday</option>
             <option value="7d" {{ 'selected' if period == '7d' }}>Last 7 days</option>
           </select>
-        </label>
-        <label class="field inline"><span>Status</span>
-          <select name="status">
+        </div>
+        <div class="field inline">
+          <label class="field-label" for="txn-status">Status</label>
+          <select id="txn-status" name="status">
             <option value="" {{ 'selected' if not status }}>All statuses</option>
             <option value="approved" {{ 'selected' if status == 'approved' }}>Approved</option>
             <option value="declined" {{ 'selected' if status == 'declined' }}>Declined</option>
           </select>
-        </label>
-        <label class="field inline"><span>Kiosk</span>
-          <select name="kiosk">
+        </div>
+        <div class="field inline">
+          <label class="field-label" for="txn-kiosk">Kiosk</label>
+          <select id="txn-kiosk" name="kiosk">
             <option value="" {{ 'selected' if not selected_kiosk }}>All kiosks</option>
             {% for kiosk in kiosks %}
             <option value="{{ kiosk.id }}" {{ 'selected' if kiosk.id == selected_kiosk }}>{{ kiosk.name }}{% if locations | length > 1 %} · {{ location_names.get(kiosk.location_id, '') }}{% endif %}</option>
             {% endfor %}
           </select>
-        </label>
+        </div>
         {% if selected %}<input type="hidden" name="location" value="{{ selected }}">{% endif %}
         <button class="btn btn-secondary btn-sm" type="submit">Apply</button>
         {% if active_filters %}<a class="btn btn-quiet btn-sm" href="/app/transactions">Clear filters</a>{% endif %}

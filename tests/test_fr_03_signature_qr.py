@@ -1,7 +1,10 @@
 """FR-03: the signature is 64 bytes, verifies with the published key, and the QR stays small."""
 
 import segno
+from sqlalchemy import select
 
+from app.db import SessionLocal
+from app.models import Kiosk
 from app.security import keys, payload
 from conftest import enrol_kiosk, first_location, issue_code, make_org, signin
 
@@ -31,6 +34,15 @@ async def test_fr_03_qr_version_and_address_length(client):
     await make_org()
     await signin(client)
     kiosk_id, secret = await enrol_kiosk(client, await first_location(client))
+    # Typed amounts with no explicit kiosk ceiling stop at 1000.00 EUR by
+    # default. Give this kiosk an explicit high ceiling so the worst-case
+    # allowed amount still exercises the address length and QR version.
+    async with SessionLocal() as session:
+        kiosk = (
+            await session.execute(select(Kiosk).where(Kiosk.id == kiosk_id))
+        ).scalar_one()
+        kiosk.max_amount_minor = 99_999_999
+        await session.commit()
     data = await issue_code(client, kiosk_id, secret, amount_minor=99_999_999)
 
     assert len(data["address"].encode()) <= 415
