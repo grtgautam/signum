@@ -221,7 +221,8 @@ def main() -> int:
         )
     r = ops.get("/ops")
     check("the operator console lists the operator actions",
-          r.status_code == 200 and "Operator actions" in r.text and "ops.signin" in r.text,
+          r.status_code == 200 and "Latest operator actions" in r.text
+          and "Signed in to the operator console" in r.text,
           f"HTTP {r.status_code}")
 
     # --------------------------------------------------------------- summary
