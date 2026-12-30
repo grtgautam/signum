@@ -109,12 +109,15 @@ def test_one_short_safety_line_plus_link_no_disclaimer_clutter():
 def test_plate_placeholder_countdown_seconds_and_bigger_qr():
     en = render()
     assert 'placeholder="AB 123 CD"' in en
-    assert 'id="countdown-text"' in en and "90 s left" in en
+    # One countdown only: the seconds number inside the ring.
+    assert en.count('id="remaining"') == 1
+    assert 'id="remaining">90</strong><small>s</small>' in en
+    assert "countdown-text" not in en and "90 s left" not in en
     assert 'id="kiosk-name"' in en and "hidden" in en
     lt = render("lang=lt")
-    assert "Liko 90 s" in lt
-    assert "countdownLeft" in JS and "{n} s left" in JS and "Liko {n} s" in JS
-    assert ".page-kiosk-screen .kiosk-countdown-text" in CSS
+    assert "Liko 90 s" not in lt
+    assert "countdownLeft" not in JS and "{n} s left" not in JS and "Liko {n} s" not in JS
+    assert ".kiosk-countdown-text" not in CSS
     assert "width: min(38vh, 380px, 80vw)" in CSS
     # Language switch stays visible on the code steps; paid marks Done.
     assert '.kiosk[data-phase="code"] .kiosk-lang { display: inline-flex; }' in CSS
@@ -167,6 +170,6 @@ def test_kiosk_fit_css_not_trapped_in_a_media_query():
     base = (ROOT / "app/templates/base.html").read_text(encoding="utf-8")
     connect = (ROOT / "app/templates/kiosk/connect.html").read_text(
         encoding="utf-8")
-    assert "/static/app.css?v=68" in base
-    assert "/static/kiosk.js?v=23" in SCREEN
-    assert "/static/kiosk.js?v=23" in connect
+    assert "/static/app.css?v=69" in base
+    assert "/static/kiosk.js?v=24" in SCREEN
+    assert "/static/kiosk.js?v=24" in connect

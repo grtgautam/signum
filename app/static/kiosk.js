@@ -145,7 +145,7 @@
       hintEnterAmount: "Enter the amount, then show the code.",
       hintEdit: "Check the details, then show a new code.",
       anotherAmount: "Another amount", enterYourself: "Enter it yourself",
-      orEnterAmount: "Or enter your own amount", countdownLeft: "{n} s left",
+      orEnterAmount: "Or enter your own amount",
       clearAll: "Clear all", deleteChar: "Delete the last character",
       deleteDigit: "Delete the last digit",
       plateToggle: "Plate letters or numbers",
@@ -248,7 +248,7 @@
       hintEnterAmount: "Įveskite sumą, tada parodykite kodą.",
       hintEdit: "Patikrinkite duomenis, tada parodykite naują kodą.",
       anotherAmount: "Kita suma", enterYourself: "Įveskite patys",
-      orEnterAmount: "Arba įveskite savo sumą", countdownLeft: "Liko {n} s",
+      orEnterAmount: "Arba įveskite savo sumą",
       clearAll: "Išvalyti viską", deleteChar: "Ištrinti paskutinį simbolį",
       deleteDigit: "Ištrinti paskutinį skaitmenį",
       plateToggle: "Numerio raidės ar skaitmenys",
@@ -411,7 +411,6 @@
   var refEl = document.getElementById("ref");
   var scanEl = document.getElementById("scan-line");
   var remainingEl = document.getElementById("remaining");
-  var countdownTextEl = document.getElementById("countdown-text");
   var ringEl = document.getElementById("ring");
   var statusEl = document.getElementById("status");
   var clockEl = document.getElementById("clock");
@@ -546,7 +545,6 @@
   function showTime(left) {
     left = Math.max(0, left);
     remainingEl.textContent = left;
-    if (countdownTextEl) countdownTextEl.textContent = fmt("countdownLeft", { n: left });
     // keep the arc between empty and full even if a clock disagrees
     var shown = ttl > 0 ? Math.min(1, Math.max(0, 1 - left / ttl)) : 0;
     ringEl.style.strokeDashoffset = (CIRCUMFERENCE * shown).toFixed(2);
@@ -555,7 +553,6 @@
   // Freeze the countdown at zero and empty the ring.
   function stopClock() {
     remainingEl.textContent = "0";
-    if (countdownTextEl) countdownTextEl.textContent = fmt("countdownLeft", { n: 0 });
     ringEl.style.strokeDashoffset = CIRCUMFERENCE.toFixed(2);
   }
 
