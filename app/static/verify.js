@@ -41,11 +41,12 @@
     return out;
   }
 
-  // Format minor units as "5.00 EUR".
+  // Format minor units as "€5.00" (or "5.00 USD" for another currency).
   function money(minor, currency) {
     var whole = Math.floor(minor / 100);
     var cents = String(minor % 100).padStart(2, "0");
-    return whole + "." + cents + " " + currency;
+    var code = String(currency || "EUR").toUpperCase();
+    return code === "EUR" ? "€" + whole + "." + cents : whole + "." + cents + " " + code;
   }
 
   // Show the "not genuine" result with the given reason.

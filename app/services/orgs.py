@@ -51,7 +51,7 @@ MAX_EMAIL = 254
 # is no brand-colour field in the schema, so the wizard does not ask
 # for one; the logo uses the existing organisation logo columns.
 NEUTRAL_PRESET_NOTE = (
-    "Minutes is optional. Leave it empty unless the price is for a set time."
+    "How long the payment covers is optional. Leave it empty unless the price is for a set time."
 )
 
 # Every piece of type-specific wording the registration wizard shows lives
@@ -65,7 +65,7 @@ BUSINESS_TEMPLATES = {
         "location_placeholder": "Parking, Kaunas",
         "context_type": "parking_plate", "context_label": "Vehicle plate",
         "context_options": (("parking_plate", "Vehicle plate"),),
-        "preset_note": "Minutes is optional. Use it for timed parking prices (30, 60, 120 minutes).",
+        "preset_note": "How long the payment covers is optional. Use it for timed parking prices (30, 60, 120 minutes).",
         "scene": "parking",
         "presets": [("Parking 30 minutes", "2.50", "30"),
                     ("Parking 1 hour", "5.00", "60"),
@@ -77,7 +77,7 @@ BUSINESS_TEMPLATES = {
         "location_placeholder": "Cafe, Kaunas",
         "context_type": "order_number", "context_label": "Order number",
         "context_options": (("order_number", "Order number"),),
-        "preset_note": "Minutes is optional. Leave it empty for cafe prices.",
+        "preset_note": "How long the payment covers is optional. Leave it empty for cafe prices.",
         "scene": "cafe",
         "presets": [("Espresso", "2.50", ""), ("Coffee and cake", "4.50", ""),
                     ("Lunch menu", "8.90", "")],
@@ -88,7 +88,7 @@ BUSINESS_TEMPLATES = {
         "location_placeholder": "Library, Vilnius",
         "context_type": "custom", "context_label": "Print job code",
         "context_options": (("custom", "Job code"),),
-        "preset_note": "Minutes is optional. Leave it empty for printing jobs.",
+        "preset_note": "How long the payment covers is optional. Leave it empty for printing jobs.",
         "scene": "library",
         "presets": [("Printing", "3.00", ""), ("Printing and binding", "6.00", ""),
                     ("", "", "")],
@@ -98,7 +98,7 @@ BUSINESS_TEMPLATES = {
         "label": "Shop", "kiosk_name": "Shop kiosk 1",
         "location_placeholder": "Shop, Klaipeda",
         "context_type": "none", "context_label": "",
-        "context_options": (("none", "Nothing extra"), ("custom", "Reference")),
+        "context_options": (("none", "Nothing extra"), ("custom", "Custom label")),
         "preset_note": NEUTRAL_PRESET_NOTE,
         "scene": "",
         "presets": [("Item", "5.00", ""), ("", "", ""), ("", "", "")],
@@ -108,7 +108,7 @@ BUSINESS_TEMPLATES = {
         "label": "Other", "kiosk_name": "Kiosk 1",
         "location_placeholder": "Main location",
         "context_type": "none", "context_label": "",
-        "context_options": (("none", "Nothing extra"), ("custom", "Reference")),
+        "context_options": (("none", "Nothing extra"), ("custom", "Custom label")),
         "preset_note": NEUTRAL_PRESET_NOTE,
         "scene": "",
         "presets": [("", "", ""), ("", "", ""), ("", "", "")],
@@ -140,7 +140,7 @@ async def close_shop(session: AsyncSession, ctx: Ctx, *, confirm: str) -> None:
     if ctx.organisation.is_demo or ctx.user.is_demo:
         raise ShopError("Demo account: closing is disabled in the demo sandbox.")
     if confirm.strip() != ctx.organisation.name:
-        raise ShopError("Type the shop name exactly to close the shop.")
+        raise ShopError("Type the organisation name exactly to close the organisation.")
     result = await session.execute(
         update(Organisation)
         .where(Organisation.id == ctx.org_id, Organisation.status == "active")
@@ -148,7 +148,7 @@ async def close_shop(session: AsyncSession, ctx: Ctx, *, confirm: str) -> None:
     )
     if result.rowcount != 1:
         await session.commit()  # no-op update; keeps loaded objects usable
-        raise ShopError("Only an active shop can be closed.")
+        raise ShopError("Only an active organisation can be closed.")
     ctx.organisation.status = "closed"
     await audit.write(session, organisation_id=ctx.org_id, actor_user_id=ctx.user.id,
                       action="org.closed", target=ctx.organisation.name)
@@ -168,7 +168,7 @@ async def reopen_shop(session: AsyncSession, ctx: Ctx) -> None:
     )
     if result.rowcount != 1:
         await session.commit()  # no-op update; keeps loaded objects usable
-        raise ShopError("Only a closed shop can be reopened by its owner.")
+        raise ShopError("Only a closed organisation can be reopened by its owner.")
     ctx.organisation.status = "active"
     await audit.write(session, organisation_id=ctx.org_id, actor_user_id=ctx.user.id,
                       action="org.reopened", target=ctx.organisation.name)

@@ -46,7 +46,7 @@ async def test_fr_26_the_same_phone_reopens_its_code(client, db):
 
     page = await client.get("/pay/session")
     assert page.status_code == 200
-    assert "5.00 EUR" in page.text
+    assert "€5.00" in page.text
 
     # no second scan and no second-device row: nothing happened twice
     assert await events_of("repeated_scan", db) == 0

@@ -23,7 +23,7 @@ async def test_landing_page_has_the_required_copy(client):
     assert "Parking" in text and "Cafe" in text and "Library" in text
     assert "Staff search the plate or order" in text
     assert "Pricing proposal" in text
-    assert "EUR 9" in text and "EUR 19" in text
+    assert "€9.00" in text and "€19.00" in text
     assert "proposal only" in text
     assert "kiosk-amount.png" in text
     assert "kiosk-details.png" in text

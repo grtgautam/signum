@@ -21,7 +21,7 @@
         {% include "public/_note.html" %}
       </div>
       <figure class="lp-hero-figure">
-        <img src="/static/img/kiosk-amount.png?v=2" alt="{% if lang == 'lt' %}Signum kiosko ekranas sumos žingsnyje (Evertas, UAB, Parking, Kaunas): numeris AB123CD, 2.50, 5.00 ir 7.00 EUR sumos 30 minučių, 1 valandos ir 2 valandų parkavimui, parinktis Kita suma ir kalbų jungiklis EN / Lietuvių.{% else %}The live Signum kiosk screen at the amount step for Evertas, UAB, Parking, Kaunas: vehicle plate AB123CD, preset amounts of 2.50, 5.00 and 7.00 EUR for Parking 30 minutes, 1 hour and 2 hours, an Another amount option and the EN / Lietuvių language switch.{% endif %}" width="1440" height="900" fetchpriority="high" decoding="async">
+        <img src="/static/img/kiosk-amount.png?v=2" alt="{% if lang == 'lt' %}Signum kiosko ekranas sumos žingsnyje (Evertas, UAB, Parking, Kaunas): numeris AB123CD, kainų mygtukai €2.50, €5.00 ir €7.00 30 minučių, 1 valandos ir 2 valandų parkavimui, parinktis Kita suma ir kalbų jungiklis EN / Lietuvių.{% else %}The live Signum kiosk screen at the amount step for Evertas, UAB, Parking, Kaunas: vehicle plate AB123CD, price buttons of €2.50, €5.00 and €7.00 for Parking 30 minutes, 1 hour and 2 hours, an Another amount option and the EN / Lietuvių language switch.{% endif %}" width="1440" height="900" fetchpriority="high" decoding="async">
       </figure>
     </div>
   </section>
@@ -66,7 +66,7 @@
           <article class="lp-slide-card" data-slide role="group" aria-roledescription="slide"
                    aria-label="{% if lang == 'lt' %}2 žingsnis iš 3{% else %}Step 2 of 3{% endif %}" hidden>
             <figure class="lp-slide-media">
-              <img src="/static/img/kiosk-screen.png?v=2" alt="{% if lang == 'lt' %}Gyvas Signum kiosko nuskaitymo žingsnis: 2.50 EUR QR kodas 30 minučių parkavimui, numeris AB123CD, eigos juosta Details, Amount, Scan, Done, 90 sekundžių laikmatis, nuorodos kodas ir būsena Laukiama mokėjimo.{% else %}The live Signum kiosk scan step: a 2.50 EUR QR code for Parking 30 minutes, Vehicle plate AB123CD, the Details, Amount, Scan, Done progress bar, a 90-second countdown, reference code and Waiting for payment status.{% endif %}" width="1440" height="900" decoding="async">
+              <img src="/static/img/kiosk-screen.png?v=2" alt="{% if lang == 'lt' %}Gyvas Signum kiosko nuskaitymo žingsnis: €2.50 QR kodas 30 minučių parkavimui, numeris AB123CD, eigos juosta Details, Amount, Scan, Done, 90 sekundžių laikmatis, nuorodos kodas ir būsena Laukiama mokėjimo.{% else %}The live Signum kiosk scan step: a €2.50 QR code for Parking 30 minutes, Vehicle plate AB123CD, the Details, Amount, Scan, Done progress bar, a 90-second countdown, reference code and Waiting for payment status.{% endif %}" width="1440" height="900" decoding="async">
             </figure>
             <div class="lp-slide-copy">
               <p class="lp-step-index">{% if lang == 'lt' %}2 žingsnis iš 3{% else %}Step 2 of 3{% endif %}</p>
@@ -78,7 +78,7 @@
           <article class="lp-slide-card" data-slide role="group" aria-roledescription="slide"
                    aria-label="{% if lang == 'lt' %}3 žingsnis iš 3{% else %}Step 3 of 3{% endif %}" hidden>
             <figure class="lp-slide-media is-phone">
-              <img src="/static/img/phone-payment.png?v=2" alt="{% if lang == 'lt' %}Gyvas Signum telefono mokėjimo puslapis prieš mokant: mokama Evertas, UAB, Parking, Kaunas 2.50 EUR už 30 minučių parkavimą, numeris AB123CD, patvirtinto kodo pranešimas, likęs laikas ir imituojamas mygtukas Mokėti 2.50 EUR.{% else %}The live Signum phone payment page before payment: paying Evertas, UAB, Parking, Kaunas 2.50 EUR for Parking 30 minutes, vehicle plate AB123CD, server-verified notice, time left and a simulated Pay 2.50 EUR button.{% endif %}" width="390" height="844" decoding="async">
+              <img src="/static/img/phone-payment.png?v=2" alt="{% if lang == 'lt' %}Gyvas Signum telefono mokėjimo puslapis prieš mokant: mokama Evertas, UAB, Parking, Kaunas €2.50 už 30 minučių parkavimą, numeris AB123CD, patvirtinto kodo pranešimas, likęs laikas ir imituojamas mygtukas Mokėti €2.50.{% else %}The live Signum phone payment page before payment: paying Evertas, UAB, Parking, Kaunas €2.50 for Parking 30 minutes, vehicle plate AB123CD, server-verified notice, time left and a simulated Pay €2.50 button.{% endif %}" width="390" height="844" decoding="async">
             </figure>
             <div class="lp-slide-copy">
               <p class="lp-step-index">{% if lang == 'lt' %}3 žingsnis iš 3{% else %}Step 3 of 3{% endif %}</p>
@@ -120,11 +120,11 @@
         </article>
         <article>
           <h3>{% if lang == 'lt' %}Kavinė{% else %}Cafe{% endif %}</h3>
-          <p>{% if lang == 'lt' %}Užsakymo numeris, pasirinkta suma ir mokėjimas prie kasos ar staliuko.{% else %}Order number, a preset amount, and pay at the counter or table.{% endif %}</p>
+          <p>{% if lang == 'lt' %}Užsakymo numeris, pasirinkta suma ir mokėjimas prie kasos ar staliuko.{% else %}Order number, a price button, and pay at the counter or table.{% endif %}</p>
         </article>
         <article>
           <h3>{% if lang == 'lt' %}Biblioteka{% else %}Library{% endif %}</h3>
-          <p>{% if lang == 'lt' %}Spausdinimo kodo įvedimas, spausdinimo suma ir mokėjimas. Numerio nereikia.{% else %}Print job code, printing preset, and pay. No plate needed.{% endif %}</p>
+          <p>{% if lang == 'lt' %}Spausdinimo kodo įvedimas, spausdinimo suma ir mokėjimas. Numerio nereikia.{% else %}Print job code, a printing price button, and pay. No plate needed.{% endif %}</p>
         </article>
       </div>
     </div>
@@ -184,7 +184,7 @@
     <div class="lp-wrap">
       <p class="lp-eyebrow">{% if lang == 'lt' %}Sistema{% else %}The system{% endif %}</p>
       <h2 class="lp-h2">{% if lang == 'lt' %}Viena maža sistema kioskų mokėjimams{% else %}One small system for kiosk payments{% endif %}</h2>
-      <p class="lp-system-text">{% if lang == 'lt' %}Kiekvieną kodą pasirašo organizacija, jis galioja 90 sekundžių ir veikia vieną kartą. Integruotas skaitmeninis parašas patikrinamas prieš atidarant mokėjimą ir padeda apsisaugoti nuo QR kodų sukčiavimo savitarnos kioskuose. Signum tvarko organizacijas, vietas, kioskus, darbuotojų patikrą ir auditą. Kioskas gali prašyti numerio, užsakymo ar kito kodo ir veikti lietuvių arba anglų kalba.{% else %}Every code is signed by the organisation, lasts 90 seconds and works once. The integrated digital signature is checked before a payment opens, to help prevent QR code fraud at self-service kiosks. Signum manages organisations, locations, kiosks, staff check and the audit log. Each kiosk can ask for a plate, order, table or custom reference and switch between English and Lithuanian.{% endif %}</p>
+      <p class="lp-system-text">{% if lang == 'lt' %}Kiekvieną kodą pasirašo organizacija, jis galioja 90 sekundžių ir veikia vieną kartą. Integruotas skaitmeninis parašas patikrinamas prieš atidarant mokėjimą ir padeda apsisaugoti nuo QR kodų sukčiavimo savitarnos kioskuose. Signum tvarko organizacijas, vietas, kioskus, darbuotojų patikrą ir auditą. Kioskas gali prašyti numerio, užsakymo ar kito kodo ir veikti lietuvių arba anglų kalba.{% else %}Every code is signed by the organisation, lasts 90 seconds and works once. The integrated digital signature is checked before a payment opens, to help prevent QR code fraud at self-service kiosks. Signum manages organisations, locations, kiosks, staff check and the audit log. Each kiosk can ask for a plate, order, table or custom label and switch between English and Lithuanian.{% endif %}</p>
       <p class="lp-system-links"><a href="/safety{{ lang_q }}">{% if lang == 'lt' %}Kaip veikia saugumas{% else %}How Safety works{% endif %}</a> &middot; <a href="/verify{{ lang_q }}">{% if lang == 'lt' %}Patikrinti paskelbtą raktą{% else %}Verify a published key{% endif %}</a></p>
     </div>
   </section>
@@ -193,25 +193,25 @@
     <div class="lp-wrap">
       <p class="lp-eyebrow">{% if lang == 'lt' %}Kainos pasiūlymas{% else %}Pricing proposal{% endif %}</p>
       <h2 class="lp-h2">{% if lang == 'lt' %}Kainos pagal vietas ir kioskus{% else %}Priced by locations and kiosks{% endif %}</h2>
-      <p class="lp-pricing-lede">{% if lang == 'lt' %}Be procentinio mokesčio. Tai tik pasiūlymas. Kainos be PVM.{% else %}No percentage fee. This is a proposal only. Prices exclude VAT.{% endif %}</p>
+      <p class="lp-pricing-lede">{% if lang == 'lt' %}Be procentinio mokesčio. Tai tik pasiūlymas. Kainos prieš PVM.{% else %}No percentage fee. This is a proposal only. Prices are before VAT.{% endif %}</p>
       <div class="lp-price-grid">
         <article class="lp-price-card">
           <p class="lp-price-name">Free</p>
-          <p class="lp-price-amount">EUR 0</p>
+          <p class="lp-price-amount">€0.00</p>
           <p class="lp-price-desc">{% if lang == 'lt' %}1 vieta ir 1 kioskas.{% else %}1 location and 1 kiosk.{% endif %}</p>
           <p class="lp-price-extra">{% if lang == 'lt' %}Signum išbandymui.{% else %}For trying Signum.{% endif %}</p>
         </article>
         <article class="lp-price-card">
           <p class="lp-price-name">Pro</p>
-          <p class="lp-price-amount">EUR 9&nbsp;<span>{% if lang == 'lt' %}bazė{% else %}base{% endif %}</span></p>
+          <p class="lp-price-amount">€9.00&nbsp;<span>{% if lang == 'lt' %}bazė{% else %}base{% endif %}</span></p>
           <p class="lp-price-desc">{% if lang == 'lt' %}Įskaičiuota 1 vieta ir 1 kioskas.{% else %}Includes 1 location and 1 kiosk.{% endif %}</p>
-          <p class="lp-price-extra">{% if lang == 'lt' %}Papildomas kioskas EUR 6 &middot; papildoma vieta EUR 4.{% else %}Extra kiosk EUR 6 &middot; extra location EUR 4.{% endif %}</p>
+          <p class="lp-price-extra">{% if lang == 'lt' %}Papildomas kioskas €6.00 &middot; papildoma vieta €4.00.{% else %}Extra kiosk €6.00 &middot; extra location €4.00.{% endif %}</p>
         </article>
         <article class="lp-price-card">
           <p class="lp-price-name">Business</p>
-          <p class="lp-price-amount">EUR 19&nbsp;<span>{% if lang == 'lt' %}bazė{% else %}base{% endif %}</span></p>
+          <p class="lp-price-amount">€19.00&nbsp;<span>{% if lang == 'lt' %}bazė{% else %}base{% endif %}</span></p>
           <p class="lp-price-desc">{% if lang == 'lt' %}Įskaičiuota 1 vieta ir 1 kioskas.{% else %}Includes 1 location and 1 kiosk.{% endif %}</p>
-          <p class="lp-price-extra">{% if lang == 'lt' %}Papildomas kioskas EUR 12 &middot; papildoma vieta EUR 8.{% else %}Extra kiosk EUR 12 &middot; extra location EUR 8.{% endif %}</p>
+          <p class="lp-price-extra">{% if lang == 'lt' %}Papildomas kioskas €12.00 &middot; papildoma vieta €8.00.{% else %}Extra kiosk €12.00 &middot; extra location €8.00.{% endif %}</p>
         </article>
       </div>
     </div>

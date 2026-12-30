@@ -42,7 +42,7 @@
           <details class="faq-item" id="q1" open>
             <summary>What is a signed code?</summary>
             <div class="faq-answer">
-              <p>A short text that names the format version, the organisation, the kiosk, the amount, the currency, the issue and expiry time, a one-time nonce and the key. The organisation signs it with its ECDSA P-256 key. If one field changes, the signature fails.</p>
+              <p>A short text that names the format version, the organisation, the kiosk, the amount, the currency, the issue and expiry time, a one-time nonce and the key. The organisation signs it with its own private key. Anyone can check the signature with its public key. If one field changes, the signature fails.</p>
             </div>
           </details>
 
@@ -63,7 +63,7 @@
           <details class="faq-item" id="q4">
             <summary>What does the shop see?</summary>
             <div class="faq-answer">
-              <p>The console lists each location and kiosk, the codes it issues and every payment with its reference and time. Owners can filter and export transactions, staff can search a plate or order through staff check, and the organisation can see security events and its audit log. Staff check shows paid, grace or expired time. It never shows card data, and the security event log stores only a pseudonymised source reference, never the raw IP address. <a href="/privacy#source-refs">Privacy: source references</a>.</p>
+              <p>The console lists each location and kiosk, the codes it issues and every payment with its reference and time. Owners can filter and export transactions, staff can check a plate, order, table number or custom label through staff check, and the organisation can see security events and its audit log. Staff check shows paid, grace or expired time. It never shows card data, and the security event log stores only a pseudonymised source reference, never the raw IP address. <a href="/privacy#source-refs">Privacy: source references</a>.</p>
             </div>
           </details>
 
@@ -77,21 +77,21 @@
           <details class="faq-item" id="q6">
             <summary>What does the kiosk ask for?</summary>
             <div class="faq-answer">
-              <p>Each kiosk can ask for a vehicle plate, an order number or table number, a custom reference, or nothing extra. The customer types the value on the kiosk before the code appears, and it is saved with that one payment; Signum does not verify it against a till or other system. Preset amounts can be set per kiosk, for example parking 30 minutes, 1 hour or 2 hours, cafe items, or library print jobs, and a kiosk can also allow a custom amount up to the set limit. Each kiosk can show a parking, cafe or library scene and switch between English and Lithuanian.</p>
+              <p>Each kiosk can ask for a vehicle plate, an order number, a table number, a custom label, or nothing extra. The customer types the value on the kiosk before the code appears, and it is saved with that one payment; Signum does not verify it against a till or other system. Price buttons can be set per kiosk, for example parking 30 minutes, 1 hour or 2 hours, cafe items, or library print jobs, and a kiosk can also allow a typed amount up to the set limit. Each kiosk can show a parking, cafe or library scene and switch between English and Lithuanian.</p>
             </div>
           </details>
 
           <details class="faq-item" id="q7">
             <summary>How do accounts and two-factor sign-in work?</summary>
             <div class="faq-answer">
-              <p>Each organisation has its own account, locations, kiosks and staff. Users sign in with email and password, then a 6-digit code from an authenticator app or one recovery code. Two-factor authentication is mandatory for every real organisation account at every sign-in and cannot be turned off, only reset. Recovery codes are shown once and work once; keep them offline, because there is no reset by email. The only exemptions are a seeded demo account that is not enrolled and the platform operator, both labelled where they sign in.</p>
+              <p>Each organisation has its own account, locations, kiosks and staff. Users sign in with email and password, then a 6-digit code from an authenticator app or one recovery code. Two-factor authentication is mandatory for every real organisation account at every sign-in and cannot be turned off, only reset. Recovery codes are shown once and work once; keep them offline, because there is no reset by email. The only exemptions are a seeded demo account that has not set up two-factor authentication and the platform operator, both labelled where they sign in.</p>
             </div>
           </details>
 
           <details class="faq-item" id="q8">
             <summary>What data does Signum store?</summary>
             <div class="faq-answer">
-              <p>Organisation name and status; user email, password hash, role, assigned locations, encrypted authenticator secret and hashes of unused recovery codes; kiosk name, location, secret hash and last contact; each code and payment with amount, reference, description, time, status and any plate, order or reference entered on the kiosk; security events with a pseudonymised source reference instead of a raw IP address; and the audit log. There is no name field and no card data. See <a href="/privacy">Privacy</a> for what is kept and for how long.</p>
+              <p>Organisation name and status; user email, password hash, role, assigned locations, encrypted authenticator secret and hashes of unused recovery codes; kiosk name, location, secret hash and last contact; each code and payment with amount, reference, description, time, status and any plate, order, table number or label typed on the kiosk; security events with a pseudonymised source reference instead of a raw IP address; and the audit log. There is no name field and no card data. See <a href="/privacy">Privacy</a> for what is kept and for how long.</p>
             </div>
           </details>
 

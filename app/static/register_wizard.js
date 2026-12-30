@@ -17,36 +17,36 @@
     parking: { kiosk: "Parking kiosk 1", location: "Parking, Kaunas",
       context: "parking_plate", label: "Vehicle plate", max: "20.00",
       options: [["parking_plate", "Vehicle plate"]],
-      note: "Minutes is optional. Use it for timed parking prices (30, 60, 120 minutes).",
+      note: "How long the payment covers is optional. Use it for timed parking prices (30, 60, 120 minutes).",
       presets: [["Parking 30 minutes", "2.50", "30"], ["Parking 1 hour", "5.00", "60"],
                 ["Parking 2 hours", "7.00", "120"]] },
     cafe: { kiosk: "Cafe kiosk 1", location: "Cafe, Kaunas",
       context: "order_number", label: "Order number", max: "20.00",
       options: [["order_number", "Order number"]],
-      note: "Minutes is optional. Leave it empty for cafe prices.",
+      note: "How long the payment covers is optional. Leave it empty for cafe prices.",
       presets: [["Espresso", "2.50", ""], ["Coffee and cake", "4.50", ""],
                 ["Lunch menu", "8.90", ""]] },
     library: { kiosk: "Library kiosk 1", location: "Library, Vilnius",
       context: "custom", label: "Print job code", max: "20.00",
       options: [["custom", "Job code"]],
-      note: "Minutes is optional. Leave it empty for printing jobs.",
+      note: "How long the payment covers is optional. Leave it empty for printing jobs.",
       presets: [["Printing", "3.00", ""], ["Printing and binding", "6.00", ""], ["", "", ""]] },
     shop: { kiosk: "Shop kiosk 1", location: "Shop, Klaipeda",
       context: "none", label: "", max: "",
-      options: [["none", "Nothing extra"], ["custom", "Reference"]],
-      note: "Minutes is optional. Leave it empty unless the price is for a set time.",
+      options: [["none", "Nothing extra"], ["custom", "Custom label"]],
+      note: "How long the payment covers is optional. Leave it empty unless the price is for a set time.",
       presets: [["Item", "5.00", ""], ["", "", ""], ["", "", ""]] },
     other: { kiosk: "Kiosk 1", location: "Main location",
       context: "none", label: "", max: "",
-      options: [["none", "Nothing extra"], ["custom", "Reference"]],
-      note: "Minutes is optional. Leave it empty unless the price is for a set time.",
+      options: [["none", "Nothing extra"], ["custom", "Custom label"]],
+      note: "How long the payment covers is optional. Leave it empty unless the price is for a set time.",
       presets: [["", "", ""], ["", "", ""], ["", "", ""]] }
   };
   // Human labels for the context type list in the review step.
   var CONTEXT_LABELS = {
     none: "Nothing extra", parking_plate: "Vehicle plate",
     order_number: "Order number", table: "Table number",
-    custom: "Custom reference"
+    custom: "Custom label"
   };
   var TEMPLATE_FIELDS = ["kiosk_name", "context_type", "context_label", "max_amount"];
   var STEP_NAMES = ["Account", "Organisation", "First location", "First kiosk", "Review"];
@@ -96,10 +96,10 @@
   function passwordProblem(value) {
     if (!value) return "";
     if (value.length < 12) return "Use at least 12 characters.";
-    var hasLower = /[a-z]/.test(value);
-    var hasUpper = /[A-Z]/.test(value);
-    var hasNumber = /[0-9]/.test(value);
-    var hasSymbol = /[^A-Za-z0-9\s]/.test(value);
+    var hasLower = /\p{Ll}/u.test(value);
+    var hasUpper = /\p{Lu}/u.test(value);
+    var hasNumber = /\p{Nd}/u.test(value);
+    var hasSymbol = /[^\p{L}\p{N}\s]/u.test(value);
     if (!(hasLower && hasUpper && hasNumber && hasSymbol)) {
       return "Use at least 12 characters, with an uppercase letter, a lowercase letter, a number and a symbol.";
     }
@@ -285,7 +285,7 @@
     var value = input.value.trim();
     var problem = "";
     if (kindField.value === "custom" && !value && !template.label) {
-      problem = "Enter a label for what the customer enters, for example Locker number.";
+      problem = "Enter a label for what the customer types, for example Locker number.";
     } else if (value.length > 40) {
       problem = "The context label must be at most 40 characters.";
     }
@@ -303,7 +303,7 @@
       minor = parseAmountMinor(raw);
       if (minor === null || isNaN(minor)) {
         minor = null;
-        problem = "Maximum amount must be more than 0, with at most 2 decimals (for example 20.00).";
+        problem = "Maximum amount must be more than 0, with at most 2 decimals (for example €20.00).";
       }
     }
     input.setCustomValidity(problem);
@@ -337,31 +337,32 @@
       if (!name && !rawAmount && !rawDuration) {
         problem = "";
       } else if (!name) {
-        problem = "Preset " + (row.index + 1) + " needs a label.";
+        problem = "Price button " + (row.index + 1) + " needs text.";
       } else if (!rawAmount) {
-        problem = "Preset " + (row.index + 1) + " needs an amount.";
+        problem = "Price button " + (row.index + 1) + " needs a price.";
       } else {
         var minor = parseAmountMinor(rawAmount);
         if (minor === null || isNaN(minor)) {
-          problem = "Preset " + (row.index + 1) +
-            " amount must be more than 0, with at most 2 decimals (for example 3.50).";
+          problem = "Price button " + (row.index + 1) +
+            " price must be more than 0, with at most 2 decimals (for example 3.50).";
         } else if (maxMinor !== null && minor > maxMinor) {
-          problem = "Preset " + (row.index + 1) + " is above the maximum amount.";
+          problem = "Price button " + (row.index + 1) + " is above the maximum amount.";
         }
       }
       if (!problem && rawDuration) {
         if (!/^\d+$/.test(rawDuration) ||
             parseInt(rawDuration, 10) < 1 ||
             parseInt(rawDuration, 10) > MAX_PRESET_DURATION) {
-          problem = "Preset " + (row.index + 1) + " duration must be whole minutes, 1 to " +
+          problem = "Price button " + (row.index + 1) +
+            ": how long the payment covers must be whole minutes, 1 to " +
             MAX_PRESET_DURATION + ", or empty.";
         }
       }
       if (!problem && name) {
         var key = name.toLowerCase();
         if (Object.prototype.hasOwnProperty.call(seen, key)) {
-          problem = "Preset " + (row.index + 1) + " uses the same label as preset " +
-            seen[key] + ". Each preset needs a different label.";
+          problem = "Price button " + (row.index + 1) + " uses the same text as price button " +
+            seen[key] + ". Each price button needs different text.";
         } else {
           seen[key] = row.index + 1;
         }
@@ -451,37 +452,37 @@
         var rawAmount = amounts[index] ? amounts[index].value.trim() : "";
         var duration = durations[index] ? durations[index].value.trim() : "";
         if (!name && !rawAmount && !duration) return;
-        var rowLabel = name || ("Preset " + (index + 1));
+        var rowLabel = name || ("Price button " + (index + 1));
         if (!name) {
-          problems.push("preset " + (index + 1) + " has no label");
+          problems.push("price button " + (index + 1) + " has no text");
           presets.push(rowLabel + ": not ready");
           return;
         }
         if (!rawAmount) {
-          problems.push("preset " + (index + 1) + " has no amount");
+          problems.push("price button " + (index + 1) + " has no price");
           presets.push(rowLabel + ": not ready");
           return;
         }
         var minor = parseAmountMinor(rawAmount);
         if (minor === null || isNaN(minor)) {
-          problems.push("preset " + (index + 1) + " amount is invalid");
-          presets.push(rowLabel + ": amount needs fixing (not ready)");
+          problems.push("price button " + (index + 1) + " price is invalid");
+          presets.push(rowLabel + ": price needs fixing (not ready)");
           return;
         }
         if (maxMinor !== null && minor > maxMinor) {
-          problems.push("preset " + (index + 1) + " is above the maximum amount");
+          problems.push("price button " + (index + 1) + " is above the maximum amount");
           presets.push(rowLabel + ": above maximum (not ready)");
           return;
         }
         var key = name.toLowerCase();
         if (Object.prototype.hasOwnProperty.call(seenLabels, key)) {
-          problems.push("preset " + (index + 1) + " repeats a label");
-          presets.push(rowLabel + ": duplicate label (not ready)");
+          problems.push("price button " + (index + 1) + " repeats the text");
+          presets.push(rowLabel + ": duplicate text (not ready)");
           return;
         }
         seenLabels[key] = index + 1;
         presets.push(rowLabel + " €" + formatMinor(minor) +
-          (duration ? " · valid " + duration + " min" : ""));
+          (duration ? " · covers " + duration + " min" : ""));
       });
     }
     var contextType = field("context_type").value;
@@ -504,7 +505,7 @@
       rows.unshift(["Ready to create?", "Not yet — fix these first: " + problems.join("; ")]);
     }
     if (createKiosk) {
-      rows.push(["Customer enters first",
+      rows.push(["What the customer types",
         (CONTEXT_LABELS[contextType] || "Details") +
         (contextType !== "none" && field("context_label").value.trim()
           ? " (“" + field("context_label").value.trim() + "”)" : "")]);
@@ -712,7 +713,7 @@
   field("business_type").addEventListener("change", function () {
     if (kioskEdited && !window.confirm(
       "Change the business type? The new template replaces the kiosk " +
-      "fields you edited: what the customer enters, its label, the price " +
+      "fields you edited: what the customer types, its label, the price " +
       "buttons and the maximum amount. Choose Cancel to keep your edits " +
       "and the previous business type."
     )) {

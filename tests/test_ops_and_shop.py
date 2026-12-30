@@ -118,6 +118,7 @@ async def test_closing_needs_the_exact_shop_name(client):
     response = await client.post("/app/settings/close", data={"confirm": "Everta", "csrf": token})
     assert response.status_code == 400
     assert "exactly" in response.text
+    assert "Type the organisation name exactly" in response.text
     assert (await client.get("/app")).status_code == 200
 
 

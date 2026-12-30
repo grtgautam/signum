@@ -92,7 +92,7 @@ def test_phone_form_lithuanian_complete():
     text = pay_form(query="lang=lt")
     for lt in (
         "Mokama", "Evertas, UAB, Parking, Kaunas", "Ar tai jūsų automobilis?",
-        "Tai ne mano", "Mokėti 5.00 EUR (imituojama)", "Nuoroda",
+        "Tai ne mano", "Mokėti €5.00 (imituojama)", "Nuoroda",
         "Likęs laikas mokėti", "Kaip patikrinti", "Patikra naršyklėje",
         "Dar nežinome, ar mokėjimas pavyko", "Programėlės nereikia",
         'action="/pay/session/pay?lang=lt"',
@@ -235,8 +235,8 @@ def test_kiosk_keyboard_clear_all_and_amount_cents_max():
     assert 'data-key="clear"' in SCREEN
     assert 'key === "clear"' in KIOSK_JS
     # Cents explanation + maximum, and typing stops at the maximum.
-    assert "Type cents: 500 = 5.00 EUR." in KIOSK_JS
-    assert "Įveskite centus: 500 = 5.00 EUR." in KIOSK_JS
+    assert "Type cents: 500 = €5.00." in KIOSK_JS
+    assert "Įveskite centus: 500 = €5.00." in KIOSK_JS
     assert 'id="keypad-hint"' in SCREEN
     assert "amountCap()" in KIOSK_JS
     assert 'fmt("maxAmount"' in KIOSK_JS

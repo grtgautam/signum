@@ -232,21 +232,21 @@ async def test_totals_cover_full_filtered_set_beyond_200_per_currency(client):
     assert "208 approved" in page.text
     assert "2 declined" in page.text
     # Per currency over all 210, never one mixed sum, never only the page.
-    assert "205.00 EUR approved total" in page.text
+    assert "€205.00 approved total" in page.text
     assert "6.00 USD approved total" in page.text
     assert "211.00" not in page.text
 
     # The same true totals under a search that matches the whole set.
     result = await search(client, "abc 123")
     assert "Showing newest 200 of 210" in result.text
-    assert "205.00 EUR approved total" in result.text
+    assert "€205.00 approved total" in result.text
 
     # And under a status filter the approved total is honestly empty.
     declined = await search(client, "", status="declined")
     assert "Showing newest 2 of 2" in declined.text
     assert "0 approved" in declined.text
     assert "no approved payments in this view" in declined.text
-    assert "205.00 EUR" not in declined.text
+    assert "€205.00" not in declined.text
 
 
 # ------------------------------------------------------------------ search
@@ -372,7 +372,7 @@ async def test_duplicate_warning_same_context_amount_today_with_times(client):
     page = await client.get("/app/transactions")
     assert (
         "Possible duplicate today at Parking, Kaunas: 2 approved payments for "
-        "Vehicle plate: ABC 123 at 5.00 EUR each "
+        "Vehicle plate: ABC 123 at €5.00 each "
         f"({clock(first_at)}, {clock(second_at)})"
     ) in page.text
 
@@ -560,7 +560,7 @@ async def test_tenant_isolation_search_totals_duplicate_detail_and_csv(client):
     await signin(client, "a@example.test")
     result = await search(client, "abc 123")
     assert "Showing newest 1 of 1" in result.text
-    assert "5.00 EUR approved total" in result.text
+    assert "€5.00 approved total" in result.text
     assert "B kiosk" not in result.text
     assert "GW-B-ONLY" not in result.text
     # B's second payment must not make A's page warn about a duplicate.

@@ -217,7 +217,7 @@ async def create_code(
             # Preset-only kiosk: a tampered request for any other amount is
             # refused before a payment row or QR code is made.
             return JSONResponse(
-                {"error": "This kiosk only accepts the preset amounts."},
+                {"error": "This kiosk only accepts the amounts shown."},
                 status_code=409,
             )
         # An explicit kiosk ceiling always applies. Without one, a typed

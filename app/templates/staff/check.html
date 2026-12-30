@@ -30,7 +30,7 @@
                 data-help="{{ option.help }}" data-inputmode="{{ option.inputmode }}">{{ option.label }}</option>
         {% endfor %}
       </select></label>
-    <label class="field"><span data-check-label>{{ context_label }} (exact)</span>
+    <label class="field"><span data-check-label>{{ context_label }}</span>
       <input class="staff-standalone-input" type="text" name="value" value="{{ value or '' }}" maxlength="64"
              placeholder="{{ context_placeholder }}" inputmode="{{ context_inputmode }}"
              autocomplete="off" autocapitalize="characters" spellcheck="false"
@@ -51,7 +51,7 @@
     <p class="muted small">No locations are assigned to you, so no payments can be found.</p>
     {% endif %}
     <button class="btn btn-primary wide staff-check-submit" type="submit">Check</button>
-    <p class="muted small">Exact match only. The value is sent privately and never appears in the page address. Checks are rate limited and audited without storing the value. The result clears itself after 60 seconds.</p>
+    <p class="muted small">Type the full value. The value is sent privately and never appears in the page address. Checks are rate limited and audited without storing the value. The result clears itself after 60 seconds.</p>
   </form>
 
   {% if result %}

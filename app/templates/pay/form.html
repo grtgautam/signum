@@ -39,7 +39,7 @@
       <p class="pay-plate-label">{% if lang == 'lt' %}{{ ctx_label }}{% else %}{{ ctx_label }}{% endif %}</p>
       <p class="pay-plate-value" translate="no">{{ request_row | context_value }}</p>
       <p class="pay-plate-question">{% if lang == 'lt' %}{% if request_row.context_type == 'parking_plate' %}Ar tai jūsų automobilis?{% elif request_row.context_type == 'order_number' %}Ar tai jūsų užsakymas?{% elif request_row.context_type == 'table' %}Ar tai jūsų staliukas?{% else %}Ar tai jūsų?{% endif %}{% else %}{% if request_row.context_type == 'parking_plate' %}Is this your car?{% elif request_row.context_type == 'order_number' %}Is this your order?{% elif request_row.context_type == 'table' %}Is this your table?{% else %}Is this yours?{% endif %}{% endif %}</p>
-      <p class="small pay-plate-help">{% if lang == 'lt' %}Įvesta kioske, nepatikrinta. Jei ne jūsų — „Tai ne mano“, nemokėkite.{% else %}Entered on the kiosk, not verified. If it is not yours, tap “Not mine” — do not pay.{% endif %}</p>
+      <p class="small pay-plate-help">{% if lang == 'lt' %}Įrašyta kioske, nepatikrinta. Jei ne jūsų — „Tai ne mano“, nemokėkite.{% else %}Typed on the kiosk, not verified. If it is not yours, tap “Not mine” — do not pay.{% endif %}</p>
     </div>
     {% endif %}
 

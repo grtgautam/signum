@@ -16,7 +16,7 @@ async def test_fr_10_11_one_payment_one_transaction(client, db):
     await client.get(data["address"], follow_redirects=False)
     form = await client.get("/pay/session")
     assert form.status_code == 200
-    assert "Pay 5.00 EUR" in form.text
+    assert "Pay €5.00" in form.text
 
     paid = await client.post("/pay/session/pay", follow_redirects=False)
     assert paid.status_code == 303

@@ -52,7 +52,7 @@ CHECK_DEFAULT_LABELS = {
     "parking_plate": "Vehicle plate",
     "order_number": "Order number",
     "table": "Table number",
-    "custom": "Custom reference",
+    "custom": "Custom label",
 }
 
 

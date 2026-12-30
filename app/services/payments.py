@@ -238,7 +238,7 @@ async def issue(
     """
     kiosk, location, organisation = auth.kiosk, auth.location, auth.organisation
     if kiosk.status != "active":
-        raise IssueError("This kiosk is not active. Ask an administrator to enrol it again.")
+        raise IssueError("This kiosk is not active. Ask an administrator to check its status in the dashboard.")
     if location.status != "active":
         raise IssueError("This location is inactive.")
     if organisation.status == "closed":
@@ -248,7 +248,7 @@ async def issue(
     if not 1 <= amount_minor <= MAX_AMOUNT:
         raise IssueError("The amount must be between 0.01 and 999999.99.")
     if currency != PINNED_CURRENCY:
-        raise IssueError("This kiosk charges in EUR.")
+        raise IssueError("This kiosk charges in euros.")
     description = (description or "").strip()[:80] or None
 
     # Context is checked before anything is signed or written, so a missing

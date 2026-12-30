@@ -131,13 +131,13 @@
       privacyGeneric: "Used only to match this payment.",
       plateLookalikes: "Check look-alikes: letter O is not number 0, letter I is not number 1.",
       labelPlate: "Vehicle plate", labelOrder: "Order number",
-      labelTable: "Table number", labelReference: "Reference",
+      labelTable: "Table number", labelReference: "Custom label",
       promptPlate: "Enter your vehicle plate",
       promptOrder: "Enter your order number",
       promptTable: "Enter your table number",
       promptPrint: "Enter the short print job name or code",
-      promptGeneric: "Enter the reference",
-      enterFirst: "{prompt} first.",
+      promptGeneric: "Enter the value",
+      enterFirst: "{prompt}.",
       hintFixedContext: "{prompt}, then show your code.",
       hintFixedCheck: "Check the amount, then show your code.",
       hintTapContext: "{prompt} and tap an amount, then show your code.",
@@ -148,7 +148,7 @@
       hintEdit: "Check the details, then show a new code.",
       anotherAmount: "Another amount", enterYourself: "Enter it yourself",
       orEnterAmount: "Or enter your own amount",
-      presetOnly: "This kiosk only accepts the ready-made amounts.",
+      presetOnly: "This kiosk only accepts the amounts shown.",
       clearAll: "Clear all", deleteChar: "Delete the last character",
       deleteDigit: "Delete the last digit",
       plateToggle: "Plate letters or numbers",
@@ -158,7 +158,7 @@
       problemCustom: "Use up to 20 letters, numbers or hyphens, for example A-12.",
       problemPrint: "Use the short print job name or code, up to 20 letters, numbers or hyphens, for example P-042.",
       hintPrintJob: "Type the short print job name or code from your print job slip, for example P-042. Up to 20 letters, numbers or hyphens.",
-      hintCustom: "Type the reference from your slip or receipt, for example A-12. Up to 20 letters, numbers or hyphens.",
+      hintCustom: "Type the value from your slip or receipt, for example A-12. Up to 20 letters, numbers or hyphens.",
       connectionLost: "Connection lost. This kiosk will keep trying to reconnect.",
       outOfService: "This kiosk is out of service",
       genericProblem: "Something went wrong. Start again.",
@@ -173,12 +173,12 @@
       couldNotReach: "Could not reach the server. Check the connection and try again.",
       couldNotConnect: "Could not connect.",
       couldNotReachShort: "Could not reach the server.",
-      duplicateLive: "A live code for this plate, order or table already exists at this location{ref}. It may already be open on a phone, or someone may be splitting the bill.\n\nIssue another code anyway?",
+      duplicateLive: "A live code for this plate, order, table or label already exists at this location{ref}. It may already be open on a phone, or someone may be splitting the bill.\n\nIssue another code anyway?",
       duplicateRef: " (reference {ref})",
       duplicateNoNew: "No new code was issued. The existing code is still live.",
       enterAmountFirst: "Enter an amount first.",
       sayWhatFor: "Say what you are paying for.",
-      centsHint: "Type cents: 500 = 5.00 EUR.",
+      centsHint: "Type cents: 500 = €5.00.",
       maxHint: "Maximum {amount}.",
       waiting: "● Waiting for payment",
       scannedStatus: "Code scanned · finish on your phone",
@@ -237,13 +237,13 @@
       privacyGeneric: "Naudojama tik šiam mokėjimui susieti.",
       plateLookalikes: "Patikrinkite panašius ženklus: raidė O nėra skaičius 0, raidė I nėra skaičius 1.",
       labelPlate: "Transporto priemonės numeris", labelOrder: "Užsakymo numeris",
-      labelTable: "Staliuko numeris", labelReference: "Nuoroda",
+      labelTable: "Staliuko numeris", labelReference: "Savo žymėjimas",
       promptPlate: "Įveskite savo transporto priemonės numerį",
       promptOrder: "Įveskite savo užsakymo numerį",
       promptTable: "Įveskite savo staliuko numerį",
       promptPrint: "Įveskite trumpą spaudos darbo pavadinimą arba kodą",
-      promptGeneric: "Įveskite nuorodą",
-      enterFirst: "Pirmiausia {prompt}.",
+      promptGeneric: "Įveskite reikšmę",
+      enterFirst: "{prompt}.",
       hintFixedContext: "{prompt}, tada parodykite kodą.",
       hintFixedCheck: "Patikrinkite sumą, tada parodykite kodą.",
       hintTapContext: "{prompt} ir spustelėkite sumą, tada parodykite kodą.",
@@ -254,7 +254,7 @@
       hintEdit: "Patikrinkite duomenis, tada parodykite naują kodą.",
       anotherAmount: "Kita suma", enterYourself: "Įveskite patys",
       orEnterAmount: "Arba įveskite savo sumą",
-      presetOnly: "Šiame kioske galima rinktis tik paruoštas sumas.",
+      presetOnly: "Šiame kioske galima rinktis tik rodomas sumas.",
       clearAll: "Išvalyti viską", deleteChar: "Ištrinti paskutinį simbolį",
       deleteDigit: "Ištrinti paskutinį skaitmenį",
       plateToggle: "Numerio raidės ar skaitmenys",
@@ -264,7 +264,7 @@
       problemCustom: "Naudokite iki 20 raidžių, skaitmenų ar brūkšnelių, pavyzdžiui, A-12.",
       problemPrint: "Naudokite trumpą spaudos darbo pavadinimą arba kodą iki 20 raidžių, skaitmenų ar brūkšnelių, pavyzdžiui, P-042.",
       hintPrintJob: "Įveskite trumpą spaudos darbo pavadinimą arba kodą iš spaudos lapelio, pavyzdžiui, P-042. Iki 20 raidžių, skaitmenų ar brūkšnelių.",
-      hintCustom: "Įveskite nuorodą iš lapelio ar kvito, pavyzdžiui, A-12. Iki 20 raidžių, skaitmenų ar brūkšnelių.",
+      hintCustom: "Įveskite tai, kas parašyta lapelyje ar kvite, pavyzdžiui, A-12. Iki 20 raidžių, skaitmenų ar brūkšnelių.",
       connectionLost: "Ryšys nutrūko. Šis kioskas bandys prisijungti dar kartą.",
       outOfService: "Šis kioskas neveikia",
       genericProblem: "Kažkas nepavyko. Pradėkite iš naujo.",
@@ -279,12 +279,12 @@
       couldNotReach: "Serverio pasiekti nepavyko. Patikrinkite ryšį ir bandykite dar kartą.",
       couldNotConnect: "Prisijungti nepavyko.",
       couldNotReachShort: "Serverio pasiekti nepavyko.",
-      duplicateLive: "Šioje vietoje jau yra galiojantis kodas šiam numeriui, užsakymui ar staliukui{ref}. Jis gali būti jau atidarytas telefone arba kas nors dalijasi sąskaitą.\n\nVis tiek sukurti kitą kodą?",
+      duplicateLive: "Šioje vietoje jau yra galiojantis kodas šiam numeriui, užsakymui, staliukui ar žymėjimui{ref}. Jis gali būti jau atidarytas telefone arba kas nors dalijasi sąskaitą.\n\nVis tiek sukurti kitą kodą?",
       duplicateRef: " (nuoroda {ref})",
       duplicateNoNew: "Naujas kodas nebuvo sukurtas. Esamas kodas vis dar galioja.",
       enterAmountFirst: "Pirmiausia įveskite sumą.",
       sayWhatFor: "Nurodykite, už ką mokate.",
-      centsHint: "Įveskite centus: 500 = 5.00 EUR.",
+      centsHint: "Įveskite centus: 500 = €5.00.",
       maxHint: "Daugiausia {amount}.",
       waiting: "● Laukiama mokėjimo",
       scannedStatus: "Kodas nuskenuotas · baikite telefone",
@@ -329,9 +329,10 @@
    * screen language, anything unknown becomes a plain start-again
    * line instead of English the customer may not read. */
   var SERVER_LT = {
-    "Enter your vehicle plate first.": "Pirmiausia įveskite savo transporto priemonės numerį.",
-    "Enter your order number first.": "Pirmiausia įveskite savo užsakymo numerį.",
-    "Enter your table number first.": "Pirmiausia įveskite savo staliuko numerį.",
+    "Enter your vehicle plate.": "Įveskite savo transporto priemonės numerį.",
+    "Enter your order number.": "Įveskite savo užsakymo numerį.",
+    "Enter your table number.": "Įveskite savo staliuko numerį.",
+    "This kiosk only accepts the amounts shown.": "Šiame kioske galima rinktis tik rodomas sumas.",
     "Enter the plate with letters and numbers only, for example ABC 123.": STR.lt.problemPlate,
     "The order number is 1 to 6 digits, for example 0042.": STR.lt.problemOrder,
     "The table number is 1 to 3 digits, for example 7.": STR.lt.problemTable,
@@ -354,8 +355,8 @@
     if (/^That .+ does not look right\./.test(message)) {
       return "Tai atrodo neteisingai. Patikrinkite ir bandykite dar kartą.";
     }
-    if (/^Enter your .+ first\.$/.test(message)) {
-      return "Pirmiausia įveskite reikiamus duomenis.";
+    if (/^Enter your .+\.$/.test(message)) {
+      return "Įveskite reikiamus duomenis.";
     }
     if (/is up to 20 letters/.test(message)) return STR.lt.problemCustom;
     return "Nepavyko. Pradėkite iš naujo.";
@@ -485,21 +486,17 @@
 
   ringEl.style.strokeDasharray = CIRCUMFERENCE.toFixed(2);
 
-  // Format minor units as "5.00 EUR".
+  // Format minor units as "€5.00" (or "5.00 USD" for another currency).
   function money(minor, currency) {
     minor = Math.max(0, minor | 0);
-    return Math.floor(minor / 100) + "." + String(minor % 100).padStart(2, "0") +
-      " " + (currency || "EUR");
+    var amount = Math.floor(minor / 100) + "." + String(minor % 100).padStart(2, "0");
+    var code = (currency || "EUR").toUpperCase();
+    return code === "EUR" ? "€" + amount : amount + " " + code;
   }
 
-  /* The amount in big ink, the currency smaller in emerald. */
+  /* The amount in big ink; euros keep the symbol in front. */
   function setMoney(el, minor, currency) {
-    var parts = money(minor, currency).split(" ");
-    el.textContent = parts[0] + " ";
-    var cur = document.createElement("span");
-    cur.className = "kiosk-currency";
-    cur.textContent = parts.slice(1).join(" ");
-    el.appendChild(cur);
+    el.textContent = money(minor, currency);
   }
 
   // Set the screen state name and the status line.
@@ -762,7 +759,7 @@
    * dashboard and receipt do not change language per customer. */
   function canonicalContextSummary() {
     var value = (contextInput.value || "").trim();
-    var label = (me && me.context_label) || "Reference";
+    var label = (me && me.context_label) || "Custom label";
     return value ? label + " " + formatContextValue(value) : label;
   }
 
@@ -1540,7 +1537,7 @@
   }
 
   /* Highest amount the keypad accepts. The server always reports the
-   * effective ceiling; 1000.00 EUR is the safe fallback if an older
+   * effective ceiling; €1000.00 is the safe fallback if an older
    * config omits it. */
   function amountCap() {
     return me && me.max_amount_minor ? me.max_amount_minor : 100000;

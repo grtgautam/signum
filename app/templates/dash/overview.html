@@ -7,7 +7,7 @@
 {% block content %}
 {% if marked %}
   <div class="banner banner-warn" role="status">
-    <strong>Attention:</strong> {% for k in marked %}Kiosk {{ k.name }}{% if not loop.last %}; {% endif %}{% endfor %} marked for inspection.
+    <strong>Needs attention:</strong> {% for k in marked %}Kiosk {{ k.name }}{% if not loop.last %}; {% endif %}{% endfor %} marked for inspection.
   </div>
 {% endif %}
 
@@ -35,7 +35,7 @@
       </li>
       <li>
         {% if kiosk_connected %}<span class="badge badge-ok">Done</span> Connect the kiosk on its device with the kiosk ID and secret shown once.
-        {% elif has_kiosk %}<span class="badge badge-warn">To do</span> Connect the kiosk on its device with the kiosk ID and secret shown once. Lost the secret? Rotate it on the kiosk page.
+        {% elif has_kiosk %}<span class="badge badge-warn">To do</span> Connect the kiosk on its device with the kiosk ID and secret shown once. Lost the secret? Replace the kiosk secret on the kiosk page.
           <a class="btn btn-secondary btn-sm" href="/app/kiosks">Open your kiosks</a>
         {% else %}<span class="badge badge-muted">Waiting</span> Connect the kiosk once it is added.{% endif %}
       </li>
@@ -69,10 +69,10 @@
     <p class="kpi-cap">Approved EUR payments only; other currencies are not added in.</p>
   </div>
   <div class="kpi">
-    <p class="kpi-label">Kiosks needing a look</p>
+    <p class="kpi-label">Needs attention</p>
     <p class="kpi-value">{{ health.attention }}</p>
-    <p class="kpi-cap">{{ health.active }} active · {{ health.stale }} stale · {{ health.not_connected }} not connected yet{% if health.marked %} · {{ health.marked }} marked{% endif %}.</p>
-    <p class="kpi-cap">Stale means no contact for 7 days or more. Need a look counts stale, not connected yet, or marked for inspection.</p>
+    <p class="kpi-cap">{{ health.active }} active ({{ health.live_now }} live now) · {{ health.stale }} stale · {{ health.not_connected }} not connected yet{% if health.marked %} · {{ health.marked }} marked{% endif %}.</p>
+    <p class="kpi-cap">{{ kiosk_status_help }} <strong>Needs attention</strong> counts stale, not connected yet, or marked for inspection.</p>
   </div>
   <div class="kpi">
     <p class="kpi-label">Security events today</p>
@@ -113,7 +113,7 @@
     {% endif %}
 
     <div class="card empty-compact">
-      <p><strong>Staff check:</strong> search a plate, order or job code or open <a href="/app/check">staff check</a> to see paid, grace or expired.</p>
+      <p><strong>Staff check:</strong> search a plate, order, table number or label or open <a href="/app/check">staff check</a> to see paid, grace or expired.</p>
     </div>
   </div>
 
@@ -136,7 +136,7 @@
       <p class="muted small">No kiosks yet.</p>
       {% if can_manage_kiosks and first_location_id %}<p><a class="btn btn-primary btn-sm" href="/app/locations/{{ first_location_id }}/kiosks/new">Create a kiosk</a></p>{% endif %}
       {% endif %}
-      <p class="muted small">Stale means no contact from the kiosk for 7 days or more. Counts match Kiosks and Organisation settings.</p>
+      <p class="muted small">{{ kiosk_status_help }} Counts match Kiosks and Organisation settings.</p>
       <p><a class="btn btn-quiet btn-sm" href="/app/kiosks">All kiosks</a></p>
     </div>
   </aside>

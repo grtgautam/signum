@@ -28,7 +28,7 @@
     parking_plate: { label: "Vehicle plate", example: "ABC 123" },
     order_number: { label: "Order number", example: "0042" },
     table: { label: "Table number", example: "7" },
-    custom: { label: "Locker number", example: "A-12" }
+    custom: { label: "Custom label", example: "A-12" }
   };
   // Sample value for the preview; print jobs get a print-like example.
   function contextExample(type, label) {
@@ -48,7 +48,9 @@
   var saveState = one("[data-save-state]");
   var saveButton = one("[data-save-button]");
   var initialState = saveState ? saveState.textContent.trim() : "";
-  var dirty = false;
+  var wizard = one("[data-kiosk-wizard]");
+  var startDirty = !!(wizard && wizard.getAttribute("data-form-dirty") === "1");
+  var dirty = startDirty;
   var formError = one("[data-form-error]");
 
   // Show the error banner at the top of the form.
@@ -84,10 +86,14 @@
   function actionWord() {
     return saveButton && /create/i.test(saveButton.textContent) ? "Create" : "Save";
   }
+  // Save is for changes only: keep it disabled on the edit form until one is made.
+  var isEditForm = saveButton && !/create/i.test(saveButton.textContent);
+  if (saveButton && isEditForm && !startDirty) saveButton.disabled = true;
   // Flag unsaved changes once, on the first edit.
   function markDirty() {
     if (dirty) return;
     dirty = true;
+    if (saveButton) saveButton.disabled = false;
     if (saveState) {
       saveState.textContent = "Unsaved changes — press " + actionWord() + " to apply them.";
       saveState.classList.add("is-unsaved");
@@ -197,7 +203,7 @@
   });
 
   /* --------------------------------- clearing fields that no longer apply
-   * A hidden field must not be saved behind the user's back (stale presets
+   * A hidden field must not be saved behind the user's back (old price buttons
    * after switching to one fixed price, a stale maximum, and so on). Values
    * are kept in memory so switching back before saving restores them. */
   var stash = {};
@@ -246,7 +252,7 @@
         labelInput.value = "";
       }
       labelInput.placeholder = CONTEXT[type].label;
-      /* A custom reference has no standard label, so staff must write one. */
+      /* A custom label has no standard text, so staff must write one. */
       labelInput.required = type === "custom";
     }
     lastContextType = type;
@@ -309,10 +315,14 @@
   }
 
   /* ---------------------------------------------------- preview + review */
-  // Show a typed amount with a euro sign; accept a comma as decimal mark.
+  // Show a typed amount as €2.00; accept a comma as decimal mark.
   function money(value) {
-    var clean = value.replace(",", ".");
-    return clean ? "€" + clean : "€—";
+    var clean = String(value || "").trim().replace(",", ".");
+    if (!/^\d{1,6}(\.\d{1,2})?$/.test(clean)) return "€—";
+    var parts = clean.split(".");
+    var whole = parts[0].replace(/^0+(?=\d)/, "");
+    var cents = ((parts[1] || "") + "00").slice(0, 2);
+    return "€" + whole + "." + cents;
   }
   // Write one value into the step-5 review list.
   function setReview(key, value) {
@@ -358,7 +368,7 @@
             buttons.push(input.value.trim() + " · " +
               money(amount ? amount.value.trim() : "") +
               (duration && duration.value.trim()
-                ? " · valid " + duration.value.trim() + " min" : ""));
+                ? " · covers " + duration.value.trim() + " min" : ""));
           }
         });
       }
@@ -393,7 +403,7 @@
     if (previewQuestion) {
       if (type !== "none") {
         /* Details come first on plate/order/table kiosks. */
-        previewQuestion.textContent = "Enter " + label + " first";
+        previewQuestion.textContent = "Enter your " + label.toLowerCase();
       } else {
         previewQuestion.textContent = mode === "fixed"
           ? "Check the amount"
@@ -405,13 +415,13 @@
      * phone keeps on screen while scrolling this long form). */
     var summaryNode = one("[data-save-summary]");
     if (summaryNode) {
-      var contextText = type === "none" ? "no extra entry" : label;
+      var contextText = type === "none" ? "nothing extra" : label;
       var priceText = mode === "fixed"
         ? buttons[0]
         : buttons.join("; ");
       summaryNode.textContent =
         (previewName ? previewName.textContent.trim() : "Kiosk") +
-        " · customer enters: " + contextText + " · " + priceText;
+        " · What the customer types: " + contextText + " · " + priceText;
     }
 
     var file = one("[data-background-file]");

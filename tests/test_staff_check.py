@@ -38,7 +38,7 @@ CONTEXT_LABELS = {
     "parking_plate": "Vehicle plate",
     "order_number": "Order number",
     "table": "Table number",
-    "custom": "Custom reference",
+    "custom": "Custom label",
 }
 
 
@@ -59,7 +59,7 @@ async def setup_org(*, email="owner@example.test", org_name="Evertas, UAB",
             amount_presets=presets if presets is not None else [dict(p) for p in PARKING_PRESETS],
             max_amount_minor=2000,
             context_type=context_type,
-            context_label=context_label or CONTEXT_LABELS.get(context_type, "Custom reference"),
+            context_label=context_label or CONTEXT_LABELS.get(context_type, "Custom label"),
         )
         session.add(kiosk)
         await session.commit()
@@ -100,7 +100,7 @@ async def add_payment(setup, *, paid_at, duration=None, grace=0, value="ABC123",
             status="paid" if status == "approved" else "declined",
             context_type=context_type,
             context_label=context_label or CONTEXT_LABELS.get(
-                context_type, "Custom reference"
+                context_type, "Custom label"
             ),
             context_value=value,
             duration_minutes=duration, grace_minutes_snapshot=grace,
@@ -166,7 +166,7 @@ def test_preset_duration_stored_only_when_set_and_validated():
     ]
     assert "duration_minutes" not in values.presets[1]
     for bad in ("0", "43201", "-5", "1.5", "abc", "60 min"):
-        with pytest.raises(kiosks.KioskError, match="duration"):
+        with pytest.raises(kiosks.KioskError, match="how long the payment covers"):
             kiosks.parse_amount_settings(
                 preset_labels=["Parking"], preset_amounts=["5.00"],
                 preset_durations=[bad],
@@ -179,14 +179,14 @@ def test_preset_duration_stored_only_when_set_and_validated():
         )
         assert parsed.presets[0]["duration_minutes"] == int(good)
     # Duplicate preset labels are always ambiguous on the kiosk buttons.
-    with pytest.raises(kiosks.KioskError, match="same label"):
+    with pytest.raises(kiosks.KioskError, match="different text"):
         kiosks.parse_amount_settings(
             preset_labels=["Parking", "Parking"],
             preset_amounts=["5.00", "5.00"],
             preset_durations=["60", "120"],
         )
     # Duration alone still needs label and amount.
-    with pytest.raises(kiosks.KioskError, match="label"):
+    with pytest.raises(kiosks.KioskError, match="needs text"):
         kiosks.parse_amount_settings(
             preset_labels=[""], preset_amounts=[""], preset_durations=["60"],
         )
@@ -219,7 +219,7 @@ async def test_settings_form_saves_duration_and_refuses_bad(client, db):
     ]
     page = await client.get(f"/app/kiosks/{setup['kiosk_id']}")
     assert 'name="preset_duration_1" value="60"' in page.text
-    assert "valid 60 min" in page.text
+    assert "covers 60 min" in page.text
     refused = await client.post(
         f"/app/kiosks/{setup['kiosk_id']}/settings",
         data={
@@ -688,7 +688,7 @@ async def test_check_page_print_job_context_uses_kiosk_label(client):
     assert page.status_code == 200, page.text
     # The configured print context is the default; its label, placeholder,
     # example and help match it instead of the old order-number wording.
-    assert "Print job code (exact)" in page.text
+    assert "Print job code" in page.text
     assert 'placeholder="e.g. P-042"' in page.text
     assert "print job name or code" in page.text
     assert "Order number (exact)" not in page.text

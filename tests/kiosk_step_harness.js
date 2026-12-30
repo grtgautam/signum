@@ -484,15 +484,15 @@ async function main() {
     !env.byId["show-code"].disabled &&
     env.byId["show-code"].textContent.includes("2.50") &&
     env.byId["show-code-summary"].textContent === "Coffee");
-  /* Keypad mashing stops at the default 1000.00 EUR cap, not 999999.99. */
+  /* Keypad mashing stops at the default €1000.00 cap, not 999999.99. */
   amountKey(env, "9").click();
   amountKey(env, "9").click();
   amountKey(env, "9").click();
   check("keypad_default_max_blocks_mashing",
     env.byId["keypad-amount"].textContent.includes("250.99") &&
-    env.byId["keypad-error"].textContent.includes("1000.00 EUR"));
+    env.byId["keypad-error"].textContent.includes("€1000.00"));
 
-  /* Explicit kiosk ceiling (20.00 EUR) is respected by the keypad. */
+  /* Explicit kiosk ceiling (€20.00) is respected by the keypad. */
   env = load({ me: meData({
     presets: [], context_type: "none", context_label: null,
     context_required: false, context_prompt: null,
@@ -506,7 +506,7 @@ async function main() {
   amountKey(env, "0").click();
   check("keypad_explicit_max_respected",
     env.byId["keypad-amount"].textContent.includes("20.00") &&
-    env.byId["keypad-error"].textContent.includes("20.00 EUR"));
+    env.byId["keypad-error"].textContent.includes("€20.00"));
 
   /* 4b: preset-only kiosk: presets only, no Another amount button */
   env = load({ me: meData({

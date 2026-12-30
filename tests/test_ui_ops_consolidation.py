@@ -49,7 +49,7 @@ async def test_safety_and_privacy_hold_the_full_wording(client):
     assert "Limits of this demo" in privacy.text
     assert "No billing" in privacy.text
     assert "Operator view" in privacy.text
-    assert "named organisation aggregates" in privacy.text
+    assert "named organisation totals and details" in privacy.text
     assert "never shows payer data" in privacy.text
     assert 'href="/safety#limit"' in privacy.text
 
@@ -88,7 +88,7 @@ async def test_ops_short_line_and_collapsed_detail(client):
     assert 'href="/privacy#limits"' in text
     assert 'class="ops-details"' in text
     assert "Pricing proposal, in full" in text
-    assert "named organisation aggregates" in text
+    assert "named organisation totals only" in text
     assert "not connected yet" in text.lower()
     assert "Codes/month" not in text
     assert "SLA" not in text

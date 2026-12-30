@@ -43,7 +43,7 @@
           </div>
         </header>
 
-        <p class="ops-note" role="note"><strong>Operator view:</strong> named organisation aggregates only — no payer data, plates, orders, payment references, descriptions or raw IP. Payments and billing are simulated; no billing is connected. <strong>Operator exemption:</strong> password only. <a href="/privacy#limits">Privacy: limits of this demo</a></p>
+        <p class="ops-note" role="note"><strong>Operator view:</strong> named organisation totals only — no payer data, plates, orders, payment references, descriptions or raw IP. Payments and billing are simulated; no billing is connected. <strong>Operator exemption:</strong> password only. <a href="/privacy#limits">Privacy: limits of this demo</a></p>
 
         <div class="ops-cards ops-cards-4">
           <div class="ops-card">
@@ -57,14 +57,14 @@
             <p class="ops-card-cap">{{ totals.organisations_by_status.get('active', 0) }} active &middot; {{ totals.organisations_by_status.get('suspended', 0) }} suspended &middot; {{ totals.organisations_by_status.get('closed', 0) }} closed &middot; {{ totals.dormant_organisations }} dormant</p>
           </div>
           <div class="ops-card">
-            <p class="ops-card-label">Kiosks enrolled (non-demo)</p>
+            <p class="ops-card-label">Kiosks (non-demo)</p>
             <strong class="ops-card-value">{{ totals.total_kiosks }}</strong>
-            <p class="ops-card-cap">{{ totals.active_kiosks }} active &middot; {{ totals.billable_kiosks }} billable &middot; {{ totals.stale_kiosks }} stale (seen over 7 days ago) &middot; {{ totals.never_connected_kiosks }} not connected yet</p>
+            <p class="ops-card-cap">{{ totals.active_kiosks }} active &middot; {{ totals.billable_kiosks }} in the estimate &middot; {{ totals.stale_kiosks }} stale (no contact for 7 days or more) &middot; {{ totals.never_connected_kiosks }} not connected yet</p>
           </div>
           <div class="ops-card">
             <p class="ops-card-label">Estimated monthly price (non-demo, proposal, simulated, not billed)</p>
             <strong class="ops-card-value">{{ totals.estimated_subscription_minor | money }}</strong>
-            <p class="ops-card-cap">Ex-VAT. Suspended or closed organisations estimate at EUR 0.</p>
+            <p class="ops-card-cap">Before VAT. Suspended or closed organisations estimate at €0.00.</p>
           </div>
         </div>
 
@@ -112,7 +112,7 @@
           <div class="ops-card">
             <p class="ops-card-label">Needs attention (non-demo)</p>
             <strong class="ops-card-value">{{ totals.stale_kiosks }} stale &middot; {{ totals.never_connected_kiosks }} not connected yet</strong>
-            <p class="ops-card-cap">{{ totals.over_limit_organisations }} over proposed estate limit &middot; {{ totals.pending_invites }} pending invites &middot; {{ totals.stuck_paying }} stuck paying</p>
+            <p class="ops-card-cap">{{ totals.over_limit_organisations }} over the proposed location and kiosk limit &middot; {{ totals.pending_invites }} pending invites &middot; {{ totals.stuck_paying }} stuck paying</p>
           </div>
         </div>
 
@@ -194,9 +194,9 @@
                 </dd>
               </div>
               <div>
-                <dt>Estate and members</dt>
+                <dt>Locations, kiosks and members</dt>
                 <dd>{{ row.active_kiosks }} active kiosk{% if row.active_kiosks != 1 %}s{% endif %} / {{ row.active_locations }} active location{% if row.active_locations != 1 %}s{% endif %} / {{ row.active_members }} member{% if row.active_members != 1 %}s{% endif %}
-                  <span class="ops-stat-sub">{{ row.billable_kiosks }} billable kiosks &middot; {{ row.billable_locations }} billable locations &middot; {{ row.total_kiosks }} total &middot; {{ row.disabled_kiosks }} disabled &middot; {{ row.revoked_kiosks }} revoked<br>{{ row.stale_kiosks }} stale (seen over 7 days ago) &middot; {{ row.never_connected_kiosks }} not connected yet<br>{% for role, n in row.members_by_role.items() %}{{ n }} {{ role|capitalize }}{% if not loop.last %} &middot; {% endif %}{% endfor %} &middot; {{ row.pending_invites }} pending invite{% if row.pending_invites != 1 %}s{% endif %}<br>{{ "%.2f" | format(row.storage_bytes / 1048576) }} MB images &middot; {{ row.audit_actions_30d }} audit actions in 30 days</span>
+                  <span class="ops-stat-sub">{{ row.billable_kiosks }} kiosk{% if row.billable_kiosks != 1 %}s{% endif %} in the estimate &middot; {{ row.billable_locations }} location{% if row.billable_locations != 1 %}s{% endif %} in the estimate &middot; {{ row.total_kiosks }} total &middot; {{ row.disabled_kiosks }} paused &middot; {{ row.revoked_kiosks }} disconnected<br>{{ row.stale_kiosks }} stale (no contact for 7 days or more) &middot; {{ row.never_connected_kiosks }} not connected yet<br>{% for role, n in row.members_by_role.items() %}{{ n }} {{ role|capitalize }}{% if not loop.last %} &middot; {% endif %}{% endfor %} &middot; {{ row.pending_invites }} pending invite{% if row.pending_invites != 1 %}s{% endif %}<br>{{ "%.2f" | format(row.storage_bytes / 1048576) }} MB images &middot; {{ row.audit_actions_30d }} audit actions in 30 days</span>
                 </dd>
               </div>
               <div>
@@ -216,7 +216,7 @@
               <div class="ops-stat-wide">
                 <dt>Estimated monthly price (proposal, simulated, not billed)</dt>
                 <dd>{{ row.estimated_subscription_minor | money }} / month
-                  <span class="ops-stat-sub">{{ row.plan_info.price_text }}, ex-VAT. This organisation: {{ row.billable_kiosks }} billable kiosk{% if row.billable_kiosks != 1 %}s{% endif %}, {{ row.billable_locations }} billable location{% if row.billable_locations != 1 %}s{% endif %}. Fee only on active estate.</span>
+                  <span class="ops-stat-sub">{{ row.plan_info.price_text }}, before VAT. This organisation: {{ row.billable_kiosks }} kiosk{% if row.billable_kiosks != 1 %}s{% endif %} in the estimate, {{ row.billable_locations }} location{% if row.billable_locations != 1 %}s{% endif %} in the estimate. Fee only on active locations and kiosks.</span>
                 </dd>
               </div>
             </dl>
@@ -257,17 +257,17 @@
           <div>
             <p class="ops-eyebrow">Pricing</p>
             <h2 class="ops-h2">Pricing proposal</h2>
-            <p class="ops-lead">Proposal only: no billing is connected and no limit is enforced. Prices are per month and exclude VAT.</p>
+            <p class="ops-lead">Proposal only: no billing is connected and no limit is enforced. Prices are per month and before VAT.</p>
           </div>
         </header>
         <table class="table ops-table">
-          <thead><tr><th scope="col">Plan</th><th scope="col">Monthly price (ex-VAT)</th><th scope="col">What is included</th></tr></thead>
+          <thead><tr><th scope="col">Plan</th><th scope="col">Monthly price (before VAT)</th><th scope="col">What is included</th></tr></thead>
           <tbody>
           {% for key in plan_keys %}
             {% set plan = plans[key] %}
             <tr>
               <td data-label="Plan"><strong>{{ plan.label }}</strong><br><span class="muted small">{{ plan.note }}</span></td>
-              <td data-label="Monthly price (ex-VAT)" class="small">{{ plan.price_text }}</td>
+              <td data-label="Monthly price (before VAT)" class="small">{{ plan.price_text }}</td>
               <td data-label="What is included" class="small">{{ plan.features | join(", ") }}</td>
             </tr>
           {% endfor %}
@@ -275,7 +275,7 @@
         </table>
         <details class="ops-details">
           <summary>Pricing proposal, in full</summary>
-          <p class="muted small">Priced by estate size, not by payments: Signum does not handle the payment, so there is no percentage fee. Only active estate is billable: a billable kiosk is an active kiosk at an active location of an active organisation; a billable location is an active location of an active organisation. A suspended or closed organisation estimates at EUR 0. Examples: Free = EUR 0; Cafe (Pro, 1 location + 2 kiosks) = EUR 15; Parking (Pro, 1 location + 4 kiosks) = EUR 27; Business (2 locations + 2 kiosks) = EUR 39. All current features work on every plan label. Proposal only: no invoice is created, no payment is taken and no extra code limit, support promise or data-retention tier is promised.</p>
+          <p class="muted small">Priced by locations and kiosks, not by payments: Signum does not handle the payment, so there is no percentage fee. Only active locations and kiosks are counted: a kiosk in the estimate is an active kiosk at an active location of an active organisation; a location in the estimate is an active location of an active organisation. A suspended or closed organisation estimates at €0.00. Examples: Free = €0.00; Cafe (Pro, 1 location + 2 kiosks) = €15.00; Parking (Pro, 1 location + 4 kiosks) = €27.00; Business (2 locations + 2 kiosks) = €39.00. All current features work on every plan label. Proposal only: no invoice is created, no payment is taken and no extra code limit, support promise or data-retention tier is promised.</p>
         </details>
       </section>
 

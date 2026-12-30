@@ -116,7 +116,7 @@ def test_receipt_clear_no_duplicate_rows_or_banner():
         request_row=row(), organisation=ORG, location=LOC, kiosk=KIOSK,
         org_initials="EU", transaction=TXN, receipt_minutes_left=14,
     )
-    assert "Payment received" in text and "5.00 EUR" in text
+    assert "Payment received" in text and "€5.00" in text
     assert "demo-banner" not in text and "Demo build" not in text
     # Payee/place said once, in the kicker above the amount.
     assert "Paid to" not in text  # org/place only in the kicker (+ share text)

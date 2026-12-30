@@ -57,7 +57,7 @@ PRINT_HINT = (
     "for example P-042. Up to 20 letters, numbers or hyphens."
 )
 CUSTOM_HINT = (
-    "Type the reference from your slip or receipt, for example A-12. "
+    "Type the value from your slip or receipt, for example A-12. "
     "Up to 20 letters, numbers or hyphens."
 )
 
@@ -111,24 +111,24 @@ def help_text(context_type: str | None, context_label: str | None = None) -> str
     )
     if kind == "parking_plate":
         return (
-            "Type the exact vehicle plate, for example ABC 123. Check "
+            "Type the vehicle plate, for example ABC 123. Check "
             "look-alikes: letter O is not number 0, letter I is not number 1."
         )
     if kind == "order_number":
         return (
-            "Type the exact order number from the till, 1 to 6 digits, "
+            "Type the order number from the till, 1 to 6 digits, "
             "for example 0042."
         )
     if kind == "table":
-        return "Type the exact table number, 1 to 3 digits, for example 7."
+        return "Type the table number, 1 to 3 digits, for example 7."
     if is_print_job(kind, label):
         return (
-            f"Type the exact {label.lower()} from the job slip, for example "
+            f"Type the {label.lower()} from the job slip, for example "
             "P-042. Use the short print job name or code; up to 20 letters, "
             "numbers or hyphens."
         )
     return (
-        f"Type the exact {label.lower()}, for example A-12. Up to 20 letters, "
+        f"Type the {label.lower()}, for example A-12. Up to 20 letters, "
         "numbers or hyphens."
     )
 
@@ -172,14 +172,14 @@ def parse_context_settings(
     # A forged multipart form can send a file where text belongs; that is a
     # form error, never a crash.
     if context_type is not None and not isinstance(context_type, str):
-        raise ContextError("Choose what the customer enters from the list.")
+        raise ContextError("Choose what the customer types from the list.")
     if context_label is not None and not isinstance(context_label, str):
         raise ContextError("The context label must be text.")
     kind = (context_type or "none").replace("\x00", "").strip().lower() or "none"
     if kind not in CONTEXT_TYPES:
         raise ContextError(
-            "Choose what the customer enters: nothing, a vehicle plate, "
-            "an order number, a table number or a custom reference."
+            "Choose what the customer types: nothing, a vehicle plate, "
+            "an order number, a table number or a custom label."
         )
     # NUL bytes cannot be stored in Postgres text; drop them, do not 500.
     label = " ".join((context_label or "").replace("\x00", "").split()) or None
@@ -188,7 +188,7 @@ def parse_context_settings(
     if kind == "none":
         return ContextSettings(context_type="none", context_label=None)
     if kind == "custom" and label is None:
-        raise ContextError("A custom context needs a label, for example “Locker number”.")
+        raise ContextError("A custom label is needed, for example “Locker number”.")
     return ContextSettings(
         context_type=kind, context_label=label or DEFAULT_LABELS[kind]
     )
@@ -264,14 +264,14 @@ def config_for_kiosk(kiosk, *, enabled: bool = True) -> dict:
 
 
 def _required_message(kind: str, label: str) -> str:
-    # The "enter ... first" message for a missing context value.
+    # The message for a missing context value.
     if kind == "parking_plate":
-        return "Enter your vehicle plate first."
+        return "Enter your vehicle plate."
     if kind == "order_number":
-        return "Enter your order number first."
+        return "Enter your order number."
     if kind == "table":
-        return "Enter your table number first."
-    return f"Enter your {label.lower()} first."
+        return "Enter your table number."
+    return f"Enter your {label.lower()}."
 
 
 def validate_value(
@@ -398,7 +398,7 @@ def pay_wording(row) -> str | None:
         return f"Paying for order {shown} — check this is your order before you pay."
     if kind == "table":
         return f"Paying for table {shown} — check this is your table before you pay."
-    return f"Paying for {label or 'reference'} {shown} — check this is correct before you pay."
+    return f"Paying for {label or 'custom label'} {shown} — check this is correct before you pay."
 
 
 def search_candidates(query: str) -> list[str]:

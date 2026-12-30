@@ -88,7 +88,7 @@ async def test_staff_search_shows_today_location_kiosk_time_and_warnings(client)
     assert "Today" in result.text
     assert "Parking, Kaunas" in result.text
     assert "Gate one" in result.text
-    assert "entered on the kiosk, not verified" in result.text
+    assert "typed on the kiosk, not verified" in result.text
     assert "letter O against number 0" in result.text
     assert "letter I against number 1" in result.text
     for href in ('href="/safety"', 'href="/privacy"', 'href="/faq"'):
@@ -137,7 +137,7 @@ def test_matching_wording_in_kiosk_and_settings():
     assert "one number per order" in fields
     assert "short print job code" in fields
     assert "never a name, email or library card number" in fields
-    assert "entered on the kiosk, not verified" in fields
+    assert "typed on the kiosk, not verified" in fields
     assert "Split bills" in fields
 
     settings_js = (ROOT / "app/static/kiosk_settings.js").read_text()

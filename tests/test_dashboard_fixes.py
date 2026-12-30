@@ -105,14 +105,14 @@ async def test_overview_numbers_are_true(client):
 
     page = await client.get("/app")
     assert page.status_code == 200
-    assert _kpi_value(page.text, "Kiosks needing a look") == "1"
+    assert _kpi_value(page.text, "Needs attention") == "1"
     assert "not connected yet" in page.text.lower()
     # 2 approved of 3 payments today, not 2 of 2 + 3 security events.
     assert _kpi_value(page.text, "Payments today") == "2 approved · 1 declined"
     assert "Gateway answers today" not in page.text
     assert _kpi_value(page.text, "Security events today") == "3"
     assert "Not counted as payments" in page.text
-    assert _kpi_value(page.text, "Amount today") == "5.00 EUR"
+    assert _kpi_value(page.text, "Amount today") == "€5.00"
     assert page.text.lower().count("simulated") <= 2
     assert "Amount (simulated)" not in page.text
     # A kiosk and a paid payment exist, so no onboarding checklist.
@@ -283,8 +283,8 @@ async def test_disabled_kiosk_can_be_enabled_again(client):
 
     page = await client.get(f"/app/kiosks/{kiosk_id}")
     assert f'action="/app/kiosks/{kiosk_id}/enable"' in page.text
-    assert "Enable again" in page.text
-    assert "can be enabled again here" in page.text
+    assert "Resume kiosk" in page.text
+    assert "Pause kiosk stops codes until you resume it" in page.text
     assert "by enrolling it" not in page.text
 
     token = csrf(page.text)
@@ -322,7 +322,7 @@ async def test_revoked_kiosk_cannot_be_enabled(client):
 
     page = await client.get(f"/app/kiosks/{kiosk_id}")
     assert f'action="/app/kiosks/{kiosk_id}/enable"' not in page.text
-    assert "Revoking is final" in page.text
+    assert "disconnected permanently" in page.text and "cannot be undone" in page.text
 
     token = csrf((await client.get("/app")).text)
     await client.post(f"/app/kiosks/{kiosk_id}/enable", data={"csrf": token})

@@ -178,7 +178,7 @@ async def test_lang_toggle_on_kiosk_and_pay_trust_lines(client):
     assert 'href="?lang=en"' in kiosk.text
     pay = pay_form(query="lang=lt")
     assert LT_RULE in pay
-    assert "Mokėti 5.00 EUR" in pay
+    assert "Mokėti €5.00" in pay
     # The plate is shown exactly as entered and marked never-translate;
     # it is not part of the toggle links.
     assert 'translate="no">ABC 123<' in pay

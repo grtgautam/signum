@@ -236,10 +236,10 @@ async def test_standalone_parking_wording_matches_context(client):
     await signin(client)
     page = await client.get("/staff-check")
     assert page.status_code == 200, page.text
-    assert "Vehicle plate (exact)" in page.text
+    assert "Vehicle plate" in page.text
     assert 'placeholder="e.g. ABC 123"' in page.text
-    assert "Type the exact vehicle plate" in page.text
-    assert "Order number (exact)" not in page.text
+    assert "Type the vehicle plate" in page.text
+    assert "Order number" not in page.text
     assert 'value="order_number"' not in page.text
     result = await _staff_post(client, "ABC 123")
     assert 'data-state="PAID"' in result.text
@@ -255,10 +255,10 @@ async def test_standalone_cafe_order_wording_matches_context(client):
     await signin(client)
     page = await client.get("/staff-check")
     assert page.status_code == 200, page.text
-    assert "Order number (exact)" in page.text
+    assert "Order number" in page.text
     assert 'placeholder="e.g. 0042"' in page.text
     assert "1 to 6 digits" in page.text
-    assert "Vehicle plate (exact)" not in page.text
+    assert "Vehicle plate" not in page.text
     assert 'value="parking_plate"' not in page.text
     result = await _staff_post(client, "0042", context_type="order_number")
     assert 'data-state="UNKNOWN"' in result.text
@@ -274,10 +274,10 @@ async def test_standalone_table_wording_matches_context(client):
     await signin(client)
     page = await client.get("/staff-check")
     assert page.status_code == 200, page.text
-    assert "Table number (exact)" in page.text
+    assert "Table number" in page.text
     assert 'placeholder="e.g. 7"' in page.text
     assert "1 to 3 digits" in page.text
-    assert "Order number (exact)" not in page.text
+    assert "Order number" not in page.text
     result = await _staff_post(client, "007", context_type="table")
     assert 'data-state="UNKNOWN"' in result.text
     assert "Table number: <strong>007</strong>" in result.text
@@ -299,10 +299,10 @@ async def test_standalone_print_job_wording_matches_kiosk_label(client):
     assert page.status_code == 200, page.text
     # The field uses the same custom label as the kiosk, with a print
     # job example and help, not the old order-number wording.
-    assert "Print job code (exact)" in page.text
+    assert "Print job code" in page.text
     assert 'placeholder="e.g. P-042"' in page.text
     assert "print job name or code" in page.text
-    assert "Order number (exact)" not in page.text
+    assert "Order number" not in page.text
     assert 'value="order_number"' not in page.text
     result = await _staff_post(client, "P-042", context_type="custom")
     assert result.status_code == 200, result.text

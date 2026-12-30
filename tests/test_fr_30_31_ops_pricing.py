@@ -236,7 +236,7 @@ async def test_zero_org_has_zeros_and_no_rates(client):
     await _make_operator(a)
     await signin(client)
     page = await client.get("/ops")
-    assert page.status_code == 200 and "0.00 EUR" in page.text
+    assert page.status_code == 200 and "€0.00" in page.text
 
 
 async def test_window_boundary_today_is_a_vilnius_day(client):
@@ -305,7 +305,7 @@ async def test_mixed_currencies_are_never_summed(client):
     assert page.text.count("2 approved (all currencies)") == 2
     assert "approved payment" in page.text.lower()
     assert "Last 7 days" in page.text and "Last 30 days" in page.text
-    assert "named organisation aggregates" in page.text
+    assert "named organisation totals only" in page.text
 
 
 async def test_plan_change_needs_csrf_and_is_audited(client):
@@ -422,7 +422,7 @@ async def test_non_operator_is_denied(client):
 
 async def test_pricing_calculation_is_per_billable_kiosk(client):
     # Estate pricing: base includes 1 location + 1 kiosk, extras per
-    # additional billable kiosk/location. Free is 1 location + 1 kiosk.
+    # additional kiosk/location in the estimate. Free is 1 location + 1 kiosk.
     assert plans.estimated_monthly_minor("free", 1, 1) == 0
     assert plans.estimated_monthly_minor("free", 5, 3) == 0
     assert plans.estimated_monthly_minor("pro", 1, 1) == 900
@@ -490,11 +490,12 @@ async def test_estimate_needs_active_kiosk_location_and_organisation(client):
     await _make_operator(a)
     await signin(client, "ops@example.test")
     page = await client.get("/ops")
-    assert "1 billable kiosk" in page.text
-    assert "ex-VAT" in page.text and "proposal" in page.text.lower()
+    assert "1 kiosk in the estimate" in page.text
+    assert "1 kiosks in the estimate" not in page.text
+    assert "before VAT" in page.text and "proposal" in page.text.lower()
     assert "annual billing" not in page.text and "overage" not in page.text.lower()
     assert "100 total" not in page.text and "1,000 per kiosk" not in page.text
-    assert "EUR 9" in page.text and "EUR 19" in page.text and "EUR 6" in page.text
+    assert "€9.00" in page.text and "€19.00" in page.text and "€6.00" in page.text
 
 
 async def test_sort_by_name_and_activity(client):

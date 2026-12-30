@@ -24,7 +24,7 @@ FIELD_NAMES = [
 
 STEPS = [
     "1</span> Basics",
-    "2</span> What is the payment for?",
+    "2</span> What the customer types",
     "3</span> How much does the customer pay?",
     "4</span> Screen picture",
     "5</span> Check and save",
@@ -55,6 +55,16 @@ def tag_with(html: str, needle: str) -> str:
     return match.group(0)
 
 
+def test_euro_input_rejects_non_finite_and_huge_values():
+    from app.templating import euro_input
+
+    assert euro_input("3,5") == "€3.50"
+    assert euro_input("20.00") == "€20.00"
+    for bad in ("", "NaN", "sNaN", "Infinity", "-Infinity", "1e999999",
+                "1e999999999", "abc", "-1", "3."):
+        assert euro_input(bad) == "€—", bad
+
+
 # ------------------------------------------------------------------ wizard
 async def test_new_kiosk_page_is_five_steps_with_examples_and_preview(client):
     await make_org(location_name="Library, Vilnius")
@@ -77,9 +87,9 @@ async def test_new_kiosk_page_is_five_steps_with_examples_and_preview(client):
         "Table number", "table 7",
         "Something else", "locker",
         "The customer chooses", "One fixed price",
-        "Show ready-made price buttons",
+        "Show price buttons",
         "Plain default background", "Parking", "For parking only", "Library", "For a library.",
-        "What the customer sees", "Not created yet.", "Create",
+        "Preview — all steps shown together", "Not created yet.", "Create",
     ):
         assert text in html, text
     assert '<select name="context_type"' not in html
@@ -102,7 +112,7 @@ async def test_new_kiosk_page_is_five_steps_with_examples_and_preview(client):
     assert "Nothing extra — they just pay" in html
     assert "Plain default background" in html
     assert 'data-save-state' in html
-    assert "/static/kiosk_settings.js?v=10" in html
+    assert "/static/kiosk_settings.js?v=11" in html
 
 
 async def test_edit_page_shows_only_the_chosen_options(client, db):
@@ -128,7 +138,7 @@ async def test_edit_page_shows_only_the_chosen_options(client, db):
     html = (await client.get(f"/app/kiosks/{kiosk_id}")).text
     for step in STEPS:
         assert step in html
-    assert "Saved — no changes yet." in html
+    assert "All changes saved" in html
     assert "Save" in html
     # Presets are on, so their fields show; parking wording never appears for
     # a neutral/library kiosk (no plate warning, no parking scene option).

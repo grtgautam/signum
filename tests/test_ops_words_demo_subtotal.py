@@ -125,13 +125,13 @@ async def test_demo_subtotal_separate_and_totals_consistent(client):
     assert page.status_code == 200
     text = page.text
     assert "Demo subtotal (seed data, excluded from the non-demo totals above)" in text
-    assert "Kiosks enrolled (non-demo)" in text
+    assert "Kiosks (non-demo)" in text
     assert "Plan label only; no billing is connected." in text
     assert "upgrade candidate" not in text.lower()
     assert "% conversion" not in text
     assert "no conversion percentage" in text
-    # Privacy wording matches the named organisation aggregates actually shown.
-    assert "named organisation aggregates" in text
+    # Privacy wording matches the named organisation totals actually shown.
+    assert "named organisation totals only" in text
     assert "no payer data" in text
     # Pricing: agreed proposal only, no invented feature promises.
     assert "Pricing proposal, in full" in text

@@ -58,12 +58,12 @@ SAVED_MESSAGES = {
     "address-saved": "Saved: the location address was changed.",
     "kiosk-saved": "Saved: the kiosk settings were changed. An open kiosk screen picks them up when it returns to the price list; reload it if it does not.",
     "kiosk-picture-removed": "Saved: the screen picture was removed.",
-    "kiosk-enabled": "Saved: the kiosk is enabled again.",
-    "kiosk-disabled": "Saved: the kiosk is disabled and cannot issue codes until it is enabled again.",
-    "kiosk-revoked": "Saved: the kiosk was revoked. Revoking is final.",
+    "kiosk-enabled": "Saved: the kiosk is resumed.",
+    "kiosk-disabled": "Saved: the kiosk is paused and cannot issue codes until you resume it.",
+    "kiosk-revoked": "Saved: the kiosk is disconnected permanently. This cannot be undone.",
     "org-renamed": "Saved: the organisation name was changed.",
-    "logo-saved": "Saved: the company logo was changed.",
-    "logo-removed": "Saved: the company logo was removed.",
+    "logo-saved": "Saved: the organisation logo was changed.",
+    "logo-removed": "Saved: the organisation logo was removed.",
     "org-reopened": "Saved: the organisation is open again.",
     "role-changed": "Saved: the member role was changed.",
     "member-deactivated": "Saved: the member was deactivated. Their history stays readable.",
@@ -79,6 +79,7 @@ def render(request: Request, template: str, ctx: Ctx, *, status_code: int = 200,
         "csrf": data.csrf if data else "",
         "user": ctx.user,
         "today": datetime.now(timezone.utc),
+        "now": datetime.now(timezone.utc),
         "saved_message": SAVED_MESSAGES.get(request.query_params.get("saved", "")),
     }
     base.update(extra)
@@ -773,7 +774,7 @@ CHECK_CONTEXT_LABELS = {
     "parking_plate": "Vehicle plate",
     "order_number": "Order number",
     "table": "Table number",
-    "custom": "Custom reference",
+    "custom": "Custom label",
 }
 
 
@@ -1540,17 +1541,17 @@ KIOSK_PROFILE_SCENES = {
     "neutral": [""],
 }
 KIOSK_PRESET_NOTES = {
-    "general": "“Valid for” is optional: set it for timed prices so staff check can "
-               "show paid until when. Leave it empty for untimed prices.",
-    "neutral": "“Valid for” is optional: set it for timed prices so staff check can "
-               "show paid until when. Leave it empty for untimed prices.",
-    "parking": "“Valid for” is optional: set it for timed parking prices (30, 60, 120 "
-               "minutes) so staff check can show paid until when. Leave it empty for "
-               "untimed prices.",
-    "cafe": "“Valid for” is optional. Leave it empty for cafe prices; staff check then "
-            "shows paid today.",
-    "library": "“Valid for” is optional. Leave it empty for printing jobs; staff check "
-               "then shows paid today.",
+    "general": "“How long the payment covers” is optional: set it for timed prices so "
+               "staff check can show paid until when. Leave it empty for untimed prices.",
+    "neutral": "“How long the payment covers” is optional: set it for timed prices so "
+               "staff check can show paid until when. Leave it empty for untimed prices.",
+    "parking": "“How long the payment covers” is optional: set it for timed parking "
+               "prices (30, 60, 120 minutes) so staff check can show paid until when. "
+               "Leave it empty for untimed prices.",
+    "cafe": "“How long the payment covers” is optional. Leave it empty for cafe "
+            "prices; staff check then shows paid today.",
+    "library": "“How long the payment covers” is optional. Leave it empty for printing "
+               "jobs; staff check then shows paid today.",
 }
 
 
@@ -1640,7 +1641,7 @@ def _amounts_from_form(form) -> "kiosks.AmountSettings":
         if key.startswith("preset_"):
             index = str(key).rsplit("_", 1)[-1]
             if index.isdigit() and int(index) > kiosks.MAX_PRESETS:
-                raise kiosks.KioskError(f"A kiosk can hold {kiosks.MAX_PRESETS} presets.")
+                raise kiosks.KioskError(f"A kiosk can hold {kiosks.MAX_PRESETS} price buttons.")
     # "Show ready-made price buttons" off means no presets, decided here
     # and not only by the page script clearing the hidden fields: an
     # unchecked checkbox posts nothing, so absent (or any value but the
@@ -1845,13 +1846,13 @@ async def kiosk_settings(
         context.update(_kiosk_cards(context["kiosk_profile"], context["values"]))
         return render(
             request, "dash/kiosk.html", ctx, status_code=400, error=message,
-            can_manage=True, mark=None, **context,
+            can_manage=True, mark=None, form_dirty=True, **context,
         )
 
     # The page hides the form for a revoked kiosk; a forged post must not
     # change one either. Revocation is final (FR-18).
     if kiosk.status == "revoked":
-        return failed("A revoked kiosk cannot be changed.")
+        return failed("A disconnected kiosk cannot be changed.")
 
     # All checks run before the row changes, so a bad form leaves it as it was.
     # Context is stored even when FEATURE_KIOSK_CONTEXT is off; the flag only

@@ -41,7 +41,7 @@
           <a href="#card-data"><b>3</b> No card data</a>
           <a href="#gateway"><b>4</b> The payment gateway</a>
           <a href="#lifetime"><b>5</b> How long a code lives</a>
-          <a href="#context"><b>6</b> Plates, orders and tables</a>
+          <a href="#context"><b>6</b> Plates, orders, tables and labels</a>
           <a href="#limits"><b>7</b> Limits of this demo</a>
           <a href="#cookies"><b>8</b> Cookies</a>
           <a href="#contact"><b>9</b> Who to contact</a>
@@ -58,7 +58,7 @@
             </div>
             <div>
               <dt>User</dt>
-              <dd>Email address, password hash, role and assigned locations. There is no name field. Two-factor authentication is mandatory for every real organisation account at every sign-in, so also its encrypted authenticator secret and hashes of unused recovery codes. The only exemptions are a seeded demo account that is not enrolled, marked as a demo account in the database when the demo data is seeded, and the platform operator, who signs in with the password only; both exemptions are labelled in the interface.</dd>
+              <dd>Email address, password hash, role and assigned locations. There is no name field. Two-factor authentication is mandatory for every real organisation account at every sign-in, so also its encrypted authenticator secret and hashes of unused recovery codes. The only exemptions are a seeded demo account that has not set up two-factor authentication, marked as a demo account in the database when the demo data is seeded, and the platform operator, who signs in with the password only; both exemptions are labelled in the interface.</dd>
             </div>
             <div>
               <dt>Kiosk</dt>
@@ -66,7 +66,7 @@
             </div>
             <div>
               <dt>Code</dt>
-              <dd>Amount, currency, reference, description, nonce, signature, issue time, expiry time and status. On kiosks set up to ask, also what the payment is for: a vehicle plate, an order or table number, or a custom reference entered on the kiosk.</dd>
+              <dd>Amount, currency, reference, description, nonce, signature, issue time, expiry time and status. On kiosks set up to ask, also what the payment is for: a vehicle plate, an order or table number, or a custom label typed on the kiosk.</dd>
             </div>
             <div>
               <dt>Payment</dt>
@@ -109,10 +109,10 @@
         </div>
 
         <section class="doc-card" id="context">
-          <h2>6. Plates, orders and tables</h2>
-          <p>Some kiosks ask what a payment is for before they show a code: a vehicle plate at a car park, an order number at a cafe, a table number, or a reference the organisation chose. Only kiosks the organisation set up this way ask, and the customer types the value on the kiosk.</p>
-          <p>A vehicle plate can identify a vehicle and, through it, a person, so it is personal data. It is stored with that one payment record and shown back on the kiosk screen, the pay page and the receipt so the payer can check it before paying. That also means anyone who scans the code can see the plate on the pay page, and anyone standing at the kiosk can see it on the screen while the code is shown; the screen clears it and returns to the amount list shortly after the payment finishes, is declined or expires. In the dashboard and the owner&rsquo;s CSV export it is visible only to authorised staff of that organisation. It is not inside the signed QR code itself, there is no public search by plate or order number, and the platform operator does not see it.</p>
-          <p>Retention: the value is kept with the payment record for as long as the organisation keeps its transaction history in Signum. This demo build has no automatic deletion job for old payment records and no delete or anonymise function for a payment record — not for the organisation and not in the operator console — and closing a shop does not delete its data. So this page cannot promise that a plate or reference will be removed on request. Contact the organisation that took the payment about its record; any removal in this demo would be a manual database change by whoever runs the installation, outside the application, not a built-in feature.</p>
+          <h2>6. Plates, orders, tables and labels</h2>
+          <p>Some kiosks ask what a payment is for before they show a code: a vehicle plate at a car park, an order number at a cafe, a table number, or a custom label the organisation chose. Only kiosks the organisation set up this way ask, and the customer types the value on the kiosk.</p>
+          <p>A vehicle plate can identify a vehicle and, through it, a person, so it is personal data. It is stored with that one payment record and shown back on the kiosk screen, the pay page and the receipt so the payer can check it before paying. That also means anyone who scans the code can see the plate on the pay page, and anyone standing at the kiosk can see it on the screen while the code is shown; the screen clears it and returns to the amount list shortly after the payment finishes, is declined or expires. In the dashboard and the owner&rsquo;s CSV export it is visible only to authorised staff of that organisation. It is not inside the signed QR code itself, there is no public search by plate, order number, table number or label, and the platform operator does not see it.</p>
+          <p>Retention: the value is kept with the payment record for as long as the organisation keeps its transaction history in Signum. This demo build has no automatic deletion job for old payment records and no delete or anonymise function for a payment record — not for the organisation and not in the operator console — and closing a shop does not delete its data. So this page cannot promise that a plate, order number, table number or label will be removed on request. Contact the organisation that took the payment about its record; any removal in this demo would be a manual database change by whoever runs the installation, outside the application, not a built-in feature.</p>
         </section>
 
         <section class="doc-card" id="limits">
@@ -120,8 +120,8 @@
           <p>This is the one place these limits are stated in full; other screens link here and to <a href="/safety">Safety</a> instead of repeating them.</p>
           <ul>
             <li><strong>No billing.</strong> Plan names and prices are a proposal only. No billing is connected, no invoice is created, no plan limit is enforced and no feature is gated by the plan label today.</li>
-            <li><strong>Operator view.</strong> The platform operator console shows named organisation aggregates and estate metadata: organisation name and ID, status, plan label, estate counts, role counts, security event counts, image storage totals, activity counts and operator audit actions. It never shows payer data or who paid or what for, payment references, descriptions, plate/order/table values, customer or staff names, staff emails, or raw IP addresses.</li>
-            <li><strong>Sign-in exemptions.</strong> Two-factor authentication is mandatory at every sign-in for real organisation accounts. The only exemptions are a seeded demo account that is not enrolled and the platform operator (section 1); both are labelled once in the interface.</li>
+            <li><strong>Operator view.</strong> The platform operator console shows named organisation totals and details: organisation name and ID, status, plan label, location and kiosk counts, role counts, security event counts, image storage totals, activity counts and operator audit actions. It never shows payer data or who paid or what for, payment references, descriptions, plate, order, table or label values, customer or staff names, staff emails, or raw IP addresses.</li>
+            <li><strong>Sign-in exemptions.</strong> Two-factor authentication is mandatory at every sign-in for real organisation accounts. The only exemptions are a seeded demo account that has not set up two-factor authentication and the platform operator (section 1); both are labelled once in the interface.</li>
             <li><strong>Sticker limit.</strong> A signature proves who wrote a code, not that a code on a wall is the shop's. <a href="/safety#limit">Safety: the one limit</a>.</li>
           </ul>
         </section>

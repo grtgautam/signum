@@ -54,7 +54,7 @@
 
         <fieldset class="wizard-step" data-step="2">
           <legend>2. Organisation</legend>
-          <label class="field"><span>Organisation name</span>
+          <label class="field"><span>Organisation name (2–120 characters)</span>
             <input type="text" name="org_name" required minlength="2" maxlength="120" placeholder="e.g. Evertas, UAB" value="{{ values.get('org_name', '') }}"></label>
           <p class="auth-error" role="alert" data-error-for="org_name" hidden></p>
           <label class="field"><span>Business type</span>
@@ -70,7 +70,7 @@
 
         <fieldset class="wizard-step" data-step="3">
           <legend>3. First location</legend>
-          <label class="field"><span>First location</span>
+          <label class="field"><span>First location (1–120 characters)</span>
             <input type="text" name="location_name" id="location-name" required maxlength="120" placeholder="e.g. {{ chosen.location_placeholder }}" value="{{ values.get('location_name', '') }}"></label>
           <p class="auth-error" role="alert" data-error-for="location_name" hidden></p>
           <label class="field"><span>Address (optional)</span>
@@ -85,31 +85,31 @@
             <label class="field"><span>Kiosk name</span>
               <input type="text" name="kiosk_name" id="kiosk-name" maxlength="120" placeholder="e.g. {{ chosen.kiosk_name }}" value="{{ values.get('kiosk_name', '') }}"></label>
             <p class="auth-error" role="alert" data-error-for="kiosk_name" hidden></p>
-            <label class="field"><span>What the customer enters first</span>
+            <label class="field"><span>What the customer types</span>
               <select name="context_type" id="context-type">
                 {% set chosen_context = values.get('context_type') or chosen.context_type %}
                 {% for value, label in chosen.context_options %}
                 <option value="{{ value }}" {% if chosen_context == value %}selected{% endif %}>{{ label }}</option>
                 {% endfor %}
               </select></label>
-            <label class="field"><span>Label for that entry (max 40 characters)</span>
+            <label class="field"><span>Label above the entry box (max 40 characters)</span>
               <input type="text" name="context_label" id="context-label" maxlength="40" value="{{ values.get('context_label') or chosen.context_label }}"></label>
-            <p class="muted small">Amount presets — edit or clear. Each preset label can be up to 60 characters. <span data-preset-note>{{ chosen.preset_note }}</span></p>
+            <p class="muted small">Price buttons — edit or clear. Each price button text can be up to 60 characters. <span data-preset-note>{{ chosen.preset_note }}</span></p>
             <p class="auth-error" role="alert" data-kiosk-error hidden></p>
-            <div class="wizard-presets-head" aria-hidden="true"><span>Preset label (max 60 characters)</span><span>EUR</span><span>Minutes</span></div>
+            <div class="wizard-presets-head" aria-hidden="true"><span>Price button text (max 60 characters)</span><span>Price (€)</span><span>How long the payment covers (minutes, optional)</span></div>
             {% for index in range(3) %}
             <div class="wizard-preset">
-              <label class="field"><span class="sr-only">Preset {{ index + 1 }} label (max 60 characters)</span>
-                <input type="text" name="preset_label" class="preset-label" maxlength="60" placeholder="e.g. Price label" value="{{ values.get('preset_labels', [])[index] if values.get('preset_labels', [])|length > index else '' }}"></label>
-              <label class="field"><span class="sr-only">Preset {{ index + 1 }} amount (EUR)</span>
+              <label class="field"><span class="sr-only">Price button {{ index + 1 }} text (max 60 characters)</span>
+                <input type="text" name="preset_label" class="preset-label" maxlength="60" placeholder="e.g. Price button text" value="{{ values.get('preset_labels', [])[index] if values.get('preset_labels', [])|length > index else '' }}"></label>
+              <label class="field"><span class="sr-only">Price button {{ index + 1 }} price (€)</span>
                 <input type="text" name="preset_amount" class="preset-amount" inputmode="decimal" placeholder="e.g. 3.50" value="{{ values.get('preset_amounts', [])[index] if values.get('preset_amounts', [])|length > index else '' }}"></label>
-              <label class="field"><span class="sr-only">Preset {{ index + 1 }} valid for (minutes, optional)</span>
+              <label class="field"><span class="sr-only">Price button {{ index + 1 }}: how long the payment covers (minutes, optional)</span>
                 <input type="number" name="preset_duration" class="preset-duration" min="1" max="43200" step="1" inputmode="numeric" placeholder="e.g. 60" value="{{ values.get('preset_durations', [])[index] if values.get('preset_durations', [])|length > index else '' }}"></label>
             </div>
             {% endfor %}
-            <label class="field"><span>Maximum amount (EUR, optional)</span>
+            <label class="field"><span>Maximum amount (€, optional)</span>
               <input type="text" name="max_amount" id="max-amount" inputmode="decimal" placeholder="e.g. 20.00" aria-describedby="max-amount-help" value="{{ values.get('max_amount', '') }}"></label>
-            <p class="muted small" id="max-amount-help">No limit set if left empty — the default 1000.00 EUR limit applies. Type a number to set your own cap, for example 20.00.</p>
+            <p class="muted small" id="max-amount-help">No limit set if left empty — the default €1000.00 limit applies. Type a number to set your own cap, for example €20.00.</p>
           </div>
         </fieldset>
 
@@ -135,5 +135,5 @@
 </main>
 
 {% include "public/_footer.html" %}
-<script src="/static/register_wizard.js?v=8"></script>
+<script src="/static/register_wizard.js?v=9"></script>
 {% endblock %}

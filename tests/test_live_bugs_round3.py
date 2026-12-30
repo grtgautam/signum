@@ -30,7 +30,7 @@ def test_registration_client_blocks_blank_names_bad_amounts_and_duplicates():
     for marker in (
         'data-error-for="org_name"', 'data-error-for="location_name"',
         'data-error-for="kiosk_name"', "data-kiosk-error",
-        "/static/register_wizard.js?v=8",
+        "/static/register_wizard.js?v=9",
     ):
         assert marker in html, marker
     assert "value.trim()" in js
@@ -38,12 +38,12 @@ def test_registration_client_blocks_blank_names_bad_amounts_and_duplicates():
     assert "validateKioskName" in js and "showFieldError" in js
     assert "MAX_AMOUNT_MINOR" in js and "MAX_PRESET_DURATION" in js
     assert "at most 2 decimals" in js
-    assert "Each preset needs a different label." in js
-    assert "same label as preset" in js
+    assert "Each price button needs different text." in js
+    assert "same text as price button" in js
     # Review never formats raw 0/1.005 values as if they were valid.
     assert 'formatMinor(minor)' in js
     assert 'Not yet — fix these first' in js
-    assert 'amount needs fixing (not ready)' in js
+    assert 'price needs fixing (not ready)' in js
     assert 'organisation name is missing' in js
     assert 'kiosk name is missing' in js
     assert '€0.005' not in js
@@ -117,7 +117,7 @@ async def test_server_rejects_zero_too_precise_duplicate_and_oversized_presets(c
         client,
         {"preset_label": ["Coffee", "coffee"],
          "preset_amount": ["2.00", "3.00"]},
-        "uses the same label",
+        "uses the same text",
     )
     await _assert_rejected_and_nothing_created(
         client,
@@ -213,8 +213,8 @@ def test_placeholders_are_examples_and_no_limit_is_explicit():
     script = _text("app/static/kiosk_settings.js")
     for marker in (
         'placeholder="e.g. 20.00"', "No limit set if left empty",
-        "default 1000.00 EUR limit applies", 'placeholder="e.g. 3.50"',
-        'placeholder="e.g. Price label"', 'placeholder="e.g. 60"',
+        "default €1000.00 limit applies", 'placeholder="e.g. 3.50"',
+        'placeholder="e.g. Price button text"', 'placeholder="e.g. 60"',
     ):
         assert marker in html, marker
     for marker in (

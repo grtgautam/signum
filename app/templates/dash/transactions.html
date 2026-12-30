@@ -18,18 +18,18 @@
     <div class="card table-card">
       <div class="table-card-head">
         <h2 class="h3">Payments</h2>
-        <span class="muted small">Totals count every payment matching the filters. Plate, order or table was entered on the kiosk, not verified. Payments are simulated.</span>
+        <span class="muted small">Totals count every payment matching the filters. The plate, order, table or label was typed on the kiosk, not verified. Payments are simulated.</span>
       </div>
       <div class="cfg-table-wrap" tabindex="0" role="region" aria-label="Payments table; scroll sideways to see all columns">
       <table class="table table-payments">
-        <thead><tr><th scope="col">Time</th><th scope="col">Reference</th><th scope="col">Location / kiosk</th><th scope="col">Payment for</th><th scope="col" class="num">Amount</th><th scope="col">Status</th></tr></thead>
+        <thead><tr><th scope="col">Time</th><th scope="col">Reference</th><th scope="col">Location / kiosk</th><th scope="col">Plate / reference</th><th scope="col" class="num">Amount</th><th scope="col">Status</th></tr></thead>
         <tbody>
         {% for transaction, request_row, kiosk in rows %}
           <tr>
             <td class="stamp" data-label="Time">{{ transaction.created_at | local_time }}{% if transaction.id in today_ids %} <span class="badge badge-ok">Today</span>{% endif %}</td>
             <td data-label="Reference"><a class="mono nowrap" href="/app/transactions/{{ request_row.id }}" data-drawer>{{ transaction.reference }}</a></td>
             <td data-label="Location / kiosk">{{ location_names.get(kiosk.location_id, 'One location') }}<span class="ref-sub muted small">{{ kiosk.name }}</span></td>
-            <td data-label="Payment for">{{ request_row | context_display or '—' }}</td>
+            <td data-label="Plate / reference">{{ request_row | context_display or '—' }}</td>
             <td class="num" data-label="Amount">{{ transaction.amount_minor | money(request_row.currency) }}</td>
             <td data-label="Status"><span class="badge {{ 'badge-ok' if transaction.status == 'approved' else 'badge-danger' }}">{{ transaction.status }}</span></td>
           </tr>
@@ -50,21 +50,21 @@
       <h2 class="h3">Filter</h2>
       <form class="filters" method="post" action="/app/transactions">
         <input type="hidden" name="csrf" value="{{ csrf }}">
-        <label class="field inline"><span>Search plate, order, table or reference</span>
+        <label class="field inline"><span>Search plate, order, label or payment reference</span>
           <input type="search" name="q" value="{{ q or '' }}" maxlength="64"
-                 placeholder="Plate, order or reference" autocomplete="off"
+                 placeholder="Plate, order, label or payment reference" autocomplete="off"
                  autocapitalize="characters" enterkeyhint="search"></label>
         <div class="field inline">
           <label class="field-label" for="txn-context-type">Search type</label>
           <select id="txn-context-type" name="context_type">
-            <option value="" {{ 'selected' if not context_type }}>Any type or reference</option>
+            <option value="" {{ 'selected' if not context_type }}>Any plate, order, label or payment reference</option>
             <option value="parking_plate" {{ 'selected' if context_type == 'parking_plate' }}>Vehicle plate only</option>
             <option value="order_number" {{ 'selected' if context_type == 'order_number' }}>Order number only</option>
             <option value="table" {{ 'selected' if context_type == 'table' }}>Table number only</option>
-            <option value="custom" {{ 'selected' if context_type == 'custom' }}>Custom reference only</option>
+            <option value="custom" {{ 'selected' if context_type == 'custom' }}>Custom label only</option>
           </select>
         </div>
-        <p class="muted small">Exact match only. The search is sent privately and never appears in the page address. No match? Check letter O against number 0, and letter I against number 1. <a href="/privacy">Privacy</a></p>
+        <p class="muted small">Type the full plate or reference. The search is sent privately and never appears in the page address. No match? Check letter O against number 0, and letter I against number 1. <a href="/privacy">Privacy</a></p>
         <div class="field inline">
           <label class="field-label" for="txn-period">Period</label>
           <select id="txn-period" name="period">

@@ -259,7 +259,7 @@ async def test_fr_25_presets_are_limited_to_six(client):
         f"/app/locations/{await first_location(client)}/kiosks/new", data=fields
     )
     assert response.status_code == 400
-    assert "hold 6 presets" in response.text
+    assert "hold 6 price buttons" in response.text
 
 
 async def test_fr_25_fixed_mode_needs_an_amount_and_a_label(client):
@@ -334,7 +334,7 @@ async def test_fr_25_every_change_is_audited(client, db):
     assert "kiosk.background_updated" in actions
     update = next(row for row in rows if row.action == "kiosk.settings_updated")
     assert "customer maximum" in (update.target or "")
-    assert "presets" in (update.target or "")
+    assert "price buttons" in (update.target or "")
     assert update.actor_user_id is not None
 
     page = await client.get("/app/audit")

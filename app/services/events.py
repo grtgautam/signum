@@ -176,7 +176,7 @@ KIOSK_QR_ADVICE = (
 )
 KIOSK_ADMIN_ADVICE = (
     "Check that the kiosk is active and connected to the right network. "
-    "If needed, rotate its secret or enrol it again on the kiosk page."
+    "If needed, replace its secret or add the kiosk again on the kiosk page."
 )
 NEXT_STEPS = {
     SIGNIN_FAILED: ACCOUNT_ADVICE,

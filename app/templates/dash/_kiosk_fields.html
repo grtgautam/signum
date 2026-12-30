@@ -4,10 +4,10 @@
 {% set ctx_type = values.context_type if values.context_type in ('parking_plate', 'order_number', 'table', 'custom') else 'none' %}
 {% set is_fixed = values.amount_mode == 'fixed' %}
 {% set has_presets = presets | selectattr('label') | list | length > 0 %}
-{% set ctx_labels = {'parking_plate': 'Vehicle plate', 'order_number': 'Order number', 'table': 'Table number', 'custom': 'Your own label'} %}
+{% set ctx_labels = {'parking_plate': 'Vehicle plate', 'order_number': 'Order number', 'table': 'Table number', 'custom': 'Custom label'} %}
 {% set scene_names = {'': 'Plain default background', 'cafe': 'Cafe', 'parking': 'Parking', 'library': 'Library'} %}
 
-<div class="kiosk-wizard" data-kiosk-wizard>
+<div class="kiosk-wizard" data-kiosk-wizard data-form-dirty="{{ '1' if form_dirty else '0' }}">
 <div class="kiosk-wizard-steps">
 
   {# ---------------------------------------------------------- step 1 #}
@@ -31,14 +31,14 @@
 
   {# ---------------------------------------------------------- step 2 #}
   <section class="kiosk-step" aria-labelledby="kiosk-step-2">
-    <h3 class="kiosk-step-title" id="kiosk-step-2"><span class="kiosk-step-num">2</span> What is the payment for?</h3>
-    <p class="muted small">Pick what the customer must type before the QR code appears,
+    <h3 class="kiosk-step-title" id="kiosk-step-2"><span class="kiosk-step-num">2</span> What the customer types</h3>
+    <p class="muted small">Pick what the customer types before the QR code appears,
       so staff can match the payment to the right customer or order.
-      The value is entered on the kiosk, not verified: Signum cannot check it
+      The value is typed on the kiosk, not verified: Signum cannot check it
       against your till or other system, so the words and numbers your staff
       use must match what the customer sees.
       Pick “Nothing extra” only when the payment needs no matching.</p>
-    <div class="choice-grid" role="radiogroup" aria-label="What the customer enters">
+    <div class="choice-grid" role="radiogroup" aria-label="What the customer types">
       {% for card in context_cards %}
       <label class="choice-card">
         <input type="radio" name="context_type" value="{{ card.value }}" data-context-type
@@ -50,7 +50,7 @@
     </div>
 
     <div data-context-label-wrap {{ 'hidden' if ctx_type == 'none' }}>
-      <label class="field"><span>Words shown above the box on the screen</span>
+      <label class="field"><span>Label above the entry box</span>
         <input type="text" name="context_label" value="{{ values.context_label }}" maxlength="40"
                placeholder="{{ ctx_labels.get(ctx_type, '') }}" data-context-label></label>
       <p class="muted small" data-context-note="standard" {{ 'hidden' if ctx_type in ('none', 'custom') }}>
@@ -107,7 +107,7 @@
         <input type="radio" name="amount_mode" value="customer" data-amount-mode
                {{ 'checked' if not is_fixed }}>
         <span class="choice-card-title">The customer chooses</span>
-        <span class="choice-card-example">Ready-made price buttons, typing their own
+        <span class="choice-card-example">Price buttons, typing their own
           amount, or both. Example: Printing €3.00, or any amount up to a limit.</span>
       </label>
       <label class="choice-card">
@@ -121,7 +121,7 @@
 
     <div data-mode-block="fixed" {{ 'hidden' if not is_fixed }}>
       <div class="kiosk-two-col">
-        <label class="field"><span>Price (EUR)</span>
+        <label class="field"><span>Price (€)</span>
           <input type="text" name="fixed_amount" value="{{ values.fixed_amount }}" inputmode="decimal"
                  placeholder="e.g. 3.50" maxlength="9" data-fixed-amount></label>
         <label class="field"><span>What it is for</span>
@@ -135,8 +135,8 @@
       <label class="kiosk-check">
         <input type="checkbox" name="show_presets" value="1" data-preset-toggle
                {{ 'checked' if has_presets }}>
-        <span><strong>Show ready-made price buttons</strong>
-          <span class="muted small">Up to six buttons, each with words and a price.
+        <span><strong>Show price buttons</strong>
+          <span class="muted small">Up to six price buttons, each with text and a price.
             Leave this off if the customer should only type an amount.</span></span>
       </label>
 
@@ -144,37 +144,37 @@
         <div class="preset-grid">
           {% for row in presets[:3] %}
           <div class="preset-card">
-            <label class="field"><span>Button {{ loop.index }} words</span>
+            <label class="field"><span>Price button {{ loop.index }} text</span>
               <input type="text" name="preset_label_{{ loop.index }}" value="{{ row.label }}" maxlength="60"
                      placeholder="e.g. Printing" data-preset-label></label>
-            <label class="field"><span>Price (EUR)</span>
+            <label class="field"><span>Price (€)</span>
               <input type="text" name="preset_amount_{{ loop.index }}" value="{{ row.amount }}" inputmode="decimal"
                      maxlength="9" placeholder="e.g. 3.00" data-preset-amount></label>
-            <label class="field"><span>Valid for (minutes, optional)</span>
+            <label class="field"><span>How long the payment covers (minutes, optional)</span>
               <input type="number" name="preset_duration_{{ loop.index }}" value="{{ row.duration }}"
                      min="1" max="43200" step="1" inputmode="numeric" placeholder="e.g. 60" data-preset-duration></label>
           </div>
           {% endfor %}
         </div>
         <details class="preset-more" {{ 'open' if presets[3:] | selectattr('label') | list }}>
-          <summary>Add more buttons (up to six in total)</summary>
+          <summary>Add more price buttons (up to six in total)</summary>
           <div class="preset-grid">
             {% for row in presets[3:] %}
             <div class="preset-card">
-              <label class="field"><span>Button {{ loop.index + 3 }} words</span>
+              <label class="field"><span>Price button {{ loop.index + 3 }} text</span>
                 <input type="text" name="preset_label_{{ loop.index + 3 }}" value="{{ row.label }}" maxlength="60"
                        data-preset-label></label>
-              <label class="field"><span>Price (EUR)</span>
+              <label class="field"><span>Price (€)</span>
                 <input type="text" name="preset_amount_{{ loop.index + 3 }}" value="{{ row.amount }}" inputmode="decimal"
                        maxlength="9" data-preset-amount></label>
-              <label class="field"><span>Valid for (minutes, optional)</span>
+              <label class="field"><span>How long the payment covers (minutes, optional)</span>
                 <input type="number" name="preset_duration_{{ loop.index + 3 }}" value="{{ row.duration }}"
                        min="1" max="43200" step="1" inputmode="numeric" placeholder="e.g. 60" data-preset-duration></label>
             </div>
             {% endfor %}
           </div>
         </details>
-        <p class="muted small">Leave a button empty to not show it. A button needs both words and a price.
+        <p class="muted small">Leave a price button empty to not show it. A price button needs both text and a price.
           {{ preset_note }}</p>
       </div>
 
@@ -183,15 +183,15 @@
         <input type="checkbox" name="allow_custom_amount" value="1" data-custom-toggle
                {{ 'checked' if values.allow_custom_amount }}>
         <span><strong>Let the customer type their own amount</strong>
-          <span class="muted small">On: ready-made buttons plus a typed amount, or typed amounts only.
-            Off: the customer can choose only the ready-made price buttons.</span></span>
+          <span class="muted small">On: price buttons plus a typed amount, or typed amounts only.
+            Off: the customer can choose only the price buttons.</span></span>
       </label>
 
       <div data-custom-amount-block {{ 'hidden' if not values.allow_custom_amount }}>
-        <label class="field"><span>Highest amount the customer may type (EUR, optional)</span>
+        <label class="field"><span>Highest amount the customer may type (€, optional)</span>
           <input type="text" name="max_amount" value="{{ values.max_amount }}" inputmode="decimal"
                  placeholder="e.g. 20.00" maxlength="9" aria-describedby="kiosk-max-help" data-max-amount></label>
-        <p class="muted small" id="kiosk-max-help">No limit set if left empty — the default 1000.00 EUR limit applies. Type a number to set your own cap, for example 20.00. Price buttons must not be above this limit.</p>
+        <p class="muted small" id="kiosk-max-help">No limit set if left empty — the default €1000.00 limit applies. Type a number to set your own cap, for example €20.00. Price buttons must not be above this limit.</p>
       </div>
     </div>
   </section>
@@ -201,7 +201,7 @@
     <h3 class="kiosk-step-title" id="kiosk-step-4"><span class="kiosk-step-num">4</span> Screen picture</h3>
     <p class="muted small">The background behind the payment card. Pick a picture that
       matches this place, or keep the plain default.
-      Your company logo comes from <a href="/app/settings">company settings</a>.</p>
+      Your organisation logo comes from <a href="/app/settings">organisation settings</a>.</p>
     <div class="choice-grid" role="radiogroup" aria-label="Screen background">
       {% for card in scene_cards %}
       <label class="choice-card">
@@ -227,13 +227,13 @@
     <h3 class="kiosk-step-title" id="kiosk-step-5"><span class="kiosk-step-num">5</span> Check and save</h3>
     <dl class="kiosk-review">
       <div><dt>Kiosk</dt><dd data-review="name">{{ values.name or 'Not named yet' }} · {{ location.name }}</dd></div>
-      <div><dt>Customer types</dt><dd data-review="context">
+      <div><dt>What the customer types</dt><dd data-review="context">
         {% if ctx_type == 'none' %}Nothing extra — they just pay
         {% else %}{{ values.context_label or ctx_labels[ctx_type] }}{% endif %}</dd></div>
       <div><dt>Price</dt><dd data-review="amount">
-        {% if is_fixed %}{{ values.fixed_label or 'Fixed price' }} · €{{ values.fixed_amount or '—' }}
-        {% elif has_presets %}Price buttons: {% for row in presets if row.label %}{{ row.label }} €{{ row.amount }}{% if row.duration %} · {{ row.duration }} min{% endif %}{{ '; ' if not loop.last }}{% endfor %}{% if values.allow_custom_amount %} · typed amount allowed (up to {{ values.max_amount or '1000.00' }} EUR){% endif %}
-        {% else %}The customer types the amount (up to {{ values.max_amount or '1000.00' }} EUR){% endif %}</dd></div>
+        {% if is_fixed %}{{ values.fixed_label or 'Fixed price' }} · {{ values.fixed_amount | euro_input }}
+        {% elif has_presets %}Price buttons: {% for row in presets if row.label %}{{ row.label }} {{ row.amount | euro_input }}{% if row.duration %} · covers {{ row.duration }} min{% endif %}{{ '; ' if not loop.last }}{% endfor %}{% if values.allow_custom_amount %} · typed amount allowed (up to {{ (values.max_amount | euro_input) if values.max_amount else '€1000.00' }}){% endif %}
+        {% else %}The customer types the amount (up to {{ (values.max_amount | euro_input) if values.max_amount else '€1000.00' }}){% endif %}</dd></div>
       <div><dt>Screen picture</dt><dd data-review="scene">
         {% if has_background %}Your uploaded picture{% else %}{{ scene_names[values.background_scene or ''] }}{% endif %}</dd></div>
     </dl>
@@ -248,8 +248,8 @@
 
 {# ------------------------------------------------------ live preview #}
 <aside class="kiosk-preview-wrap" aria-label="Preview of the kiosk screen">
-  <p class="card-kicker">What the customer sees</p>
-  <p class="muted small">Updates as you edit. The real kiosk screen shows one step at a time: your organisation, this location and the same EN / Lietuvių language switch. The QR box is a placeholder — no real code is drawn here.</p>
+  <p class="card-kicker">Preview — all steps shown together</p>
+  <p class="muted small">This preview shows all steps together. The real kiosk screen shows one step at a time: your organisation, this location and the same EN / Lietuvių language switch. The QR box is a placeholder — no real code is drawn here.</p>
   <div class="kiosk-preview" data-preview data-scene-preview="{{ values.background_scene or 'default' }}">
     <div class="kiosk-preview-head">
       <div>
@@ -262,7 +262,7 @@
     <p class="kiosk-preview-steps" data-preview-steps aria-hidden="true">{% if ctx_type == 'none' %}1 {{ 'Confirm' if is_fixed else 'Amount' }} · 2 Scan · 3 Done{% else %}1 Details · 2 {{ 'Confirm' if is_fixed else 'Amount' }} · 3 Scan · 4 Done{% endif %}</p>
     <div class="kiosk-preview-card">
       <p class="kiosk-preview-eyebrow">Pay here</p>
-      <p class="kiosk-preview-question" data-preview-question>{% if ctx_type != 'none' %}Enter {{ values.context_label or ctx_labels.get(ctx_type, 'details') }} first{% elif is_fixed %}Check the amount{% elif has_presets %}Choose amount{% else %}Enter amount{% endif %}</p>
+      <p class="kiosk-preview-question" data-preview-question>{% if ctx_type != 'none' %}Enter your {{ (values.context_label or ctx_labels.get(ctx_type, 'details')) | lower }}{% elif is_fixed %}Check the amount{% elif has_presets %}Choose amount{% else %}Enter amount{% endif %}</p>
       <p class="kiosk-preview-context" data-preview-context {{ 'hidden' if ctx_type == 'none' }}>
         <span data-preview-context-label>{{ values.context_label or ctx_labels.get(ctx_type, '') }}</span>
         <span class="kiosk-preview-input" data-preview-context-example>{% if ctx_type == 'parking_plate' %}ABC 123{% elif ctx_type == 'order_number' %}0042{% elif ctx_type == 'table' %}7{% elif ctx_type == 'custom' %}{{ 'P-042' if 'print' in ((values.context_label or '')|lower) else 'A-12' }}{% endif %}</span>
@@ -279,10 +279,10 @@
 
 <div class="kiosk-save-bar">
   <div>
-    <p class="kiosk-save-state" data-save-state role="status">
-      {% if kiosk %}Saved — no changes yet.{% else %}Not created yet.{% endif %}</p>
+    <p class="kiosk-save-state{{ ' is-unsaved' if form_dirty }}" data-save-state role="status">
+      {% if kiosk and form_dirty %}Unsaved changes — fix the error, then save.{% elif kiosk %}All changes saved{% else %}Not created yet.{% endif %}</p>
     <p class="kiosk-save-summary" data-save-summary aria-live="polite"></p>
   </div>
-  <button class="btn btn-primary" type="submit" data-save-button>
+  <button class="btn btn-primary" type="submit" data-save-button {{ 'disabled' if kiosk and not form_dirty }}>
     {% if kiosk %}Save{% else %}Create{% endif %}</button>
 </div>

@@ -13,7 +13,7 @@
 {% if rows %}
 <div class="card table-card">
   <div class="table-card-head">
-    <h2 class="h3">Devices <span class="muted small">· {{ rows | length }} in total · {{ health.active }} active · {{ health.stale }} stale · {{ health.not_connected }} not connected yet · {{ health.attention }} need a look</span></h2>
+    <h2 class="h3">Devices <span class="muted small">· {{ rows | length }} in total · {{ health.active }} active ({{ health.live_now }} live now) · {{ health.stale }} stale · {{ health.not_connected }} not connected yet · Needs attention: {{ health.attention }}</span></h2>
     {% if locations and can_manage %}
     <nav class="inline-actions" aria-label="Create a kiosk at a location">
       {% for loc in locations %}<a class="btn btn-primary btn-sm" href="/app/locations/{{ loc.id }}/kiosks/new">Create at {{ loc.name }}</a>{% endfor %}
@@ -22,15 +22,14 @@
   </div>
   <div class="cfg-table-wrap">
   <table class="table">
-    <thead><tr><th scope="col">Kiosk</th><th scope="col">Location</th><th scope="col">Status</th><th scope="col">Last code</th>{% if needs %}<th scope="col">Inspection</th>{% endif %}<th scope="col">Action</th></tr></thead>
+    <thead><tr><th scope="col">Kiosk</th><th scope="col">Location</th><th scope="col">Status</th><th scope="col">Last seen</th>{% if needs %}<th scope="col">Inspection</th>{% endif %}<th scope="col">Action</th></tr></thead>
     <tbody>
     {% for kiosk in rows %}
-      {% set last = last_codes.get(kiosk.id) %}
       <tr class="row-link" data-row-href="/app/kiosks/{{ kiosk.id }}">
         <td data-label="Kiosk"><a href="/app/kiosks/{{ kiosk.id }}">{{ kiosk.name }}</a></td>
         <td data-label="Location">{{ names.get(kiosk.location_id, '—') }}</td>
         <td data-label="Status"><span class="badge {{ kiosk_status_badge(kiosk, now) }}">{{ kiosk_status_label(kiosk, now) }}</span></td>
-        <td class="stamp" data-label="Last code">{% if last %}{{ last | local_time }}{% if (now - last).total_seconds() <= 300 %} <span class="badge badge-ok">online</span>{% endif %}{% else %}<span class="muted small">no code yet</span>{% endif %}</td>
+        <td class="stamp" data-label="Last seen">{% if kiosk.last_seen_at %}{{ kiosk.last_seen_at | local_time }}{% else %}<span class="muted small">Never connected</span>{% endif %}</td>
         {% if needs %}<td data-label="Inspection">{% if marks.get(kiosk.id, {}).get('needs_inspection') %}<span class="badge badge-warn">needs inspection</span>{% else %}—{% endif %}</td>{% endif %}
         <td data-label="Action"><a class="btn btn-quiet btn-sm" href="/app/kiosks/{{ kiosk.id }}">Open</a></td>
       </tr>
@@ -39,7 +38,7 @@
   </table>
   </div>
   <div class="table-card-foot">
-    <p class="muted small"><strong>Status:</strong> Stale means no contact from the kiosk for 7 days or more. <strong>Need a look</strong> counts kiosks that are stale, not connected yet, or marked for inspection. Counts match Overview and Organisation settings.</p>
+    <p class="muted small"><strong>Status:</strong> {{ kiosk_status_help }} <strong>Needs attention</strong> counts kiosks that are stale, not connected yet, or marked for inspection. Counts match Overview and Organisation settings.</p>
     {% if locations and can_manage %}<p class="muted small">Choose the location first — the new kiosk secret is shown once.</p>{% endif %}
   </div>
 </div>

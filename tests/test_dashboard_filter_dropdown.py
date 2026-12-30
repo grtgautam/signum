@@ -35,7 +35,7 @@ async def test_security_events_dropdown_lists_all_types_and_filters(client):
     assert page.status_code == 200
     assert 'id="events-type" name="type"' in page.text
     assert 'class="field-label" for="events-type"' in page.text
-    assert "/static/ui.js?v=4" in page.text
+    assert "/static/ui.js?v=5" in page.text
     for key, label in events.LABELS.items():
         assert f'value="{key}"' in page.text, key
         assert label in page.text, label
@@ -95,7 +95,7 @@ async def test_all_dashboard_filters_use_the_shared_dropdown(client):
     txn_page = await client.get("/app/transactions")
 
     for page in (events_page, audit_page, txn_page):
-        assert "/static/ui.js?v=4" in page.text
+        assert "/static/ui.js?v=5" in page.text
         assert "Times are shown in Vilnius time (Europe/Vilnius)." in page.text
     # Security events and Transactions share the header Location dropdown.
     for page in (events_page, txn_page):

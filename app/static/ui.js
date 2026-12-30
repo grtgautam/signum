@@ -467,4 +467,48 @@
     updateNote();
     var redirectTimer = setInterval(updateNote, 1000);
   }
+
+  /* Organisation logo upload: no file chosen yet means Save logo is off. */
+  Array.prototype.forEach.call(document.querySelectorAll("form[data-logo-form]"), function (form) {
+    var input = form.querySelector('input[type="file"]');
+    var button = form.querySelector("[data-logo-submit]");
+    if (!input || !button) return;
+    var sync = function () { button.disabled = !(input.files && input.files.length); };
+    input.addEventListener("change", sync);
+    sync();
+  });
+
+  /* Close organisation: enable the button only when the name matches exactly. */
+  Array.prototype.forEach.call(document.querySelectorAll("form[data-close-form]"), function (form) {
+    var input = form.querySelector("[data-close-input]");
+    var button = form.querySelector("[data-close-submit]");
+    var wanted = form.getAttribute("data-org-name") || "";
+    if (!input || !button) return;
+    var sync = function () { button.disabled = input.value !== wanted; };
+    input.addEventListener("input", sync);
+    input.addEventListener("change", sync);
+    sync();
+  });
+
+  /* Change password: enable only when the fields are valid and the new pair matches. */
+  Array.prototype.forEach.call(document.querySelectorAll("form[data-password-form]"), function (form) {
+    var current = form.querySelector("[data-password-current]");
+    var next = form.querySelector("[data-password-new]");
+    var again = form.querySelector("[data-password-again]");
+    var button = form.querySelector("[data-password-submit]");
+    if (!current || !next || !again || !button) return;
+    var strong = function (value) {
+      return value.length >= 12 && /\p{Lu}/u.test(value) && /\p{Ll}/u.test(value) &&
+        /\p{Nd}/u.test(value) && /[^\p{L}\p{N}\s]/u.test(value);
+    };
+    var sync = function () {
+      button.disabled = !(current.value && strong(next.value) &&
+        again.value === next.value && strong(again.value));
+    };
+    [current, next, again].forEach(function (input) {
+      input.addEventListener("input", sync);
+      input.addEventListener("change", sync);
+    });
+    sync();
+  });
 })();

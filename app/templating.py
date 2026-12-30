@@ -1,5 +1,6 @@
 """Jinja environment and the small formatting filters the mockups use."""
 
+import re
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -34,9 +35,32 @@ def form_page(request, template: str, context: dict, *, status_code: int = 200):
 
 
 def money(amount_minor: int, currency: str = "EUR") -> str:
-    """5.00 EUR, with a space and no symbol, as in the figures."""
+    """€2.00 (or 2.00 USD for another currency)."""
     whole, cents = divmod(int(amount_minor), 100)
-    return f"{whole}.{cents:02d} {currency}"
+    amount = f"{whole}.{cents:02d}"
+    if (currency or "EUR").upper() == "EUR":
+        return f"€{amount}"
+    return f"{amount} {currency}"
+
+
+_AMOUNT_INPUT = re.compile(r"^\d{1,6}([.,]\d{1,2})?$")
+
+
+def euro_input(value) -> str:
+    """A typed amount as €2.00; empty or invalid becomes €—."""
+    if value is None:
+        return "€—"
+    text = str(value).strip()
+    if not text or not _AMOUNT_INPUT.fullmatch(text):
+        return "€—"
+    whole, _, cents = text.replace(",", ".").partition(".")
+    minor = int(whole) * 100 + int((cents + "00")[:2])
+    return f"€{minor // 100}.{minor % 100:02d}"
+
+
+def kiosk_is_live(kiosk, now: datetime | None = None) -> bool:
+    """True when the kiosk contacted Signum in the last 3 minutes."""
+    return kiosks.is_live(kiosk, now)
 
 
 def local_time(value: datetime | None) -> str:
@@ -82,6 +106,7 @@ def display_name(value: str | None) -> str:
 
 
 templates.env.filters["money"] = money
+templates.env.filters["euro_input"] = euro_input
 templates.env.filters["local_time"] = local_time
 templates.env.filters["local_datetime"] = local_datetime
 templates.env.filters["clock"] = clock
@@ -95,3 +120,5 @@ templates.env.filters["context_pay_wording"] = kiosk_context.pay_wording
 templates.env.globals["kiosk_status_key"] = kiosks.status_key
 templates.env.globals["kiosk_status_label"] = kiosks.status_label
 templates.env.globals["kiosk_status_badge"] = kiosks.status_badge
+templates.env.globals["kiosk_status_help"] = kiosks.STATUS_HELP
+templates.env.globals["kiosk_is_live"] = kiosk_is_live

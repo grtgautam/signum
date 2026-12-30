@@ -75,11 +75,11 @@
       <h2 class="h3">Kiosk details</h2>
       <dl class="kiosk-facts">
         <div><dt>Last seen</dt><dd>{{ kiosk.last_seen_at | local_time }}</dd></div>
-        <div><dt>Enrolled</dt><dd>{{ kiosk.created_at | local_time }}</dd></div>
-        {% if kiosk.revoked_at %}<div><dt>Revoked</dt><dd>{{ kiosk.revoked_at | local_time }}</dd></div>{% endif %}
+        <div><dt>Connected since</dt><dd>{{ kiosk.created_at | local_time }}</dd></div>
+        {% if kiosk.revoked_at %}<div><dt>Disconnected</dt><dd>{{ kiosk.revoked_at | local_time }}</dd></div>{% endif %}
       </dl>
       <details class="cfg-details">
-        <summary>Connect details</summary>
+        <summary>Connection details</summary>
         <p class="muted small">Kiosk ID <code>{{ kiosk.id }}</code></p>
         <p class="copy-line">
           <code>{{ settings.app_base_url.rstrip('/') }}/kiosk</code>
@@ -99,16 +99,16 @@
           <div><dt>Amount</dt><dd>{{ kiosk.fixed_amount_minor | money('EUR') }}</dd></div>
           <div><dt>Service</dt><dd>{{ kiosk.fixed_label or '—' }}</dd></div>
         {% else %}
-          <div><dt>Mode</dt><dd>{% if kiosk.amount_presets and not kiosk.allow_custom_amount %}Ready-made price buttons only{% else %}The customer picks the amount{% endif %}</dd></div>
+          <div><dt>Mode</dt><dd>{% if kiosk.amount_presets and not kiosk.allow_custom_amount %}Price buttons only{% else %}The customer picks the amount{% endif %}</dd></div>
           <div><dt>Typed amount</dt><dd>{% if kiosk.allow_custom_amount %}Allowed{% else %}Not allowed{% endif %}</dd></div>
           {% if kiosk.allow_custom_amount %}<div><dt>Maximum</dt><dd>{{ (kiosk.max_amount_minor | money('EUR')) if kiosk.max_amount_minor else ((default_max_minor | money('EUR')) ~ ' (default)') }}</dd></div>{% endif %}
-          <div><dt>Presets</dt><dd>
+          <div><dt>Price buttons</dt><dd>
             {% if kiosk.amount_presets %}
-              {% for preset in kiosk.amount_presets %}{{ preset.label }} · {{ preset.amount_minor | money('EUR') }}{% if preset.duration_minutes %} · valid {{ preset.duration_minutes }} min{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}
+              {% for preset in kiosk.amount_presets %}{{ preset.label }} · {{ preset.amount_minor | money('EUR') }}{% if preset.duration_minutes %} · covers {{ preset.duration_minutes }} min{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}
             {% else %}None — the customer types an amount{% endif %}
           </dd></div>
         {% endif %}
-        <div><dt>Customer enters</dt><dd>{% if kiosk.context_type and kiosk.context_type != 'none' %}{{ kiosk.context_label }}{% if not settings.feature_kiosk_context %} (paused: FEATURE_KIOSK_CONTEXT is off){% endif %}{% else %}Nothing extra{% endif %}</dd></div>
+        <div><dt>What the customer types</dt><dd>{% if kiosk.context_type and kiosk.context_type != 'none' %}{{ kiosk.context_label }}{% if not settings.feature_kiosk_context %} (paused: FEATURE_KIOSK_CONTEXT is off){% endif %}{% else %}Nothing extra{% endif %}</dd></div>
         <div><dt>Screen picture</dt><dd>{% if kiosk.background_image %}Your uploaded picture{% elif kiosk.background_scene %}{{ scene_labels.get(kiosk.background_scene, kiosk.background_scene) }} scene{% else %}The default scene{% endif %}</dd></div>
       </dl>
     </div>
@@ -118,39 +118,41 @@
       <h2 class="h3">Actions</h2>
       <div class="action-stack">
         {% if kiosk.status == 'active' %}
-        <form method="post" action="/app/kiosks/{{ kiosk.id }}/disable">
+        <form method="post" action="/app/kiosks/{{ kiosk.id }}/disable"
+              data-confirm="Pause this kiosk? It stops issuing codes at once. It keeps its secret, settings and history, and you can resume it here.">
           <input type="hidden" name="csrf" value="{{ csrf }}">
-          <button class="btn btn-secondary" type="submit">Disable</button>
+          <button class="btn btn-secondary" type="submit">Pause kiosk</button>
         </form>
         {% elif kiosk.status == 'disabled' %}
-        <form method="post" action="/app/kiosks/{{ kiosk.id }}/enable">
+        <form method="post" action="/app/kiosks/{{ kiosk.id }}/enable"
+              data-confirm="Resume this kiosk? It can issue codes again with its existing secret and settings.">
           <input type="hidden" name="csrf" value="{{ csrf }}">
-          <button class="btn btn-primary" type="submit">Enable again</button>
+          <button class="btn btn-primary" type="submit">Resume kiosk</button>
         </form>
         {% endif %}
         <form method="post" action="/app/kiosks/{{ kiosk.id }}/rotate"
-              data-confirm="Rotate the secret? The secret in the kiosk stops working at once, and the new one is shown only once.">
+              data-confirm="Replace the kiosk secret? The old secret stops working at once. The kiosk cannot issue codes until it is reconnected with the new secret, which is shown only once.">
           <input type="hidden" name="csrf" value="{{ csrf }}">
-          <button class="btn btn-secondary" type="submit">Rotate secret</button>
+          <button class="btn btn-secondary" type="submit">Replace kiosk secret</button>
         </form>
         <form method="post" action="/app/kiosks/{{ kiosk.id }}/revoke"
-              data-confirm="Revoke this kiosk? Codes already issued stop working and this cannot be undone.">
+              data-confirm="Disconnect this kiosk permanently? Codes already issued stop working, the kiosk cannot be used again, and this cannot be undone.">
           <input type="hidden" name="csrf" value="{{ csrf }}">
-          <button class="btn btn-danger" type="submit">Revoke</button>
+          <button class="btn btn-danger" type="submit">Disconnect kiosk permanently</button>
         </form>
       </div>
       <details class="cfg-details">
         <summary>What each action does</summary>
-        <p class="muted small">A disabled kiosk can be enabled again here; it keeps its secret, settings and history. Rotate replaces the secret at once. Revoke is final and cannot be undone.</p>
+        <p class="muted small">Pause kiosk stops codes until you resume it; it keeps its secret, settings and history. Replace kiosk secret changes the secret at once, and the kiosk must reconnect with the new secret shown once. Disconnect kiosk permanently is final and cannot be undone.</p>
       </details>
     </div>
     {% elif kiosk.status == 'revoked' %}
     <div class="card">
       <h2 class="h3">Actions</h2>
-      <p class="muted small">This kiosk is revoked. Revoking is final: it cannot be enabled again. Enrol a new kiosk to replace it.</p>
+      <p class="muted small">This kiosk is disconnected permanently. This cannot be undone. Add a new kiosk to replace it.</p>
     </div>
     {% endif %}
   </aside>
 </div>
-<script src="/static/kiosk_settings.js?v=10"></script>
+<script src="/static/kiosk_settings.js?v=11"></script>
 {% endblock %}

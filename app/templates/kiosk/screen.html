@@ -87,7 +87,7 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
                 {% if lang == 'lt' %}Grįžti prie sumų{% else %}Back to the amounts{% endif %}
               </button>
-              <p class="kiosk-keypad-display" id="keypad-amount" aria-live="polite">0.00 EUR</p>
+              <p class="kiosk-keypad-display" id="keypad-amount" aria-live="polite">€0.00</p>
               <p class="kiosk-keypad-hint" id="keypad-hint"></p>
               <div class="kiosk-keys">
                 <button type="button" data-key="1">1</button>
@@ -195,5 +195,5 @@
     </section>
   </div>
 </main>
-<script src="/static/kiosk.js?v=28"></script>
+<script src="/static/kiosk.js?v=29"></script>
 {% endblock %}

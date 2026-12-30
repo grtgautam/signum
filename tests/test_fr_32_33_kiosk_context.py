@@ -266,7 +266,7 @@ async def test_fr_32_custom_context_needs_a_label_then_works(client, db):
 
     refused = await save_context(client, kiosk_id, "custom", "")
     assert refused.status_code == 400
-    assert "needs a label" in refused.text
+    assert "A custom label is needed" in refused.text
 
     assert (await save_context(client, kiosk_id, "custom", "Locker number")).status_code == 303
     issued = await issue_raw(client, kiosk_id, secret, description="Locker",
@@ -569,7 +569,7 @@ async def test_fr_32_revoked_kiosk_settings_are_rejected_and_audited(client, db)
               "context_type": "parking_plate", "context_label": ""},
     )
     assert refused.status_code == 400, refused.text
-    assert "revoked kiosk cannot be changed" in refused.text
+    assert "disconnected kiosk cannot be changed" in refused.text
     db.expire_all()
     kiosk = await db.get(Kiosk, kiosk_id)
     assert kiosk.context_type == "order_number"

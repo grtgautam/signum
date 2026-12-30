@@ -78,7 +78,7 @@ async def test_preset_only_kiosk_config_api_and_page(client, db):
     assert [preset["amount_minor"] for preset in body["presets"]] == [300, 600]
 
     page = await client.get(f"/app/kiosks/{kiosk_id}")
-    assert "Ready-made price buttons only" in page.text
+    assert "Price buttons only" in page.text
     assert "Not allowed" in page.text
     assert 'name="allow_custom_amount" value="0"' in page.text
     checkbox = re.search(r"<input[^>]*data-custom-toggle[^>]*>", page.text).group(0)
@@ -133,7 +133,7 @@ async def test_preset_only_rejects_tampered_custom_amount_without_qr(client):
         bad = await issue(client, kiosk_id, secret, amount, "Tampered custom amount")
         assert bad.status_code == 409, (amount, bad.text)
         error = bad.json()["error"]
-        assert "preset amounts" in error
+        assert "amounts shown" in error
         assert "staff" not in error.lower()
         assert await request_count() == before
 

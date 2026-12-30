@@ -20,14 +20,21 @@ MAX_AMOUNT_MINOR = 99_999_999
 # absurd payment code, while still covering normal counter prices.
 DEFAULT_MAX_AMOUNT_MINOR = 100_000
 MAX_PRESETS = 6
+LIVE_AFTER = timedelta(minutes=3)
 STALE_AFTER = timedelta(days=7)
 STATUS_LABELS = {
     "active": "Active",
     "stale": "Stale",
     "not_connected": "Not connected yet",
-    "disabled": "Disabled",
-    "revoked": "Revoked",
+    "disabled": "Paused",
+    "revoked": "Disconnected",
 }
+STATUS_HELP = (
+    "Live now = contact in the last 3 minutes. "
+    "Active = contact in the last 7 days. "
+    "Stale = no contact for 7 days or more. "
+    "Not connected yet = never connected."
+)
 STATUS_BADGES = {
     "active": "badge-ok",
     "stale": "badge-warn",
@@ -73,38 +80,61 @@ def status_key(kiosk, now: datetime | None = None) -> str:
         return kiosk.status
     if kiosk.last_seen_at is None:
         return "not_connected"
-    if now is not None:
-        seen = kiosk.last_seen_at
-        if now.tzinfo is None and seen.tzinfo is not None:
-            now = now.replace(tzinfo=timezone.utc)
-        elif now.tzinfo is not None and seen.tzinfo is None:
-            seen = seen.replace(tzinfo=timezone.utc)
-        if now - seen >= STALE_AFTER:
-            return "stale"
+    if now is None:
+        now = datetime.now(timezone.utc)
+    seen = kiosk.last_seen_at
+    if now.tzinfo is None and seen.tzinfo is not None:
+        now = now.replace(tzinfo=timezone.utc)
+    elif now.tzinfo is not None and seen.tzinfo is None:
+        seen = seen.replace(tzinfo=timezone.utc)
+    if now - seen >= STALE_AFTER:
+        return "stale"
     return "active"
 
 
+def is_live(kiosk, now: datetime | None = None) -> bool:
+    """True when an active kiosk contacted Signum in the last 3 minutes."""
+    if kiosk.status != "active" or kiosk.last_seen_at is None:
+        return False
+    if now is None:
+        now = datetime.now(timezone.utc)
+    seen = kiosk.last_seen_at
+    if now.tzinfo is None and seen.tzinfo is not None:
+        now = now.replace(tzinfo=timezone.utc)
+    elif now.tzinfo is not None and seen.tzinfo is None:
+        seen = seen.replace(tzinfo=timezone.utc)
+    return timedelta(0) <= now - seen <= LIVE_AFTER
+
+
 def status_label(kiosk, now: datetime | None = None) -> str:
+    if is_live(kiosk, now):
+        return "Live now"
     return STATUS_LABELS.get(status_key(kiosk, now), kiosk.status.capitalize())
 
 
 def status_badge(kiosk, now: datetime | None = None) -> str:
+    if is_live(kiosk, now):
+        return "badge-ok"
     return STATUS_BADGES.get(status_key(kiosk, now), "badge-muted")
 
 
 def health_counts(kiosk_rows, marked, now: datetime | None = None) -> dict:
     """Shared counts across Overview, Kiosks and Organisation settings.
 
-    ``attention`` is the number of kiosks needing a look: stale, not
+    ``attention`` is the number of kiosks that need attention: stale, not
     connected yet, or marked for inspection (each kiosk counted once).
+    ``live_now`` is the number of active kiosks seen in the last 3 minutes.
     """
     if now is None:
         now = datetime.now(timezone.utc)
-    counts = {"active": 0, "stale": 0, "not_connected": 0, "disabled": 0, "revoked": 0}
+    counts = {"active": 0, "stale": 0, "not_connected": 0, "disabled": 0,
+              "revoked": 0, "live_now": 0}
     attention_ids = set()
     for kiosk in kiosk_rows:
         key = status_key(kiosk, now)
         counts[key] = counts.get(key, 0) + 1
+        if is_live(kiosk, now):
+            counts["live_now"] += 1
         if key in {"stale", "not_connected"}:
             attention_ids.add(kiosk.id)
     marked_ids = {k.id for k in marked}
@@ -157,38 +187,33 @@ def parse_amount(text: str | None, *, what: str = "amount") -> int | None:
 
 
 def parse_preset_duration(value, *, index: int) -> int | None:
-    """Optional preset validity in whole minutes, 1 to 43200.
+    """Optional price-button validity in whole minutes, 1 to 43200.
 
-    Empty means the preset carries no duration at all (and no
+    Empty means the button carries no cover time at all (and no
     ``duration_minutes`` key is stored). Anything that is not a plain
     whole number in range is a form error, never silently dropped:
     a mistyped duration would otherwise turn a timed parking tariff
     into an untimed payment staff cannot check.
     """
+    message = (
+        f"Price button {index + 1}: how long the payment covers must be "
+        f"whole minutes, 1 to {MAX_PRESET_DURATION_MINUTES}, or empty."
+    )
     if value is None:
         return None
     if isinstance(value, bool):
-        raise KioskError(
-            f"Preset {index + 1} duration must be whole minutes, "
-            f"1 to {MAX_PRESET_DURATION_MINUTES}, or empty."
-        )
+        raise KioskError(message)
     if isinstance(value, int):
         minutes = value
     else:
-        raw = _form_text(value, "preset duration").strip()
+        raw = _form_text(value, "price button cover time").strip()
         if not raw:
             return None
         if not re.fullmatch(r"[0-9]+", raw):
-            raise KioskError(
-                f"Preset {index + 1} duration must be whole minutes, "
-                f"1 to {MAX_PRESET_DURATION_MINUTES}, or empty."
-            )
+            raise KioskError(message)
         minutes = int(raw)
     if not 1 <= minutes <= MAX_PRESET_DURATION_MINUTES:
-        raise KioskError(
-            f"Preset {index + 1} duration must be whole minutes, "
-            f"1 to {MAX_PRESET_DURATION_MINUTES}, or empty."
-        )
+        raise KioskError(message)
     return minutes
 
 
@@ -199,7 +224,7 @@ def parse_amount_settings(
     preset_labels: list[str] | None = None, preset_amounts: list[str] | None = None,
     preset_durations: list | None = None,
 ) -> AmountSettings:
-    # Validate the amount and preset form and return clean settings.
+    # Validate the amount and price-button form and return clean settings.
     mode = (_form_text(amount_mode, "amount mode") or "customer").strip().lower()
     if mode not in MODES:
         raise KioskError("Choose a fixed amount or an amount the customer picks.")
@@ -229,30 +254,30 @@ def parse_amount_settings(
         seen_labels: dict[str, int] = {}
         for index in range(max(len(labels), len(amounts), len(durations))):
             name = _form_text(
-                labels[index] if index < len(labels) else "", "preset label"
+                labels[index] if index < len(labels) else "", "price button text"
             ).strip()[:60]
             value = amounts[index] if index < len(amounts) else ""
             duration = parse_preset_duration(
                 durations[index] if index < len(durations) else None, index=index
             )
-            if not name and not _form_text(value, "preset amount").strip() \
+            if not name and not _form_text(value, "price button amount").strip() \
                     and duration is None:
                 continue
             if not name:
-                raise KioskError(f"Preset {index + 1} needs a label.")
-            preset_minor = parse_amount(value, what=f"amount of preset {index + 1}")
+                raise KioskError(f"Price button {index + 1} needs text.")
+            preset_minor = parse_amount(value, what=f"price button {index + 1} price")
             if preset_minor is None:
-                raise KioskError(f"Preset {index + 1} needs an amount.")
+                raise KioskError(f"Price button {index + 1} needs a price.")
             if ceiling is not None and preset_minor > ceiling:
-                raise KioskError(f"Preset {index + 1} is above the maximum amount.")
-            # Labels identify the ready-made buttons on the kiosk screen,
-            # so two buttons with the same words (whatever their price)
-            # would be ambiguous. Refuse duplicate labels outright.
+                raise KioskError(f"Price button {index + 1} is above the maximum amount.")
+            # Texts identify the price buttons on the kiosk screen, so two
+            # buttons with the same words (whatever their price) would be
+            # ambiguous. Refuse duplicate text outright.
             name_key = name.casefold()
             if name_key in seen_labels:
                 raise KioskError(
-                    f"Preset {index + 1} uses the same label as preset "
-                    f"{seen_labels[name_key]}. Each preset needs a different label."
+                    f"Price button {index + 1} uses the same text as price button "
+                    f"{seen_labels[name_key]}. Each price button needs different text."
                 )
             seen_labels[name_key] = index + 1
             preset = {"label": name, "amount_minor": preset_minor}
@@ -260,7 +285,7 @@ def parse_amount_settings(
                 preset["duration_minutes"] = duration
             presets.append(preset)
         if len(presets) > MAX_PRESETS:
-            raise KioskError(f"A kiosk can hold {MAX_PRESETS} presets.")
+            raise KioskError(f"A kiosk can hold {MAX_PRESETS} price buttons.")
         if not allow_custom and not presets:
             raise KioskError(
                 "Add at least one price button, or let the customer type their own amount."
@@ -287,7 +312,7 @@ def apply_amount_settings(kiosk: Kiosk, values: AmountSettings) -> list[str]:
     if current_allow != values.allow_custom_amount:
         changed.append("typed custom amount")
     if list(kiosk.amount_presets or []) != values.presets:
-        changed.append(f"presets ({len(values.presets)})")
+        changed.append(f"price buttons ({len(values.presets)})")
     if not changed:
         return changed
     kiosk.amount_mode = values.amount_mode
@@ -413,7 +438,7 @@ async def rotate_secret(session: AsyncSession, ctx: Ctx, kiosk_id: str) -> tuple
     """
     kiosk = await access.get_kiosk(session, ctx, kiosk_id)
     if kiosk.status == "revoked":
-        raise KioskError("A revoked kiosk cannot be changed.")
+        raise KioskError("A disconnected kiosk cannot be changed.")
     secret = keys.new_kiosk_secret()
     kiosk.secret_hash = keys.kiosk_secret_hash(secret)
     await audit.write(session, organisation_id=ctx.org_id, actor_user_id=ctx.user.id,
@@ -433,7 +458,7 @@ async def set_status(session: AsyncSession, ctx: Ctx, kiosk_id: str, status: str
         raise KioskError("Unknown kiosk status.")
     kiosk = await access.get_kiosk(session, ctx, kiosk_id)
     if kiosk.status == "revoked":
-        raise KioskError("A revoked kiosk cannot be changed.")
+        raise KioskError("A disconnected kiosk cannot be changed.")
     if kiosk.status == status:
         raise KioskError(f"This kiosk is already {status}.")
     kiosk.status = status

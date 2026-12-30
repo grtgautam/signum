@@ -13,7 +13,7 @@
         <div><dt>Amount</dt><dd>{{ request_row.amount_minor | money(request_row.currency) }}</dd></div>
         <div><dt>Status</dt><dd>{{ request_row.status }}</dd></div>
         {% if request_row.description %}<div><dt>Description</dt><dd>{{ request_row.description }}</dd></div>{% endif %}
-        {% if request_row.context_value %}<div><dt>{{ request_row.context_label }}</dt><dd>{{ request_row | context_value }} <span class="muted small">(entered on the kiosk, not verified)</span></dd></div>{% endif %}
+        {% if request_row.context_value %}<div><dt>{{ request_row.context_label }}</dt><dd>{{ request_row | context_value }} <span class="muted small">(typed on the kiosk, not verified)</span></dd></div>{% endif %}
         <div><dt>Reference</dt><dd>
           <p class="copy-line"><code>{{ request_row.ref }}</code>
             <button class="btn btn-quiet btn-sm" type="button" data-copy="{{ request_row.ref }}">Copy payment reference</button></p>
@@ -26,7 +26,7 @@
           <div><dt>Receipt / gateway reference</dt><dd>
             <p class="copy-line"><code>{{ transaction.reference }}</code>
               <button class="btn btn-quiet btn-sm" type="button" data-copy="{{ transaction.reference }}">Copy gateway reference</button></p>
-            <span class="muted small">This is the reference on the customer's receipt. Either reference finds this payment in the transactions search.</span>
+            <span class="muted small">This is the reference on the customer's receipt. Either payment reference finds this payment in the transactions search.</span>
           </dd></div>
           {% endif %}
           <div><dt>Request ID</dt><dd><code>{{ request_row.id }}</code></dd></div>
@@ -74,7 +74,7 @@
         </tbody>
       </table>
       </div>
-      <p class="table-card-foot muted small">The same {{ request_row.context_label | lower }} can be paid more than once — for example two people splitting one bill — and the value was entered on the kiosk, not verified. Check the location, kiosk, amount and time before calling one of these a duplicate. For a plate, also check look-alikes: letter O against number 0, letter I against number 1.</p>
+      <p class="table-card-foot muted small">The same {{ request_row.context_label | lower }} can be paid more than once — for example two people splitting one bill — and the value was typed on the kiosk, not verified. Check the location, kiosk, amount and time before calling one of these a duplicate. For a plate, also check look-alikes: letter O against number 0, letter I against number 1.</p>
       {% else %}
       <p class="empty muted">No other payments for this {{ request_row.context_label | lower }} in your scope.</p>
       {% endif %}

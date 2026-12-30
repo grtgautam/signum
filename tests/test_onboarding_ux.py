@@ -278,7 +278,7 @@ async def test_owner_plan_usage_mirror_is_honest(client):
     for needle in ("Plan and usage", "Free", "proposal only",
                    "simulated, not billed", "not enforced",
                    "Estimated monthly price (proposal, simulated, not billed)",
-                   "Active locations (billable)",
+                   "Active locations (in your estimate)",
                    "Only the operator can change the plan label"):
         assert needle in page.text, needle
     assert "Codes this month" not in page.text
@@ -297,6 +297,9 @@ async def test_kiosk_edit_error_preserves_typed_values_and_preview_header(client
     for needle in (        "data-preview-org", "Evertas, UAB", "✓ EN", "Lietuvių",
                    "Enter amount", "data-save-summary"):
         assert needle in page.text, needle
+    assert 'data-form-dirty="0"' in page.text
+    assert "All changes saved" in page.text
+    assert "disabled" in re.search(r"<button[^>]*data-save-button[^>]*>", page.text).group(0)
 
     refused = await client.post(
         f"/app/kiosks/{kiosk_id}/settings",
@@ -316,6 +319,10 @@ async def test_kiosk_edit_error_preserves_typed_values_and_preview_header(client
     assert 'value="Locker no"' in refused.text
     assert re.search(r'name="context_type" value="custom"[^>]*checked', refused.text)
     assert re.search(r'name="background_scene" value="cafe"[^>]*checked', refused.text)
+    assert 'data-form-dirty="1"' in refused.text
+    assert "All changes saved" not in refused.text
+    assert "Unsaved changes" in refused.text
+    assert "disabled" not in re.search(r"<button[^>]*data-save-button[^>]*>", refused.text).group(0)
 
 
 async def test_kiosk_secret_screen_after_enrol_has_tools_and_gate(client):

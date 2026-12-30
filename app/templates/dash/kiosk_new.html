@@ -11,8 +11,8 @@
   <div>
     {% if secret %}
     <div class="card" id="kiosk-secret-card">
-      <h2 class="h3">Kiosk {{ kiosk.name }} is enrolled</h2>
-      <p class="muted">This secret is shown once. Copy it to the kiosk now; it cannot be shown again. If you lose it, rotate the secret on the kiosk page and the old one stops working at once.</p>
+      <h2 class="h3">Kiosk {{ kiosk.name }} is ready</h2>
+      <p class="muted">This secret is shown once. Copy it to the kiosk now; it cannot be shown again. If you lose it, replace the kiosk secret on the kiosk page and the old one stops working at once.</p>
       <div class="secret-block" id="kiosk-secret-block">
         <dl class="facts">
           <div><dt>Kiosk ID</dt><dd><code>{{ kiosk.id }}</code></dd></div>
@@ -51,7 +51,7 @@
 
       {% include "dash/_kiosk_fields.html" %}
     </form>
-    <script src="/static/kiosk_settings.js?v=10"></script>
+    <script src="/static/kiosk_settings.js?v=11"></script>
     {% endif %}
   </div>
 

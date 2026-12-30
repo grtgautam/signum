@@ -25,7 +25,7 @@ async def test_pay_path_opens_the_form_with_a_local_verifier(client):
 
     form = await client.get("/pay/session")
     assert form.status_code == 200
-    assert "Pay 5.00 EUR (simulated)" in form.text
+    assert "Pay €5.00 (simulated)" in form.text
     assert "pay-check" in form.text
     assert "Server verified this code" in form.text
     assert "Browser check (advisory)" in form.text
@@ -95,7 +95,7 @@ async def test_receipt_says_simulated_and_prints_clean(client):
     receipt = await client.get(paid.headers["location"])
     assert receipt.status_code == 200
     assert "Payment received" in receipt.text
-    assert "5.00 EUR" in receipt.text
+    assert "€5.00" in receipt.text
     assert "Paying for" in receipt.text
     assert "Parking, 1 hour" in receipt.text
     assert "Server verified the signed code" in receipt.text

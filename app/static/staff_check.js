@@ -16,7 +16,7 @@
       var option = typeSelect.options[typeSelect.selectedIndex];
       if (!option) return;
       var label = option.getAttribute("data-label") || option.textContent;
-      if (labelEl) labelEl.textContent = label + " (exact)";
+      if (labelEl) labelEl.textContent = label;
       if (input) {
         var placeholder = option.getAttribute("data-placeholder");
         if (placeholder) input.placeholder = placeholder;

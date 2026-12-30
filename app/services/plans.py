@@ -22,6 +22,11 @@ promised. The only calculation is the estimated monthly price shown on
 from dataclasses import dataclass
 
 
+def _euro(minor: int) -> str:
+    whole, cents = divmod(int(minor), 100)
+    return f"€{whole}.{cents:02d}"
+
+
 @dataclass(frozen=True)
 class Plan:
     key: str
@@ -46,15 +51,15 @@ class Plan:
         """One-line price for the /ops pricing table."""
         if self.base_price_minor == 0:
             return (
-                f"EUR 0, includes {self.included_locations} location and "
+                f"{_euro(0)}, includes {self.included_locations} location and "
                 f"{self.included_kiosks} kiosk"
             )
         return (
-            f"EUR {self.base_price_minor // 100} base including "
+            f"{_euro(self.base_price_minor)} base including "
             f"{self.included_locations} location and "
             f"{self.included_kiosks} kiosk, then "
-            f"EUR {self.extra_kiosk_minor // 100} per extra kiosk and "
-            f"EUR {self.extra_location_minor // 100} per extra location, "
+            f"{_euro(self.extra_kiosk_minor)} per extra kiosk and "
+            f"{_euro(self.extra_location_minor)} per extra location, "
             "per month"
         )
 
@@ -114,7 +119,7 @@ PLANS: dict[str, Plan] = {
         max_users=None,
         features=(
             "Everything in Pro",
-            "Larger estates: extra locations and kiosks priced per item",
+            "More locations and kiosks: extra ones priced per item",
         ),
         note="For chains and car parks with many locations and kiosks.",
     ),
@@ -136,7 +141,7 @@ def get_plan(key: str) -> Plan:
 def estimated_monthly_minor(
     plan_key: str, billable_kiosks: int, billable_locations: int = 1
 ) -> int:
-    """Estimated monthly price per month, euro minor units, ex-VAT.
+    """Estimated monthly price per month, euro minor units, before VAT.
 
     Base price including the first location and kiosk, plus extras.
     An organisation with no billable kiosk or no billable location

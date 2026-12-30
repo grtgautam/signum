@@ -189,6 +189,12 @@ async def test_status_counts_agree_and_explain_stale(client):
             )
             session.add(kiosk)
         kiosk.last_seen_at = now - timedelta(days=8)
+        session.add(Kiosk(
+            id="LIVEKIOSK001", location_id=location_id,
+            organisation_id=info["org_id"], name="Live till",
+            secret_hash=b"x", status="active", amount_mode="customer",
+            last_seen_at=now,
+        ))
         await session.commit()
 
     overview = await client.get("/app")
@@ -196,14 +202,29 @@ async def test_status_counts_agree_and_explain_stale(client):
     settings = await client.get("/app/settings")
     assert overview.status_code == kiosks.status_code == settings.status_code == 200
     for page in (overview, kiosks, settings):
-        assert "Stale" in page.text
-        assert "7 days or more" in page.text
-        assert "need a look" in page.text.lower()
+        assert "Live now = contact in the last 3 minutes" in page.text
+        assert "Stale = no contact for 7 days or more" in page.text
+        assert "needs attention" in page.text.lower()
+        assert "1 live now" in page.text
     # Overview KPI value equals Kiosks and Settings attention count.
-    m = re.search(r'Kiosks needing a look</p>\s*<p class="kpi-value">(\d+)</p>', overview.text)
+    m = re.search(r'Needs attention</p>\s*<p class="kpi-value">(\d+)</p>', overview.text)
     assert m and int(m.group(1)) == 1
-    assert "1 need a look" in kiosks.text
-    assert "Kiosks needing a look</dt><dd>1</dd>" in settings.text
+    assert "Needs attention: 1" in kiosks.text
+    assert "<dt>Needs attention</dt><dd>1</dd>" in settings.text
+
+
+def test_status_key_and_label_default_to_now():
+    from datetime import datetime, timedelta, timezone
+    from types import SimpleNamespace
+    from app.services import kiosks
+
+    now = datetime.now(timezone.utc)
+    stale = SimpleNamespace(status="active", last_seen_at=now - timedelta(days=8))
+    fresh = SimpleNamespace(status="active", last_seen_at=now - timedelta(minutes=1))
+    assert kiosks.status_key(stale) == "stale"
+    assert kiosks.status_label(stale) == "Stale"
+    assert kiosks.status_key(fresh) == "active"
+    assert kiosks.status_label(fresh) == "Live now"
 
 
 # ------------------------------------------------------------------- audit
@@ -289,8 +310,8 @@ def test_hero_keeps_aria_caption_and_status_in_step():
     assert 'caption.textContent = stepLabel' in script
     assert "if (statusEl) {" in script
     assert "show(index + 1, true)" in script
-    assert "EUR 9&nbsp;<span>" in landing
-    assert "EUR 19&nbsp;<span>" in landing
+    assert "€9.00&nbsp;<span>" in landing
+    assert "€19.00&nbsp;<span>" in landing
     assert "Auto-play on" in landing and "Auto-play off" in landing
 
 

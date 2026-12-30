@@ -10,13 +10,13 @@
       <form class="auth-card" id="connect-form" method="post" action="/kiosk" autocomplete="off">
         <a class="auth-mark-link" href="/" aria-label="Signum homepage"><img class="auth-mark" src="/static/img/signum-mark.svg" alt="" width="44" height="44"></a>
         <h1>Connect kiosk</h1>
-        <p class="auth-sub">Enter the kiosk ID and kiosk secret shown once when this kiosk was enrolled in the dashboard.</p>
+        <p class="auth-sub">Enter the kiosk ID and kiosk secret shown once when this kiosk was added in the dashboard.</p>
 
         <label class="field"><span>Kiosk ID (not your email)</span>
-          <input type="text" name="kiosk_ref" required autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" data-lpignore="true" data-1p-ignore placeholder="From the enrolment screen"></label>
+          <input type="text" name="kiosk_ref" required autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" data-lpignore="true" data-1p-ignore placeholder="From the kiosk setup screen"></label>
         <label class="field"><span>Kiosk secret (not your account password)</span>
           <input type="password" name="kiosk_key" required autocomplete="new-password" spellcheck="false" autocapitalize="off" data-lpignore="true" data-1p-ignore></label>
-        <p class="muted small">Both values come from enrolling the kiosk in the dashboard. The secret is shown only once; if it is lost, sign in to the dashboard, open the kiosk and choose Rotate secret.</p>
+        <p class="muted small">Both values come from adding the kiosk in the dashboard. The secret is shown only once; if it is lost, sign in to the dashboard, open the kiosk and choose Replace kiosk secret.</p>
         <button class="btn btn-primary wide" type="submit">Connect this kiosk</button>
         <p class="auth-error" id="connect-error" role="alert"></p>
         <p class="auth-alt">The kiosk ID and secret stay in this browser tab only. <a href="/signin">Sign in to the dashboard</a></p>
@@ -28,5 +28,5 @@
 
 {% include "public/_footer.html" %}
 
-<script src="/static/kiosk.js?v=28"></script>
+<script src="/static/kiosk.js?v=29"></script>
 {% endblock %}

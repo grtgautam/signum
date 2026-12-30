@@ -110,13 +110,13 @@ async def test_check_first_layout_plate(client):
         "✓ Server verified this code",
         "How to check",
         "Browser check (advisory)",
-        "Pay 5.00 EUR (simulated)",
+        "Pay €5.00 (simulated)",
         'id="cancelbutton"',
     ]
     positions = [text.index(marker) for marker in markers]
     assert positions == sorted(positions), markers
     assert "step-pipeline" not in text
-    assert "5.00 EUR" in text
+    assert "€5.00" in text
     # No logo set: initials stand in so the payee is still recognisable.
     assert "payee-initials" in text
     assert 'action="/pay/session/cancel"' in text
@@ -427,7 +427,7 @@ async def test_receipt_save_share_plate_warning_time_and_place(client, db):
     assert f"Payment time</dt><dd>{expected_time}</dd>" in text
     # The shared text must never carry the receipt token link.
     share_text = re.search(r'data-share-text="([^"]+)"', text).group(1)
-    assert "ABC 123" in share_text and "5.00 EUR" in share_text
+    assert "ABC 123" in share_text and "€5.00" in share_text
     assert "/pay/result" not in share_text and "t=" not in share_text
 
 
@@ -444,7 +444,7 @@ async def test_declined_detail_and_new_code_guidance(client, db):
     assert declined.status_code == 200, declined.text
     text = declined.text
     assert "Your payment was declined." in text
-    assert "5.00 EUR" in text and "Evertas, UAB" in text
+    assert "€5.00" in text and "Evertas, UAB" in text
     assert "Parking, Kaunas" in text and "Kiosk 2" in text
     assert "ABC 123" in text
     row = await stored(db, data["request_id"])
