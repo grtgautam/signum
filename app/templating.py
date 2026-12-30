@@ -2,6 +2,7 @@
 
 from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from fastapi.templating import Jinja2Templates
 
@@ -11,6 +12,7 @@ from .settings import get_settings
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+VILNIUS = ZoneInfo("Europe/Vilnius")
 
 
 def form_page(request, template: str, context: dict, *, status_code: int = 200):
@@ -38,17 +40,24 @@ def money(amount_minor: int, currency: str = "EUR") -> str:
 
 
 def local_time(value: datetime | None) -> str:
-    """29 Nov 2026, 10:44 in the server's zone."""
+    """29 Nov 2026, 10:44 in Vilnius time (Europe/Vilnius)."""
     if value is None:
         return "—"
-    return value.astimezone().strftime("%d %b %Y, %H:%M")
+    return value.astimezone(VILNIUS).strftime("%d %b %Y, %H:%M")
+
+
+def local_datetime(value: datetime | None) -> str:
+    """29 Nov 2026, 10:44:07 in Vilnius time (Europe/Vilnius)."""
+    if value is None:
+        return "—"
+    return value.astimezone(VILNIUS).strftime("%d %b %Y, %H:%M:%S")
 
 
 def clock(value: datetime | None) -> str:
-    # 23:59:07 in the server's zone, or an em dash.
+    # 23:59:07 in Vilnius time (Europe/Vilnius), or an em dash.
     if value is None:
         return "—"
-    return value.astimezone().strftime("%H:%M:%S")
+    return value.astimezone(VILNIUS).strftime("%H:%M:%S")
 
 
 def display_name(value: str | None) -> str:
@@ -74,6 +83,7 @@ def display_name(value: str | None) -> str:
 
 templates.env.filters["money"] = money
 templates.env.filters["local_time"] = local_time
+templates.env.filters["local_datetime"] = local_datetime
 templates.env.filters["clock"] = clock
 templates.env.filters["display_name"] = display_name
 # Kiosk context snapshot on a payment request (FR-32, FR-33): the grouped

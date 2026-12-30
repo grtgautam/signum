@@ -273,10 +273,11 @@ async def test_sign_in_register_and_invite_need_their_own_token(client):
     assert replay.status_code == 400
 
 
-def test_today_starts_at_local_midnight(monkeypatch):
+def test_today_starts_at_vilnius_midnight(monkeypatch):
     import os
     import time
     from datetime import datetime, timezone
+    from zoneinfo import ZoneInfo
 
     from app import access
 
@@ -285,10 +286,11 @@ def test_today_starts_at_local_midnight(monkeypatch):
     time.tzset()
     try:
         start = access.today_start()
-        local_midnight = datetime.now().astimezone().replace(
+        # The console day follows Vilnius, not the server's TZ setting.
+        vilnius_midnight = datetime.now(ZoneInfo("Europe/Vilnius")).replace(
             hour=0, minute=0, second=0, microsecond=0
         )
-        assert start == local_midnight.astimezone(timezone.utc)
+        assert start == vilnius_midnight.astimezone(timezone.utc)
     finally:
         if original is None:
             monkeypatch.delenv("TZ", raising=False)

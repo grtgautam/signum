@@ -420,7 +420,10 @@ async def test_receipt_save_share_plate_warning_time_and_place(client, db):
     assert "Check the kiosk screen shows" in text
     assert "Vehicle plate: ABC 123" in text
     assert "receipt link stops working in about" in text
-    expected_time = paid_at.astimezone().strftime("%d %b %Y, %H:%M:%S")
+    from zoneinfo import ZoneInfo
+    expected_time = paid_at.astimezone(ZoneInfo("Europe/Vilnius")).strftime(
+        "%d %b %Y, %H:%M:%S"
+    )
     assert f"Payment time</dt><dd>{expected_time}</dd>" in text
     # The shared text must never carry the receipt token link.
     share_text = re.search(r'data-share-text="([^"]+)"', text).group(1)

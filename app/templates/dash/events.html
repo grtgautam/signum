@@ -3,7 +3,7 @@
 {% set active = 'events' %}
 {% block page_title %}Security events{% endblock %}
 {% block heading %}Security events{% endblock %}
-{% block subhead %}<p class="page-sub">Refused codes, failed sign-ins, expired codes and cancelled payments in plain words.</p>{% endblock %}
+{% block subhead %}<p class="page-sub">Refused codes, failed sign-ins, expired codes and cancelled payments in plain words. Times are shown in Vilnius time (Europe/Vilnius).</p>{% endblock %}
 {% block content %}
 {% set verified = rows | selectattr('kiosk_id_verified') | list %}
 {% set claimed = rows | rejectattr('kiosk_id_verified') | selectattr('kiosk_id_claimed') | list %}

@@ -4,6 +4,7 @@ duplicate warning, filters, matching CSV and the detail timeline."""
 import csv
 import io
 from datetime import datetime, time, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 
@@ -18,22 +19,23 @@ from app.models import (
 from app.security import passwords
 
 AUTO = object()
+VILNIUS = ZoneInfo("Europe/Vilnius")
 
 
 def local_day(offset=0, hour=9, minute=0, second=0):
-    """A local wall-clock time on a day offset from today, as UTC."""
-    day = datetime.now().astimezone().date() + timedelta(days=offset)
+    """A Vilnius wall-clock time on a day offset from today, as UTC."""
+    day = datetime.now(VILNIUS).date() + timedelta(days=offset)
     return datetime.combine(
-        day, time(hour, minute, second)
+        day, time(hour, minute, second), tzinfo=VILNIUS
     ).astimezone(timezone.utc)
 
 
 def clock(value):
-    return value.astimezone().strftime("%H:%M:%S")
+    return value.astimezone(VILNIUS).strftime("%H:%M:%S")
 
 
 def local_time(value):
-    return value.astimezone().strftime("%d %b %Y, %H:%M")
+    return value.astimezone(VILNIUS).strftime("%d %b %Y, %H:%M")
 
 
 async def org_setup(email="owner@example.test", org_name="Evertas, UAB",
@@ -137,7 +139,7 @@ async def search(client, q="", **fields):
 
 async def export_post(client, **fields):
     page = await client.get("/app/transactions")
-    today = datetime.now().astimezone().date()
+    today = datetime.now(VILNIUS).date()
     data = {
         "start": (today - timedelta(days=30)).isoformat(),
         "end": today.isoformat(), "location": "", "status": "",
@@ -149,6 +151,57 @@ async def export_post(client, **fields):
 
 def csv_rows(response):
     return list(csv.reader(io.StringIO(response.text)))
+
+
+def test_site_time_filter_is_vilnius_and_log_pages_label_the_zone():
+    from pathlib import Path
+
+    from app.templating import clock as fmt_clock, local_datetime, local_time as fmt_time
+
+    winter = datetime(2026, 12, 29, 23, 49, tzinfo=timezone.utc)
+    assert fmt_time(winter) == "30 Dec 2026, 01:49"
+    assert local_datetime(winter) == "30 Dec 2026, 01:49:00"
+    assert fmt_clock(winter) == "01:49:00"
+    summer = datetime(2026, 6, 30, 23, 0, tzinfo=timezone.utc)
+    assert fmt_time(summer) == "01 Jul 2026, 02:00"  # EEST is UTC+3
+    root = Path(__file__).resolve().parent.parent / "app" / "templates"
+    for name in (
+        "dash/events.html", "dash/audit.html", "dash/transactions.html",
+        "dash/transaction.html", "dash/layout.html", "operator/list.html",
+    ):
+        assert "Vilnius time (Europe/Vilnius)" in (
+            root / name
+        ).read_text(encoding="utf-8"), name
+
+
+async def test_log_times_render_in_vilnius_time(client):
+    from app.services import events
+
+    info, _key_id, _location_id = await org_setup()
+    logged_at = datetime.now(timezone.utc) - timedelta(minutes=1)
+    async with SessionLocal() as session:
+        await events.log(
+            session, type=events.BAD_SIGNATURE, organisation_id=info["org_id"],
+            secret="test-session-secret-that-is-long-enough-32", now=logged_at,
+        )
+        await session.commit()
+    async with SessionLocal() as session:
+        audit = (
+            await session.execute(
+                select(AuditLog).where(AuditLog.organisation_id == info["org_id"])
+                .order_by(AuditLog.created_at.desc()).limit(1)
+            )
+        ).scalar_one()
+        audit_at = audit.created_at
+    await signin(client, info["email"])
+
+    page = await client.get("/app/security-events")
+    assert "Times are shown in Vilnius time (Europe/Vilnius)." in page.text
+    assert local_time(logged_at) in page.text
+
+    audit_page = await client.get("/app/audit")
+    assert "Times are shown in Vilnius time (Europe/Vilnius)." in audit_page.text
+    assert local_time(audit_at) in audit_page.text
 
 
 # ------------------------------------------------------------------ totals

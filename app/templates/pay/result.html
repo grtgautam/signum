@@ -11,7 +11,7 @@
 {% set ctx_label = ctx_labels_lt.get(request_row.context_label, request_row.context_label) if lang == 'lt' else request_row.context_label %}
 {% set ref_value = transaction.reference if transaction else request_row.ref %}
 {% set paid_at = transaction.created_at if transaction else request_row.created_at %}
-{% set paid_at_text = paid_at.astimezone().strftime('%d %b %Y, %H:%M:%S') if paid_at else '—' %}
+{% set paid_at_text = paid_at | local_datetime %}
 <link rel="stylesheet" href="/static/pay.css?v=3">
 {% include "pay/_header.html" %}
 {# No demo banner: the simulated note is in the receipt foot, once. #}

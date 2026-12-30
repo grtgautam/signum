@@ -3,7 +3,7 @@
 {% set active = 'transactions' %}
 {% block page_title %}Transaction{% endblock %}
 {% block heading %}Transaction {{ transaction.reference if transaction else request_row.ref }}{% endblock %}
-{% block subhead %}<p class="page-sub">One payment request, its gateway response and the times recorded for it.</p>{% endblock %}
+{% block subhead %}<p class="page-sub">One payment request, its gateway response and the times recorded for it. Times are shown in Vilnius time (Europe/Vilnius).</p>{% endblock %}
 {% block content %}
 <div class="dash-split">
   <div class="dash-main">

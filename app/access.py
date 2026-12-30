@@ -7,6 +7,7 @@ is answered exactly like a record that does not exist.
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
 from sqlalchemy import Select, false, select
@@ -159,14 +160,17 @@ def require(ctx: Ctx, *roles: str) -> None:
         raise HTTPException(status_code=403)
 
 
-def today_start() -> datetime:
-    """Midnight in the server's own zone, expressed in UTC.
+VILNIUS = ZoneInfo("Europe/Vilnius")
 
-    The pages show every time in the server's zone, so the console must count
-    the same day. A UTC midnight would put the boundary at 02:00 on a +02:00
-    host and leave the first two hours of the day out of the total.
+
+def today_start() -> datetime:
+    """Midnight in Europe/Vilnius, expressed in UTC.
+
+    The pages show every time in Vilnius time, so the console must count
+    the same day. A UTC midnight would put the boundary at 02:00 Vilnius
+    time and leave the first hours of the day out of the total.
     """
-    local = datetime.now().astimezone()
+    local = datetime.now(VILNIUS)
     return local.replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
 
 

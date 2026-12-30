@@ -19,7 +19,7 @@
       <div><dt>{{ request_row.context_label }}</dt><dd translate="no">{{ request_row | context_value }}</dd></div>
       {% endif %}
       <div><dt>{% if lang == 'lt' %}Nuoroda{% else %}Reference{% endif %}</dt><dd translate="no">{{ transaction.reference if transaction else request_row.ref }}</dd></div>
-      <div><dt>{% if lang == 'lt' %}Laikas{% else %}Time{% endif %}</dt><dd>{{ request_row.created_at.astimezone().strftime('%d %b %Y, %H:%M:%S') if request_row.created_at else '—' }}</dd></div>
+      <div><dt>{% if lang == 'lt' %}Laikas{% else %}Time{% endif %}</dt><dd>{{ request_row.created_at | local_datetime }}</dd></div>
       {% if request_row.description %}
       <div><dt>{% if lang == 'lt' %}Mokama už{% else %}Paying for{% endif %}</dt><dd>{{ request_row.description }}</dd></div>
       {% endif %}

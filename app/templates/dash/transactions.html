@@ -3,7 +3,7 @@
 {% set active = 'transactions' %}
 {% block page_title %}Transactions{% endblock %}
 {% block heading %}Transactions{% endblock %}
-{% block subhead %}<p class="page-sub">Payments in your scope. Open a row for details and times.</p>{% endblock %}
+{% block subhead %}<p class="page-sub">Payments in your scope. Open a row for details and times. Times are shown in Vilnius time (Europe/Vilnius).</p>{% endblock %}
 {% block content %}
 <div class="dash-split txn-split">
   <div class="dash-main">
@@ -108,7 +108,7 @@
           <input type="date" name="end" value="{{ export_end }}" required></label>
         <button class="btn btn-secondary btn-sm" type="submit">Export CSV</button>
       </form>
-      <p class="muted small">The file matches the filters above, including an active search, inside the dates chosen. <strong>Warning:</strong> the file holds your transaction history, so keep it private. One row per transaction, in local time, one year at most, and at most {{ export_max_rows }} rows: if the range holds more, only the oldest {{ export_max_rows }} are exported, so choose a shorter range for the rest. Every export is written to the audit log.</p>
+      <p class="muted small">The file matches the filters above, including an active search, inside the dates chosen. <strong>Warning:</strong> the file holds your transaction history, so keep it private. One row per transaction, in Vilnius time (Europe/Vilnius), one year at most, and at most {{ export_max_rows }} rows: if the range holds more, only the oldest {{ export_max_rows }} are exported, so choose a shorter range for the rest. Every export is written to the audit log.</p>
     </div>
     {% endif %}
   </aside>

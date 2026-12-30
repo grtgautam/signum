@@ -37,6 +37,7 @@ from ..settings import get_settings
 from ..templating import templates
 
 router = APIRouter(prefix="/app")
+VILNIUS = ZoneInfo("Europe/Vilnius")
 
 
 def _csrf(request: Request, token: str) -> None:
@@ -389,24 +390,24 @@ def _clean_status(status: str) -> str:
 
 
 def _period_window(period: str) -> tuple[str, datetime | None, datetime | None]:
-    """A named local-day window as UTC bounds. Unknown names mean all time.
+    """A named Vilnius-day window as UTC bounds. Unknown names mean all time.
 
-    The bounds are local midnights, the same day the page shows times in,
+    The bounds are Vilnius midnights, the same day the page shows times in,
     so "today" here matches the times in the table. "Last 7 days" is today
     and the six days before it.
     """
     period = period if period in PERIOD_LABELS else "all"
     if period == "all":
         return period, None, None
-    today = datetime.now().astimezone().date()
+    today = datetime.now(VILNIUS).date()
     if period == "today":
         first_day, last_day = today, today + timedelta(days=1)
     elif period == "yesterday":
         first_day, last_day = today - timedelta(days=1), today
     else:  # 7d
         first_day, last_day = today - timedelta(days=6), today + timedelta(days=1)
-    first = datetime.combine(first_day, clock_time.min).astimezone(timezone.utc)
-    last = datetime.combine(last_day, clock_time.min).astimezone(timezone.utc)
+    first = datetime.combine(first_day, clock_time.min, tzinfo=VILNIUS).astimezone(timezone.utc)
+    last = datetime.combine(last_day, clock_time.min, tzinfo=VILNIUS).astimezone(timezone.utc)
     return period, first, last
 
 
@@ -711,11 +712,11 @@ async def _transactions_page(
             f"exact search ({context_type})" if context_type else "exact search"
         )
 
-    today = datetime.now().astimezone().date()
+    today = datetime.now(VILNIUS).date()
     today_ids = {
         transaction.id
         for transaction, _request, _kiosk in rows
-        if transaction.created_at.astimezone().date() == today
+        if transaction.created_at.astimezone(VILNIUS).date() == today
     }
     return render(
         request, "dash/transactions.html", ctx, rows=rows, status=status,
@@ -980,16 +981,16 @@ MAX_EXPORT_ROWS = 5000
 
 
 def _export_days(start: str, end: str) -> tuple[datetime, datetime, str]:
-    """Two local midnights and the file suffix. Raises ValueError on bad input."""
-    today = datetime.now().astimezone().date()
+    """Two Vilnius midnights and the file suffix. Raises ValueError on bad input."""
+    today = datetime.now(VILNIUS).date()
     end_day = today if not end else datetime.strptime(end, "%Y-%m-%d").date()
     start_day = end_day - timedelta(days=29) if not start else datetime.strptime(start, "%Y-%m-%d").date()
     if start_day > end_day:
         raise ValueError("The first date must be before the second one.")
     if (end_day - start_day).days + 1 > MAX_EXPORT_DAYS:
         raise ValueError("Choose a range of one year or less.")
-    first = datetime.combine(start_day, clock_time.min).astimezone(timezone.utc)
-    last = datetime.combine(end_day + timedelta(days=1), clock_time.min).astimezone(timezone.utc)
+    first = datetime.combine(start_day, clock_time.min, tzinfo=VILNIUS).astimezone(timezone.utc)
+    last = datetime.combine(end_day + timedelta(days=1), clock_time.min, tzinfo=VILNIUS).astimezone(timezone.utc)
     return first, last, f"{start_day.isoformat()}_{end_day.isoformat()}"
 
 
@@ -1072,7 +1073,7 @@ async def _export_transactions(
     for transaction, request_row, kiosk_row in rows:
         writer.writerow([
             _csv_safe(
-                transaction.created_at.astimezone().isoformat(sep=" ", timespec="seconds")
+                transaction.created_at.astimezone(VILNIUS).isoformat(sep=" ", timespec="seconds")
             ),
             f"{transaction.amount_minor // 100}.{transaction.amount_minor % 100:02d}",
             _csv_safe(request_row.currency),
@@ -2048,10 +2049,9 @@ async def _settings_context(session: AsyncSession, ctx: Ctx) -> dict:
     active_kiosks = kiosk_counts.get("active", 0)
     # Same basis as /ops (ops_metrics): the Vilnius calendar month, so
     # the owner mirror and the operator page never disagree at month end.
-    local_now = datetime.now(timezone.utc).astimezone(ZoneInfo("Europe/Vilnius"))
+    local_now = datetime.now(timezone.utc).astimezone(VILNIUS)
     month_start = datetime.combine(
-        local_now.date().replace(day=1), clock_time.min,
-        tzinfo=ZoneInfo("Europe/Vilnius"),
+        local_now.date().replace(day=1), clock_time.min, tzinfo=VILNIUS,
     )
     codes_this_month = (
         await session.execute(
