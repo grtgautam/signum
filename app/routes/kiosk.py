@@ -18,7 +18,7 @@ from ..models import Kiosk, Organisation, PaymentRequest
 from ..security import limits
 from ..security.ip import client_address
 from ..security import payload as payload_mod
-from ..services import events, kiosk_context, kiosks, payments
+from ..services import events, kiosk_context, kiosks, payments, totp_auth
 from ..settings import get_settings
 from ..templating import templates
 
@@ -81,6 +81,15 @@ async def connect(request: Request, body: ConnectBody, session: AsyncSession = D
         )
         await session.commit()
         return JSONResponse({"ok": False, "error": "This kiosk is not active."}, status_code=403)
+    if not await totp_auth.organisation_ready(
+        session, auth.organisation.id, get_settings()
+    ):
+        # The first kiosk is created before the owner finishes mandatory
+        # TOTP setup. Do not open the payment screen until setup is done.
+        return JSONResponse(
+            {"ok": False, "error": totp_auth.SETUP_INCOMPLETE, "setup_incomplete": True},
+            status_code=403,
+        )
 
     await session.commit()
     # On success the page gets the names to show in the header.
@@ -110,6 +119,15 @@ async def _auth_or_error(request: Request, session: AsyncSession):
         # Persist the throttled heartbeat now; several handlers below return
         # without committing, and an uncommitted last_seen_at is lost.
         await session.commit()
+    if not await totp_auth.organisation_ready(
+        session, auth.organisation.id, get_settings()
+    ):
+        # No kiosk API call may issue or keep showing a code while the
+        # organisation has no owner who finished mandatory TOTP setup.
+        return None, JSONResponse(
+            {"error": totp_auth.SETUP_INCOMPLETE, "setup_incomplete": True},
+            status_code=403,
+        )
     return auth, None
 
 

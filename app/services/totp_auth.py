@@ -24,11 +24,11 @@ code step for a few minutes. The caller commits.
 
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import case, delete, or_, update
+from sqlalchemy import case, delete, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..ids import new_id
-from ..models import RecoveryCode, User
+from ..models import Membership, RecoveryCode, User
 from ..security import totp as totp_security
 from ..settings import Settings
 
@@ -187,6 +187,39 @@ def session_allowed(user: User, settings: Settings) -> bool:
     session is issued.
     """
     return (not settings.feature_totp or user.totp_enabled or is_exempt(user))
+
+
+SETUP_INCOMPLETE = (
+    "Organisation setup is not complete. Sign in to the dashboard and "
+    "finish two-factor authentication setup first."
+)
+
+
+async def organisation_ready(
+    session: AsyncSession, organisation_id: str, settings: Settings
+) -> bool:
+    """True when an active owner of the organisation can sign in.
+
+    The registration wizard creates the first kiosk before the owner
+    finishes mandatory TOTP setup. Until at least one active owner has
+    confirmed the authenticator (or carries a labelled exemption, such
+    as the seeded demo account), the organisation is still half set up
+    and its kiosks must not show payment codes.
+    """
+    if not settings.feature_totp:
+        return True
+    owners = (
+        await session.execute(
+            select(User)
+            .join(Membership, Membership.user_id == User.id)
+            .where(
+                Membership.organisation_id == organisation_id,
+                Membership.role == "owner",
+                Membership.deactivated_at.is_(None),
+            )
+        )
+    ).scalars()
+    return any(session_allowed(owner, settings) for owner in owners)
 
 
 # ---------------------------------------------------------- enrolment

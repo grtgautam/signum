@@ -159,6 +159,8 @@
       connectionLost: "Connection lost. This kiosk will keep trying to reconnect.",
       outOfService: "This kiosk is out of service",
       askStaff: "Something went wrong. Start again.",
+      setupIncomplete: "Account setup is not complete",
+      setupIncompleteHint: "Finish two-factor authentication setup in the dashboard. This screen will continue on its own.",
       fixedNow: "This kiosk now charges a fixed amount. Confirm it to show your code.",
       chooseAmount: "Choose an amount to show your code.",
       amountsChanged: "The amounts changed. Choose again.",
@@ -260,6 +262,8 @@
       connectionLost: "Ryšys nutrūko. Šis kioskas bandys prisijungti dar kartą.",
       outOfService: "Šis kioskas neveikia",
       askStaff: "Kažkas nepavyko. Pradėkite iš naujo.",
+      setupIncomplete: "Paskyros nustatymas nebaigtas",
+      setupIncompleteHint: "Užbaikite dviejų veiksnių autentifikavimo nustatymą valdymo skydelyje. Šis ekranas tęs darbą pats.",
       fixedNow: "Šis kioskas dabar ima fiksuotą sumą. Patvirtinkite ją, kad parodytumėte kodą.",
       chooseAmount: "Pasirinkite sumą, kad parodytumėte kodą.",
       amountsChanged: "Sumos pasikeitė. Pasirinkite dar kartą.",
@@ -333,6 +337,7 @@
     "This shop is closed.": "Ši parduotuvė uždaryta.",
     "This location is inactive.": "Ši vieta neveikia.",
     "This organisation is suspended.": "Ši organizacija sustabdyta.",
+    "Organisation setup is not complete. Sign in to the dashboard and finish two-factor authentication setup first.": "Organizacijos nustatymas nebaigtas. Prisijunkite prie valdymo skydelio ir pirmiausia užbaikite dviejų veiksnių autentifikavimo nustatymą.",
     "The amount must be between 0.01 and 999999.99.": "Suma turi būti nuo 0.01 iki 999999.99."
   };
   // Show a server error in Lithuanian on an LT screen; unknown text gets a plain line.
@@ -1097,7 +1102,11 @@
          * or redirect over it. Its own polling and reset reconcile. */
         if (current) return false;
         if (result.status === 403) {
-          showDisabled();
+          if (result.data && result.data.setup_incomplete) {
+            showSetupIncomplete(result.data.error);
+          } else {
+            showDisabled();
+          }
           return false;
         }
         if (result.status === 401) {
@@ -1413,6 +1422,16 @@
     setMoney(keypadAmount, 0);
   }
 
+  /* Organisation setup is not finished (the owner has not confirmed the
+     mandatory authenticator). Show the server's words instead of the
+     generic out-of-service line; the heartbeat keeps running and the
+     amount list comes back on its own once setup is complete. */
+  function showSetupIncomplete(message) {
+    showDisabled();
+    labelEl.textContent = serverText(message) || t("setupIncomplete");
+    hintEl.textContent = t("setupIncompleteHint");
+  }
+
   // Build the preset buttons and the "Another amount" button.
   function renderChoices() {
     choicesEl.textContent = "";
@@ -1559,7 +1578,11 @@
       .then(function (result) {
         if (!current || current.request_id !== requestId || finished) return;
         if (result.status === 403) {
-          showDisabled();
+          if (result.data && result.data.setup_incomplete) {
+            showSetupIncomplete(result.data.error);
+          } else {
+            showDisabled();
+          }
           return;
         }
         if (!result.ok) {
@@ -1807,7 +1830,11 @@
         unlockCreating();
         if (!result.ok) {
           if (result.status === 403) {
-            showDisabled();
+            if (result.data && result.data.setup_incomplete) {
+              showSetupIncomplete(result.data.error);
+            } else {
+              showDisabled();
+            }
           } else if (result.status === 401) {
             sessionStorage.removeItem(STORE);
             window.location.replace("/kiosk");
@@ -2138,7 +2165,11 @@
         return;
       }
       if (result.status === 403) {
-        showDisabled();
+        if (result.data && result.data.setup_incomplete) {
+          showSetupIncomplete(result.data.error);
+        } else {
+          showDisabled();
+        }
         return;
       }
       if (result.data.status === "paying") {

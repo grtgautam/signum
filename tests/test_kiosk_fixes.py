@@ -4,10 +4,16 @@ The browser behaviour that cannot run here is pinned by static assertions on
 kiosk.js; everything the server decides is exercised over HTTP.
 """
 
+import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from conftest import enrol_kiosk, first_location, issue_code, kiosk_headers, make_org, signin
+from sqlalchemy import func, select
+
+from conftest import (
+    complete_totp, csrf, enrol_kiosk, first_location, issue_code, kiosk_headers,
+    make_org, signin,
+)
 from app.db import SessionLocal
 from app.models import Kiosk, PaymentRequest
 
@@ -177,6 +183,102 @@ async def test_me_heartbeat_updates_last_seen_throttled(client):
     await _set_kiosk(kiosk_id, last_seen_at=recent)
     assert (await client.get("/kiosk/api/me", headers=headers)).status_code == 200
     assert (await _kiosk_row(kiosk_id)).last_seen_at == recent
+
+
+async def test_kiosk_refused_until_organisation_two_factor_setup_is_complete(client):
+    """The first kiosk exists before the owner confirms TOTP; it must wait."""
+    page = await client.get("/register")
+    response = await client.post(
+        "/register",
+        data={
+            "csrf": csrf(page.text), "agree_terms": "1",
+            "email": "setup-gate@example.test",
+            "password": "Correct-Horse-Battery-9!", "org_name": "Setup Gate, UAB",
+            "business_type": "other", "location_name": "Main location",
+            "create_kiosk": "1", "kiosk_name": "Gate kiosk",
+        },
+        follow_redirects=False,
+    )
+    assert response.status_code == 200, response.text
+    kiosk_id = re.search(r"Kiosk id<br><code>([A-Z0-9]{12})</code>", response.text).group(1)
+    secret = re.search(r"Kiosk secret<br><code>(ksk_[^<]+)</code>", response.text).group(1)
+    headers = kiosk_headers(kiosk_id, secret)
+
+    connect = await client.post(
+        "/kiosk/connect", json={"kiosk_id": kiosk_id, "secret": secret}
+    )
+    assert connect.status_code == 403
+    assert connect.json()["setup_incomplete"] is True
+    assert "setup is not complete" in connect.json()["error"]
+    assert "two-factor" in connect.json()["error"]
+
+    me = await client.get("/kiosk/api/me", headers=headers)
+    assert me.status_code == 403
+    assert me.json()["setup_incomplete"] is True
+    assert me.json()["error"] == connect.json()["error"]
+
+    issued = await client.post(
+        "/kiosk/api/codes", headers=headers,
+        json={"amount_minor": 500, "currency": "EUR", "description": "Test"},
+    )
+    assert issued.status_code == 403
+    assert issued.json()["setup_incomplete"] is True
+    async with SessionLocal() as session:
+        count = (
+            await session.execute(select(func.count()).select_from(PaymentRequest))
+        ).scalar_one()
+        assert count == 0
+
+    done = await complete_totp(client, response, "setup-gate@example.test")
+    assert done.headers["location"] == "/app"
+    assert (await client.get("/kiosk/api/me", headers=headers)).status_code == 200
+    reconnected = await client.post(
+        "/kiosk/connect", json={"kiosk_id": kiosk_id, "secret": secret}
+    )
+    assert reconnected.status_code == 200
+    assert reconnected.json()["ok"] is True
+
+
+async def test_demo_org_kiosk_still_connects_without_authenticator(client):
+    """A seeded demo owner is labelled exempt, so its kiosk stays open."""
+    from sqlalchemy import select, update
+
+    from app.ids import new_id
+    from app.models import Location, Organisation, User
+    from app.security import keys
+
+    info = await make_org(
+        email="demo-owner@example.test", org_name="Demo Co", totp=False
+    )
+    secret = keys.new_kiosk_secret()
+    async with SessionLocal() as session:
+        await session.execute(
+            update(Organisation).where(Organisation.id == info["org_id"])
+            .values(is_demo=True)
+        )
+        await session.execute(
+            update(User).where(User.id == info["user_id"])
+            .values(is_demo=True, totp_demo_exempt=True)
+        )
+        location_id = (
+            await session.execute(
+                select(Location.id).where(Location.organisation_id == info["org_id"])
+            )
+        ).scalar_one()
+        kiosk = Kiosk(
+            id=new_id(), location_id=location_id, organisation_id=info["org_id"],
+            name="Demo kiosk", secret_hash=keys.kiosk_secret_hash(secret),
+            status="active",
+        )
+        session.add(kiosk)
+        await session.commit()
+        kiosk_id = kiosk.id
+
+    connect = await client.post(
+        "/kiosk/connect", json={"kiosk_id": kiosk_id, "secret": secret}
+    )
+    assert connect.status_code == 200, connect.text
+    assert connect.json()["ok"] is True
 
 
 async def test_kiosk_auth_rate_limit_counts_failures_only(client):
