@@ -37,12 +37,12 @@
                    value="{{ values.get('email_confirm', '') }}" aria-describedby="email-confirm-error"></label>
           <p class="auth-error" id="email-confirm-error" role="alert" data-email-confirm-error hidden></p>
           <label class="field"><span>Password (at least 12 characters)</span>
-            <span class="password-wrap"><input type="password" name="password" id="register-password" required minlength="12" autocomplete="new-password" aria-describedby="password-rule password-strength-error">
+            <span class="password-wrap"><input type="password" name="password" id="register-password" required minlength="12" autocomplete="new-password" placeholder="Upper, lower, number, symbol" aria-describedby="password-rule password-strength-error">
             <button class="btn btn-quiet btn-sm password-toggle" type="button" data-toggle-password aria-controls="register-password" aria-pressed="false">Show</button></span></label>
           <p class="auth-note" id="password-rule">Use at least 12 characters, with an uppercase letter, a lowercase letter, a number and a symbol.</p>
           <p class="auth-error" id="password-strength-error" role="alert" data-password-strength-error hidden></p>
           <label class="field"><span>Confirm password</span>
-            <span class="password-wrap"><input type="password" name="confirm_password" id="confirm-password" required minlength="12" autocomplete="new-password" aria-describedby="confirm-password-error">
+            <span class="password-wrap"><input type="password" name="confirm_password" id="confirm-password" required minlength="12" autocomplete="new-password" placeholder="Repeat your password" aria-describedby="confirm-password-error">
             <button class="btn btn-quiet btn-sm password-toggle" type="button" data-toggle-password aria-controls="confirm-password" aria-pressed="false">Show</button></span></label>
           <p class="auth-error" id="confirm-password-error" role="alert" data-password-confirm-error hidden></p>
           <p class="auth-note">The password protects your account. After creation you must set up an authenticator app before the dashboard opens.</p>
