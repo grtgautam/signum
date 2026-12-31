@@ -1,8 +1,8 @@
 {# One payment request with its status, signed fields and transaction result. #}
 {% extends "dash/layout.html" %}
 {% set active = 'transactions' %}
-{% block page_title %}Transaction{% endblock %}
-{% block heading %}Transaction {{ transaction.reference if transaction else request_row.ref }}{% endblock %}
+{% block page_title %}Payment{% endblock %}
+{% block heading %}Payment {{ transaction.reference if transaction else request_row.ref }}{% endblock %}
 {% block subhead %}<p class="page-sub">One payment request, its gateway response and the times recorded for it. Times are shown in Vilnius time (Europe/Vilnius).</p>{% endblock %}
 {% block content %}
 <div class="dash-split">
@@ -14,19 +14,19 @@
         <div><dt>Status</dt><dd>{{ request_row.status }}</dd></div>
         {% if request_row.description %}<div><dt>Description</dt><dd>{{ request_row.description }}</dd></div>{% endif %}
         {% if request_row.context_value %}<div><dt>{{ request_row.context_label }}</dt><dd>{{ request_row | context_value }} <span class="muted small">(typed on the kiosk, not verified)</span></dd></div>{% endif %}
-        <div><dt>Reference</dt><dd>
+        <div><dt>Payment code</dt><dd>
           <p class="copy-line"><code>{{ request_row.ref }}</code>
-            <button class="btn btn-quiet btn-sm" type="button" data-copy="{{ request_row.ref }}">Copy payment reference</button></p>
+            <button class="btn btn-quiet btn-sm" type="button" data-copy="{{ request_row.ref }}">Copy payment code</button></p>
         </dd></div>
       </dl>
       <details class="cfg-details">
         <summary>Technical details</summary>
         <dl class="facts">
           {% if transaction %}
-          <div><dt>Receipt / gateway reference</dt><dd>
+          <div><dt>Receipt / gateway code</dt><dd>
             <p class="copy-line"><code>{{ transaction.reference }}</code>
-              <button class="btn btn-quiet btn-sm" type="button" data-copy="{{ transaction.reference }}">Copy gateway reference</button></p>
-            <span class="muted small">This is the reference on the customer's receipt. Either payment reference finds this payment in the transactions search.</span>
+              <button class="btn btn-quiet btn-sm" type="button" data-copy="{{ transaction.reference }}">Copy gateway code</button></p>
+            <span class="muted small">This is the code on the customer's receipt. Either payment code finds this payment in the payments search.</span>
           </dd></div>
           {% endif %}
           <div><dt>Request ID</dt><dd><code>{{ request_row.id }}</code></dd></div>
@@ -60,12 +60,12 @@
       {% if other_rows %}
       <div class="cfg-table-wrap">
       <table class="table">
-        <thead><tr><th scope="col">Time</th><th scope="col">Reference</th><th scope="col">Kiosk</th><th scope="col" class="num">Amount</th><th scope="col">Status</th></tr></thead>
+        <thead><tr><th scope="col">Time</th><th scope="col">Payment code</th><th scope="col">Kiosk</th><th scope="col" class="num">Amount</th><th scope="col">Status</th></tr></thead>
         <tbody>
         {% for other_transaction, other_request, other_kiosk in other_rows %}
           <tr>
             <td class="stamp" data-label="Time">{{ other_transaction.created_at | local_time }}</td>
-            <td data-label="Reference"><a class="mono" href="/app/transactions/{{ other_request.id }}">{{ other_transaction.reference }}</a></td>
+            <td data-label="Payment code"><a class="mono" href="/app/transactions/{{ other_request.id }}">{{ other_transaction.reference }}</a></td>
             <td data-label="Kiosk">{{ other_kiosk.name }}</td>
             <td class="num" data-label="Amount">{{ other_transaction.amount_minor | money(other_request.currency) }}</td>
             <td data-label="Status"><span class="badge {{ 'badge-ok' if other_transaction.status == 'approved' else 'badge-danger' }}">{{ other_transaction.status }}</span></td>
@@ -93,7 +93,7 @@
 
     <div class="card">
       <h2 class="h3">Actions</h2>
-      <a class="btn btn-secondary" href="/app/transactions">Back to transactions</a>
+      <a class="btn btn-secondary" href="/app/transactions">Back to payments</a>
     </div>
   </aside>
 </div>

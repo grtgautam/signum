@@ -156,7 +156,7 @@ def test_pricing_feature_words_are_not_false():
     features = " ".join(
         feature for plan in plans.PLANS.values() for feature in plan.features
     )
-    assert "CSV export" in features and "Audit log" in features
+    assert "CSV export" in features and "Activity log" in features
     assert "SLA" not in features and "retention" not in features.lower()
     assert "overage" not in features.lower()
     assert "per kiosk" not in features.lower() and "total" not in features.lower()

@@ -46,7 +46,7 @@ async def test_rotating_a_kiosk_secret_refuses_the_old_one(client):
     rotated = await client.post(f"/app/kiosks/{kiosk_id}/rotate", data={"csrf": token})
     assert rotated.status_code == 200
     assert "cannot be shown again" in rotated.text
-    new_secret = rotated.text.split("<dt>Secret</dt><dd><code>", 1)[1].split("</code>", 1)[0]
+    new_secret = rotated.text.split("<dt>Sign-in code</dt><dd><code>", 1)[1].split("</code>", 1)[0]
     assert new_secret.startswith("ksk_") and new_secret != secret
 
     old = await client.get("/kiosk/api/me", headers=kiosk_headers(kiosk_id, secret))

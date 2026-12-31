@@ -129,8 +129,8 @@ async def test_two_orgs_aggregates_do_not_bleed(client):
     await signin(client, "a@example.test")
     page = await client.get("/ops?window=30d")
     assert page.status_code == 200
-    assert "Approved volume (non-demo, simulated)" in page.text
-    assert "simulated" in page.text.lower()
+    assert "Approved volume (non-demo, test gateway)" in page.text
+    assert "test gateway" in page.text.lower()
     assert "no conversion percentage" in page.text and "% conversion" not in page.text
     assert "10.00" in page.text and "7.00" in page.text
     assert "no billing" in page.text.lower()

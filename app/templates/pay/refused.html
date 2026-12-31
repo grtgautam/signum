@@ -53,7 +53,7 @@
 
     {% if lang == 'lt' %}
     <p class="muted small">Joks mokėjimas iš šio telefono nebuvo paimtas.</p>
-    <p class="pay-simulated-line">Imituojamas mokėjimas — pinigai nejuda.</p>
+    <p class="pay-simulated-line">Demo mokėjimas — pinigai nejuda.</p>
     {% if detail in ['already-started', 'second-phone'] %}
     <p class="next-step"><strong>Kitas žingsnis:</strong> patikrinkite kiosko ekraną ir palaukite rezultato. Nemokėkite dar kartą ir neimkite naujo kodo, kol kiosko ekrane nepamatysite rezultato. Šiame puslapyje nėra mokėjimo mygtuko.</p>
     {% else %}
@@ -61,7 +61,7 @@
     {% endif %}
     {% else %}
     <p class="muted small">No payment was taken from this phone.</p>
-    <p class="pay-simulated-line">Simulated payment — no money moves.</p>
+    <p class="pay-simulated-line">Demo payment — no money moves.</p>
     {% if detail in ['already-started', 'second-phone'] %}
     <p class="next-step"><strong>Next step:</strong> check the kiosk screen and wait for the result. Do not pay again or take a new code until the kiosk screen shows the result. There is no payment control on this page.</p>
     {% else %}
@@ -71,5 +71,5 @@
     {% include "pay/_trust_line.html" %}
   </div>
 </main>
-<script src="/static/pay.js?v=2"></script>
+<script src="/static/pay.js?v=3"></script>
 {% endblock %}

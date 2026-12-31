@@ -135,7 +135,7 @@ async def test_register_with_kiosk_then_first_code_lands_on_dashboard(client):
         "csrf": csrf(page.text),
     })
     assert response.status_code == 200, response.text
-    assert "Save your kiosk secret" in response.text
+    assert "Save your kiosk sign-in code" in response.text
     # The pending-login cookie is not a full session.
     assert jar.get("sess") is None
     assert jar.get("totp_pending")

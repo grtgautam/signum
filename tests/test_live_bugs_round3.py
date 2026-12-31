@@ -30,7 +30,7 @@ def test_registration_client_blocks_blank_names_bad_amounts_and_duplicates():
     for marker in (
         'data-error-for="org_name"', 'data-error-for="location_name"',
         'data-error-for="kiosk_name"', "data-kiosk-error",
-        "/static/register_wizard.js?v=9",
+        "/static/register_wizard.js?v=11",
     ):
         assert marker in html, marker
     assert "value.trim()" in js
@@ -38,7 +38,7 @@ def test_registration_client_blocks_blank_names_bad_amounts_and_duplicates():
     assert "validateKioskName" in js and "showFieldError" in js
     assert "MAX_AMOUNT_MINOR" in js and "MAX_PRESET_DURATION" in js
     assert "at most 2 decimals" in js
-    assert "Each price button needs different text." in js
+    assert "Use different text for each price button." in js
     assert "same text as price button" in js
     # Review never formats raw 0/1.005 values as if they were valid.
     assert 'formatMinor(minor)' in js
@@ -117,7 +117,7 @@ async def test_server_rejects_zero_too_precise_duplicate_and_oversized_presets(c
         client,
         {"preset_label": ["Coffee", "coffee"],
          "preset_amount": ["2.00", "3.00"]},
-        "uses the same text",
+        "has the same text",
     )
     await _assert_rejected_and_nothing_created(
         client,
@@ -146,7 +146,7 @@ async def test_registration_accepts_trimmed_names_and_empty_max_means_no_cap(cli
         follow_redirects=False,
     )
     assert response.status_code == 200, response.text
-    assert "Save your kiosk secret" in response.text
+    assert "Save your kiosk sign-in code" in response.text
     async with SessionLocal() as session:
         org = (await session.execute(select(Organisation))).scalar_one()
         kiosk = (await session.execute(select(Kiosk))).scalar_one()
@@ -214,7 +214,7 @@ def test_placeholders_are_examples_and_no_limit_is_explicit():
     for marker in (
         'placeholder="e.g. 20.00"', "No limit set if left empty",
         "default €1000.00 limit applies", 'placeholder="e.g. 3.50"',
-        'placeholder="e.g. Price button text"', 'placeholder="e.g. 60"',
+        'placeholder="e.g. 30 minutes"', 'placeholder="e.g. 60"',
     ):
         assert marker in html, marker
     for marker in (

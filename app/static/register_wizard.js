@@ -337,32 +337,32 @@
       if (!name && !rawAmount && !rawDuration) {
         problem = "";
       } else if (!name) {
-        problem = "Price button " + (row.index + 1) + " needs text.";
+        problem = "Enter text for price button " + (row.index + 1) + ".";
       } else if (!rawAmount) {
-        problem = "Price button " + (row.index + 1) + " needs a price.";
+        problem = "Enter a price for price button " + (row.index + 1) + ".";
       } else {
         var minor = parseAmountMinor(rawAmount);
         if (minor === null || isNaN(minor)) {
-          problem = "Price button " + (row.index + 1) +
-            " price must be more than 0, with at most 2 decimals (for example 3.50).";
+          problem = "The price for price button " + (row.index + 1) +
+            " must be more than 0, with at most 2 decimals (for example 3.50).";
         } else if (maxMinor !== null && minor > maxMinor) {
-          problem = "Price button " + (row.index + 1) + " is above the maximum amount.";
+          problem = "The price for price button " + (row.index + 1) + " is above the maximum amount.";
         }
       }
       if (!problem && rawDuration) {
         if (!/^\d+$/.test(rawDuration) ||
             parseInt(rawDuration, 10) < 1 ||
             parseInt(rawDuration, 10) > MAX_PRESET_DURATION) {
-          problem = "Price button " + (row.index + 1) +
-            ": how long the payment covers must be whole minutes, 1 to " +
+          problem = "How long price button " + (row.index + 1) +
+            " covers the payment must be whole minutes, 1 to " +
             MAX_PRESET_DURATION + ", or empty.";
         }
       }
       if (!problem && name) {
         var key = name.toLowerCase();
         if (Object.prototype.hasOwnProperty.call(seen, key)) {
-          problem = "Price button " + (row.index + 1) + " uses the same text as price button " +
-            seen[key] + ". Each price button needs different text.";
+          problem = "Price button " + (row.index + 1) + " has the same text as price button " +
+            seen[key] + ". Use different text for each price button.";
         } else {
           seen[key] = row.index + 1;
         }
@@ -400,8 +400,11 @@
     var presetProblem = validatePresetLabels();
     var first = nameProblem || contextProblem || presetProblem || "";
     if (kioskError) {
-      kioskError.textContent = first;
-      kioskError.hidden = !first;
+      // The kiosk name error is shown under its own field; keep this
+      // shared line for the context and price-button errors only.
+      var shown = contextProblem || presetProblem || "";
+      kioskError.textContent = shown;
+      kioskError.hidden = !shown;
     }
     return first;
   }
@@ -515,7 +518,7 @@
     }
     rows.push(["Plan", "Free plan label (pricing is a proposal only, no billing connected)."]);
     rows.push(["Next",
-      (createKiosk ? "Save the kiosk secret (shown once), then " : "") +
+      (createKiosk ? "Save the kiosk sign-in code (shown once), then " : "") +
       "mandatory two-factor setup and recovery codes."]);
 
     box.textContent = "";
@@ -712,10 +715,10 @@
 
   field("business_type").addEventListener("change", function () {
     if (kioskEdited && !window.confirm(
-      "Change the business type? The new template replaces the kiosk " +
+      "Change the organisation type? The new template replaces the kiosk " +
       "fields you edited: what the customer types, its label, the price " +
       "buttons and the maximum amount. Choose Cancel to keep your edits " +
-      "and the previous business type."
+      "and the previous organisation type."
     )) {
       field("business_type").value = lastBusinessType;
       return;

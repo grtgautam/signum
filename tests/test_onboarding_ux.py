@@ -191,7 +191,7 @@ async def test_register_kiosk_secret_screen_tools_connect_steps_and_gate(client)
         follow_redirects=False,
     )
     assert response.status_code == 200
-    for needle in ("Copy id, secret and address", "Download .txt",
+    for needle in ("Copy ID, sign-in code and address", "Download .txt",
                    "Connect the kiosk", "Keep that browser tab open",
                    'data-save-gate="kiosk-secret-saved"',
                    'data-gated-by="kiosk-secret-saved"',
@@ -276,8 +276,8 @@ async def test_owner_plan_usage_mirror_is_honest(client):
     page = await client.get("/app/settings")
     assert page.status_code == 200
     for needle in ("Plan and usage", "Free", "proposal only",
-                   "simulated, not billed", "not enforced",
-                   "Estimated monthly price (proposal, simulated, not billed)",
+                   "not billed", "not enforced",
+                   "Estimated monthly price (proposal, not billed)",
                    "Active locations (in your estimate)",
                    "Only the operator can change the plan label"):
         assert needle in page.text, needle
@@ -335,7 +335,7 @@ async def test_kiosk_secret_screen_after_enrol_has_tools_and_gate(client):
         data={"name": "Secret kiosk", "csrf": csrf(page.text)},
     )
     assert created.status_code == 200
-    for needle in ("Copy id, secret and address", "Download .txt",
+    for needle in ("Copy ID, sign-in code and address", "Download .txt",
                    "Connect the kiosk", 'data-save-gate="kiosk-secret-saved"',
                    "Open kiosk settings", "Open kiosk screen"):
         assert needle in created.text, needle

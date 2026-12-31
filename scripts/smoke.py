@@ -131,7 +131,7 @@ def main() -> int:
     r = phone.post("/pay/session/pay")
     check("the payment completes", r.status_code == 200 and "Payment complete" in r.text,
           f"HTTP {r.status_code}")
-    shown = re.search(r"<dt>Reference</dt>\s*<dd[^>]*>([^<]+)</dd>", r.text)
+    shown = re.search(r"<dt>Payment code</dt>\s*<dd[^>]*>([^<]+)</dd>", r.text)
     check("the result page shows a transaction reference",
           bool(shown) and len(shown.group(1).strip()) == 9,
           shown.group(1).strip() if shown else "not found")

@@ -92,7 +92,7 @@ def test_phone_form_lithuanian_complete():
     text = pay_form(query="lang=lt")
     for lt in (
         "Mokama", "Evertas, UAB, Parking, Kaunas", "Ar tai jūsų automobilis?",
-        "Tai ne mano", "Mokėti €5.00 (imituojama)", "Nuoroda",
+        "Tai ne mano", "Mokėti €5.00 (demo)", "Mokėjimo kodas",
         "Likęs laikas mokėti", "Kaip patikrinti", "Patikra naršyklėje",
         "Dar nežinome, ar mokėjimas pavyko", "Programėlės nereikia",
         'action="/pay/session/pay?lang=lt"',
@@ -121,8 +121,8 @@ def test_receipt_staff_copy_seconds_no_done_home():
         request_row=fake_row(), organisation=ORG, location=LOC, kiosk=KIOSK,
         org_initials="EV", transaction=TXN, receipt_minutes_left=9,
     )
-    assert "keep reference" in text
-    assert 'data-copy="TXN-9"' in text and "Copy reference" in text
+    assert "keep payment code" in text
+    assert 'data-copy="TXN-9"' in text and "Copy payment code" in text
     # Payment time carries seconds.
     assert re.search(r"Payment time</dt><dd>[^<]*\d{2}:\d{2}:\d{2}</dd>", text)
     assert ">Done</a>" not in text
@@ -131,7 +131,7 @@ def test_receipt_staff_copy_seconds_no_done_home():
         request_row=fake_row(), organisation=ORG, location=LOC, kiosk=KIOSK,
         org_initials="EV", transaction=TXN, receipt_minutes_left=9,
     )
-    for word in ("Mokėjimas gautas", "Kopijuoti nuorodą", "Mokėjimo laikas",
+    for word in ("Mokėjimas gautas", "Kopijuoti mokėjimo kodą", "Mokėjimo laikas",
                  "išsaugokite šį kvitą", "Išsaugoti / spausdinti kvitą"):
         assert word in lt, word
     assert "Payment received" not in lt
@@ -148,7 +148,7 @@ def test_declined_cancelled_copy_ref_no_close_true_kiosk_line():
     )
     for text in (declined, cancelled):
         assert ">Close</a>" not in text
-        assert "data-copy=" in text and "Copy reference" in text
+        assert "data-copy=" in text and "Copy payment code" in text
         assert "How to check a code" in text
     # The old false line said the kiosk would show the code as expired.
     assert "show this code as expired" not in cancelled
@@ -157,7 +157,7 @@ def test_declined_cancelled_copy_ref_no_close_true_kiosk_line():
         "pay/cancelled.html", path="/pay/session/cancel", query="lang=lt",
         request_row=fake_row(), organisation=ORG, location=LOC, kiosk=KIOSK,
     )
-    assert "Mokėjimas atšauktas." in lt and "Kopijuoti nuorodą" in lt
+    assert "Mokėjimas atšauktas." in lt and "Kopijuoti mokėjimo kodą" in lt
     assert "Payment cancelled" not in lt
 
 
@@ -295,6 +295,6 @@ async def test_qr_carries_lang_hint_and_phone_opens_lithuanian(client):
     receipt = await client.get(paid.headers["location"] + "&lang=lt")
     assert receipt.status_code == 200
     assert "Mokėjimas gautas" in receipt.text
-    assert "Kopijuoti nuorodą" in receipt.text
+    assert "Kopijuoti mokėjimo kodą" in receipt.text
     assert re.search(r"Mokėjimo laikas</dt><dd>[^<]*\d{2}:\d{2}:\d{2}</dd>",
                      receipt.text)

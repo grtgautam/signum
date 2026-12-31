@@ -29,7 +29,7 @@ async def test_main_screens_one_short_line_plus_links(client):
         short = page.text.split('class="short-note"', 1)[1].split("</p>", 1)[0]
         assert "simulated" not in short.lower(), path
     home = await client.get("/")
-    assert "Demo system — payments are simulated." in home.text
+    assert "Demo system — demo payments only." in home.text
     lt = await client.get("/how", params={"lang": "lt"})
     assert LT_RULE in lt.text
     lt_short = lt.text.split('class="short-note"', 1)[1].split("</p>", 1)[0]
@@ -59,7 +59,7 @@ async def test_footer_is_one_short_line(client):
         page = await client.get(path)
         bottom = page.text.split("lp-footer-bottom", 1)[1]
         assert bottom.count("<p>") == 1, path
-        assert "Payments simulated" in bottom, path
+        assert "Demo payments only" in bottom, path
         assert EN_RULE not in bottom, path
 
 
@@ -83,7 +83,7 @@ async def test_ops_short_line_and_collapsed_detail(client):
     assert page.status_code == 200
     text = page.text
     # Operator exemption and simulated scope line stay honest and short.
-    assert "simulated" in text.lower()
+    assert "test gateway" in text.lower()
     assert "Operator exemption:" in text
     assert 'href="/privacy#limits"' in text
     assert 'class="ops-details"' in text

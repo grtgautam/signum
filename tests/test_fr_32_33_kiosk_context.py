@@ -383,7 +383,7 @@ async def test_fr_33_search_is_normalised_and_organisation_scoped(client):
     page = await search_post(client, "ABC123")
     assert page.status_code == 200
     assert "ABC 123" not in page.text
-    assert "No transactions in this view" in page.text
+    assert "No payments in this view" in page.text
 
 
 async def test_fr_33_csv_export_has_context_and_is_owner_only(client, db):
@@ -478,7 +478,7 @@ async def test_fr_33_search_partial_wildcard_and_description_do_not_match(client
         page = await search_post(client, query)
         assert page.status_code == 200, query
         assert "Vehicle plate: ABC 123" not in page.text, query
-        assert "No transactions in this view" in page.text, query
+        assert "No payments in this view" in page.text, query
 
     # The reference still matches exactly.
     page = await search_post(client, issued.json()["ref"])

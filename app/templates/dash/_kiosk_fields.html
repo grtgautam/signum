@@ -62,8 +62,8 @@
         Library printing: use a short print job code the printer or desk already
         shows the customer, for example label “Print job code” and code P-042 —
         short enough to type without mistakes, different for every job that day,
-        and never a name, email or library card number. Staff then search
-        Transactions for that code to release the job. The same idea fits a
+        and never a name, email or library card number. Staff then search the
+        Payments page for that code to release the job. The same idea fits a
         locker or membership number.</p>
       {% endif %}
       {% if 'order_number' in context_values %}
@@ -71,7 +71,7 @@
         Cafe till guidance: the order number on your till or kitchen screen must
         be the same number the customer types here — one number per order, not
         reused until that order is paid and collected. Staff match a payment by
-        searching Transactions for the order number and checking this location,
+        searching the Payments page for the order number and checking this location,
         the kiosk and the time; a second payment for the same order can be a
         split bill, so check before saying it was not paid. Signum does not
         talk to your till, so a wrong number typed by the customer will not
@@ -81,7 +81,7 @@
       <p class="muted small" data-context-note="table" {{ 'hidden' if ctx_type != 'table' }}>
         Split bills: two people at one table can each pay part of the bill, so
         two payments for the same table today are not always a duplicate.
-        Staff should check the amounts and times in Transactions, and ask the
+        Staff should check the amounts and times on the Payments page, and ask the
         table, before treating a second payment as a mistake.</p>
       {% endif %}
       {% if 'parking_plate' in context_values %}
@@ -136,7 +136,7 @@
         <input type="checkbox" name="show_presets" value="1" data-preset-toggle
                {{ 'checked' if has_presets }}>
         <span><strong>Show price buttons</strong>
-          <span class="muted small">Up to six price buttons, each with text and a price.
+          <span class="muted small">Up to six price buttons, each with its own text and a price.
             Leave this off if the customer should only type an amount.</span></span>
       </label>
 
@@ -144,7 +144,7 @@
         <div class="preset-grid">
           {% for row in presets[:3] %}
           <div class="preset-card">
-            <label class="field"><span>Price button {{ loop.index }} text</span>
+            <label class="field"><span>Text on price button {{ loop.index }}</span>
               <input type="text" name="preset_label_{{ loop.index }}" value="{{ row.label }}" maxlength="60"
                      placeholder="e.g. Printing" data-preset-label></label>
             <label class="field"><span>Price (€)</span>
@@ -161,7 +161,7 @@
           <div class="preset-grid">
             {% for row in presets[3:] %}
             <div class="preset-card">
-              <label class="field"><span>Price button {{ loop.index + 3 }} text</span>
+              <label class="field"><span>Text on price button {{ loop.index + 3 }}</span>
                 <input type="text" name="preset_label_{{ loop.index + 3 }}" value="{{ row.label }}" maxlength="60"
                        data-preset-label></label>
               <label class="field"><span>Price (€)</span>
@@ -241,7 +241,7 @@
     <p class="muted small">A kiosk screen that is already open picks the change up when it
       returns to the price list; if it does not, reload the kiosk screen.</p>
     {% else %}
-    <p class="muted small">Press <strong>Create</strong> at the bottom to finish. The kiosk id and secret are shown once on the next screen — save them, then connect the kiosk.</p>
+    <p class="muted small">Press <strong>Create</strong> at the bottom to finish. The kiosk ID and sign-in code are shown once on the next screen — save them, then connect the kiosk.</p>
     {% endif %}
   </section>
 </div>

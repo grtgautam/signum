@@ -166,7 +166,7 @@ def test_preset_duration_stored_only_when_set_and_validated():
     ]
     assert "duration_minutes" not in values.presets[1]
     for bad in ("0", "43201", "-5", "1.5", "abc", "60 min"):
-        with pytest.raises(kiosks.KioskError, match="how long the payment covers"):
+        with pytest.raises(kiosks.KioskError, match="covers the payment"):
             kiosks.parse_amount_settings(
                 preset_labels=["Parking"], preset_amounts=["5.00"],
                 preset_durations=[bad],
@@ -186,7 +186,7 @@ def test_preset_duration_stored_only_when_set_and_validated():
             preset_durations=["60", "120"],
         )
     # Duration alone still needs label and amount.
-    with pytest.raises(kiosks.KioskError, match="needs text"):
+    with pytest.raises(kiosks.KioskError, match="Enter text for price button"):
         kiosks.parse_amount_settings(
             preset_labels=[""], preset_amounts=[""], preset_durations=["60"],
         )

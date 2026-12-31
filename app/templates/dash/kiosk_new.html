@@ -12,29 +12,29 @@
     {% if secret %}
     <div class="card" id="kiosk-secret-card">
       <h2 class="h3">Kiosk {{ kiosk.name }} is ready</h2>
-      <p class="muted">This secret is shown once. Copy it to the kiosk now; it cannot be shown again. If you lose it, replace the kiosk secret on the kiosk page and the old one stops working at once.</p>
+      <p class="muted">This sign-in code is shown once. Copy it to the kiosk now; it cannot be shown again. If you lose it, replace the kiosk sign-in code on the kiosk page and the old one stops working at once.</p>
       <div class="secret-block" id="kiosk-secret-block">
         <dl class="facts">
           <div><dt>Kiosk ID</dt><dd><code>{{ kiosk.id }}</code></dd></div>
-          <div><dt>Secret</dt><dd><code>{{ secret }}</code></dd></div>
+          <div><dt>Sign-in code</dt><dd><code>{{ secret }}</code></dd></div>
           <div><dt>Connect address</dt><dd><code>{{ settings.app_base_url.rstrip('/') }}/kiosk</code></dd></div>
         </dl>
       </div>
       <div class="secret-tools">
-        <button class="btn btn-primary btn-sm" type="button" data-copy="{{ secret }}">Copy secret</button>
-        <button class="btn btn-secondary btn-sm" type="button" data-copy-target="kiosk-secret-block">Copy id, secret and address</button>
-        <button class="btn btn-secondary btn-sm" type="button" data-download-target="kiosk-secret-block" data-download-name="signum-kiosk-secret.txt" data-download-heading="Signum kiosk {{ kiosk.name }} - keep this secret private. Shown once.">Download .txt</button>
+        <button class="btn btn-primary btn-sm" type="button" data-copy="{{ secret }}">Copy sign-in code</button>
+        <button class="btn btn-secondary btn-sm" type="button" data-copy-target="kiosk-secret-block">Copy ID, sign-in code and address</button>
+        <button class="btn btn-secondary btn-sm" type="button" data-download-target="kiosk-secret-block" data-download-name="signum-kiosk-signin-code.txt" data-download-heading="Signum kiosk {{ kiosk.name }} - keep this sign-in code private. Shown once.">Download .txt</button>
         <button class="btn btn-secondary btn-sm" type="button" data-print-page>Print</button>
       </div>
       <h3 class="h3">Connect the kiosk</h3>
       <ol class="connect-steps">
         <li>On the kiosk device, open the connect address above.</li>
-        <li>Type the kiosk id and the secret exactly as shown.</li>
-        <li>Keep that browser tab open on the kiosk screen; the secret stays in that tab only.</li>
+        <li>Type the kiosk ID and the sign-in code exactly as shown.</li>
+        <li>Keep that browser tab open on the kiosk screen; the sign-in code stays in that tab only.</li>
         <li>Check the screen shows your organisation and {{ location.name }}, then show a test code and scan it with a phone.</li>
       </ol>
       <label class="save-tick"><input type="checkbox" data-save-gate="kiosk-secret-saved">
-        <span>I saved the kiosk id and secret somewhere safe, or connected the kiosk. I understand the secret will not be shown again.</span></label>
+        <span>I saved the kiosk ID and sign-in code somewhere safe, or connected the kiosk. I understand the sign-in code will not be shown again.</span></label>
       <div class="action-stack">
         <a class="btn btn-primary" href="/app/kiosks/{{ kiosk.id }}" data-gated-by="kiosk-secret-saved">Open kiosk settings</a>
         <a class="btn btn-secondary" href="/kiosk" data-gated-by="kiosk-secret-saved">Open kiosk screen</a>
@@ -47,7 +47,7 @@
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <div class="banner banner-danger kiosk-form-error" data-form-error role="alert" hidden></div>
       <h2 class="h3">Set up the new kiosk</h2>
-      <p class="muted small">Fill in the five parts below, then press <strong>Create</strong> at the bottom. Nothing is created until then. On the next screen the kiosk secret is shown once — save it before you leave.</p>
+      <p class="muted small">Fill in the five parts below, then press <strong>Create</strong> at the bottom. Nothing is created until then. On the next screen the kiosk sign-in code is shown once — save it before you leave.</p>
 
       {% include "dash/_kiosk_fields.html" %}
     </form>

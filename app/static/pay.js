@@ -32,8 +32,8 @@
       shared: "Receipt shared.",
       receiptCopied: "Receipt copied. Paste it where you want to keep it.",
       shareUnavailable: "Sharing is not available here. Use Save / print receipt instead.",
-      refCopied: "Reference copied.",
-      copyUnavailable: "Copy is not available here. Keep the reference on this page."
+      refCopied: "Payment code copied.",
+      copyUnavailable: "Copy is not available here. Keep the payment code on this page."
     },
     lt: {
       lessThan30: "Liko mažiau nei 30 sekundžių. Mokėkite dabar arba grįžkite prie kiosko ekrano ir gaukite naują kodą.",
@@ -45,8 +45,8 @@
       shared: "Kvitas bendrintas.",
       receiptCopied: "Kvitas nukopijuotas. Įklijuokite jį ten, kur norite išsaugoti.",
       shareUnavailable: "Dalytis čia negalima. Vietoj to naudokite „Išsaugoti / spausdinti kvitą“.",
-      refCopied: "Nuoroda nukopijuota.",
-      copyUnavailable: "Kopijuoti čia negalima. Išsaugokite nuorodą šiame puslapyje."
+      refCopied: "Mokėjimo kodas nukopijuotas.",
+      copyUnavailable: "Kopijuoti čia negalima. Išsaugokite mokėjimo kodą šiame puslapyje."
     }
   };
   var t = STR[pageLang];

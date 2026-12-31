@@ -73,9 +73,9 @@ def test_pay_form_check_first_one_trust_line_no_banner():
     # Simulated said once in the sticky bar (plus the button label),
     # no demo banner and no demo paragraph under the bar.
     assert "demo-banner" not in text and "Demo build" not in text
-    assert text.count("Simulated payment — no money moves.") == 1
+    assert text.count("Demo payment — no money moves.") == 1
     assert text.index("pay-sticky-bar") < text.index(
-        "Simulated payment — no money moves.")
+        "Demo payment — no money moves.")
     # The plate is shown once, large, with its question.
     assert text.count("ABC 123") == 1
     assert text.count("Server verified") == 1
@@ -106,7 +106,7 @@ def test_pay_form_lt_trust_line_and_simulated_once():
     text = pay_form(query="lang=lt")
     assert "Niekada nemokėkite pagal QR kodo nuotrauką" in text
     assert 'href="/safety?lang=lt"' in text
-    assert text.count("Imituojamas mokėjimas — pinigai nejuda.") == 1
+    assert text.count("Demo mokėjimas — pinigai nejuda.") == 1
     assert "Demonstracinė versija" not in text
 
 
@@ -121,9 +121,9 @@ def test_receipt_clear_no_duplicate_rows_or_banner():
     # Payee/place said once, in the kicker above the amount.
     assert "Paid to" not in text  # org/place only in the kicker (+ share text)
     # Once visibly in the foot; the share text carries it too.
-    assert text.count("Simulated payment — no money moves.") == 2
+    assert text.count("Demo payment — no money moves.") == 2
     assert "Check the kiosk screen shows" in text
-    assert "Copy reference" in text and "Save / print receipt" in text
+    assert "Copy payment code" in text and "Save / print receipt" in text
 
 
 def test_dead_ends_one_trust_line_no_banner():
@@ -143,7 +143,7 @@ def test_dead_ends_one_trust_line_no_banner():
         assert "Next step" in text
     # Every customer pay page keeps the same simulated-payment note.
     for text in pages:
-        assert "Simulated payment — no money moves." in text
+        assert "Demo payment — no money moves." in text
     # Refused: the specific reason is the heading, said once.
     assert "<h1" in pages[0] and pages[0].count("The code has expired.") == 1
     assert "No payment was taken from this phone." in pages[0]

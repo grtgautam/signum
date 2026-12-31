@@ -17,10 +17,10 @@
     <div class="mark mark-warn" aria-hidden="true">!</div>
     {% if lang == 'lt' %}
     <h1 class="h2">Mokėjimas atšauktas.</h1>
-    <p class="error-reason">Pinigai nebuvo paimti. Imituojamas mokėjimas — pinigai nejuda. Šio kodo nebegalima apmokėti.</p>
+    <p class="error-reason">Pinigai nebuvo paimti. Demo mokėjimas — pinigai nejuda. Šio kodo nebegalima apmokėti.</p>
     {% else %}
     <h1 class="h2">Payment cancelled.</h1>
-    <p class="error-reason">No money was taken. Simulated payment — no money moves. This code can no longer be paid.</p>
+    <p class="error-reason">No money was taken. Demo payment — no money moves. This code can no longer be paid.</p>
     {% endif %}
     <p class="amount pay-amount-huge">{{ request_row.amount_minor | money(request_row.currency) }}</p>
 
@@ -29,25 +29,25 @@
       {% if request_row.context_value %}
       <div><dt>{{ ctx_label }}</dt><dd translate="no">{{ request_row | context_value }}</dd></div>
       {% endif %}
-      <div><dt>{% if lang == 'lt' %}Nuoroda{% else %}Reference{% endif %}</dt><dd class="mono" translate="no">{{ request_row.ref }}</dd></div>
+      <div><dt>{% if lang == 'lt' %}Mokėjimo kodas{% else %}Payment code{% endif %}</dt><dd class="mono" translate="no">{{ request_row.ref }}</dd></div>
     </dl>
 
     <div class="banner banner-warn pay-next-step" role="status">
       {% if lang == 'lt' %}
       <p class="banner-line"><strong>Kitas žingsnis:</strong> grįžkite prie kiosko ekrano ir gaukite naują kodą{% if request_row.context_value %} su teisingu įrašu: {{ ctx_label | lower }}{% endif %}, tada nuskenuokite jį iš karto.</p>
-      <p class="small">Jei kiosko ekranas nerodo atšaukimo, išsaugokite šią nuorodą.</p>
+      <p class="small">Jei kiosko ekranas nerodo atšaukimo, išsaugokite šį mokėjimo kodą.</p>
       {% else %}
       <p class="banner-line"><strong>Next step:</strong> go back to the kiosk screen and get a new code{% if request_row.context_value %} with the correct {{ request_row.context_label | lower }}{% endif %}, then scan it straight away.</p>
-      <p class="small">If the kiosk screen does not show this payment as cancelled, keep this reference.</p>
+      <p class="small">If the kiosk screen does not show this payment as cancelled, keep this payment code.</p>
       {% endif %}
     </div>
 
     <div class="pay-dead-actions">
-      <button class="btn btn-secondary wide" type="button" data-copy="{{ request_row.ref }}">{% if lang == 'lt' %}Kopijuoti nuorodą{% else %}Copy reference{% endif %}</button>
+      <button class="btn btn-secondary wide" type="button" data-copy="{{ request_row.ref }}">{% if lang == 'lt' %}Kopijuoti mokėjimo kodą{% else %}Copy payment code{% endif %}</button>
       <p class="receipt-share-status" data-copy-status aria-live="polite"></p>
     </div>
     {% include "pay/_trust_line.html" %}
   </div>
 </main>
-<script src="/static/pay.js?v=2"></script>
+<script src="/static/pay.js?v=3"></script>
 {% endblock %}

@@ -110,7 +110,7 @@ async def test_check_first_layout_plate(client):
         "✓ Server verified this code",
         "How to check",
         "Browser check (advisory)",
-        "Pay €5.00 (simulated)",
+        "Pay €5.00 (demo)",
         'id="cancelbutton"',
     ]
     positions = [text.index(marker) for marker in markers]

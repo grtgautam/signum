@@ -155,7 +155,7 @@ async def test_estate_health_and_attention_data(client):
     page = await client.get("/ops")
     assert page.status_code == 200
     assert "Needs attention" in page.text
-    assert "stale" in page.text and "pending invites" in page.text
+    assert "not seen 7+ days" in page.text and "pending invites" in page.text
     assert "decline rate" not in page.text.lower()
     # Privacy: no invitee email, no payment ref on the operator page.
     assert "new@example.test" not in page.text

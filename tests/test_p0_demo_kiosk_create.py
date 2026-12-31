@@ -66,11 +66,11 @@ async def test_p0_1_demo_kiosk_create_matrix_both_locations_all_contexts(client)
             assert response.status_code == 200, response.text[:500]
             html = response.text
             assert 'id="kiosk-secret-card"' in html
-            assert "This secret is shown once" in html
+            assert "This sign-in code is shown once" in html
             assert "no card" not in html.lower()
             assert await _kiosk_count(location_id) == before + 1
             match = re.search(
-                r"<dt>Secret</dt><dd><code>([^<]+)</code></dd>", html
+                r"<dt>Sign-in code</dt><dd><code>([^<]+)</code></dd>", html
             )
             assert match, "secret was not shown on creation"
             secret = match.group(1)

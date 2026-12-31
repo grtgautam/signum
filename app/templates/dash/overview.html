@@ -34,8 +34,8 @@
         {% endif %}
       </li>
       <li>
-        {% if kiosk_connected %}<span class="badge badge-ok">Done</span> Connect the kiosk on its device with the kiosk ID and secret shown once.
-        {% elif has_kiosk %}<span class="badge badge-warn">To do</span> Connect the kiosk on its device with the kiosk ID and secret shown once. Lost the secret? Replace the kiosk secret on the kiosk page.
+        {% if kiosk_connected %}<span class="badge badge-ok">Done</span> Connect the kiosk on its device with the kiosk ID and sign-in code shown once.
+        {% elif has_kiosk %}<span class="badge badge-warn">To do</span> Connect the kiosk on its device with the kiosk ID and sign-in code shown once. Lost the sign-in code? Replace the kiosk sign-in code on the kiosk page.
           <a class="btn btn-secondary btn-sm" href="/app/kiosks">Open your kiosks</a>
         {% else %}<span class="badge badge-muted">Waiting</span> Connect the kiosk once it is added.{% endif %}
       </li>
@@ -61,7 +61,7 @@
   <div class="kpi">
     <p class="kpi-label">Payments today</p>
     <p class="kpi-value">{{ paid_count }} approved · {{ declined_count }} declined</p>
-    <p class="kpi-cap">Simulated payments in this view.</p>
+    <p class="kpi-cap">Demo payments in this view.</p>
   </div>
   <div class="kpi">
     <p class="kpi-label">Amount today</p>
@@ -71,8 +71,8 @@
   <div class="kpi">
     <p class="kpi-label">Needs attention</p>
     <p class="kpi-value">{{ health.attention }}</p>
-    <p class="kpi-cap">{{ health.active }} active ({{ health.live_now }} live now) · {{ health.stale }} stale · {{ health.not_connected }} not connected yet{% if health.marked %} · {{ health.marked }} marked{% endif %}.</p>
-    <p class="kpi-cap">{{ kiosk_status_help }} <strong>Needs attention</strong> counts stale, not connected yet, or marked for inspection.</p>
+    <p class="kpi-cap">{{ health.active }} active ({{ health.live_now }} seen now) · {{ health.stale }} not seen 7+ days · {{ health.not_connected }} not connected yet{% if health.marked %} · {{ health.marked }} marked{% endif %}.</p>
+    <p class="kpi-cap">{{ kiosk_status_help }} <strong>Needs attention</strong> counts kiosks not seen 7+ days, not connected yet, or marked for inspection.</p>
   </div>
   <div class="kpi">
     <p class="kpi-label">Security events today</p>
@@ -87,17 +87,17 @@
     <div class="card table-card">
       <div class="table-card-head">
         <h2 class="h3">Latest payments</h2>
-        <a class="inline-cta" href="/app/transactions">All transactions</a>
+        <a class="inline-cta" href="/app/transactions">All payments</a>
       </div>
       <div class="cfg-table-wrap" tabindex="0" role="region" aria-label="Latest payments table; scroll sideways to see all columns">
       <table class="table table-today">
-        <thead><tr><th scope="col">Time</th><th scope="col">Kiosk</th><th scope="col">Reference</th><th scope="col" class="num">Amount</th><th scope="col">Status</th></tr></thead>
+        <thead><tr><th scope="col">Time</th><th scope="col">Kiosk</th><th scope="col">Payment code</th><th scope="col" class="num">Amount</th><th scope="col">Status</th></tr></thead>
         <tbody>
         {% for transaction, request_row, kiosk in payments[:3] %}
           <tr>
             <td class="stamp" data-label="Time">{{ transaction.created_at | local_time }}</td>
             <td data-label="Kiosk">{{ kiosk.name }}</td>
-            <td data-label="Reference"><a class="mono nowrap" href="/app/transactions/{{ request_row.id }}" data-drawer>{{ transaction.reference }}</a></td>
+            <td data-label="Payment code"><a class="mono nowrap" href="/app/transactions/{{ request_row.id }}" data-drawer>{{ transaction.reference }}</a></td>
             <td class="num" data-label="Amount">{{ transaction.amount_minor | money(request_row.currency) }}</td>
             <td data-label="Status"><span class="badge {{ 'badge-ok' if transaction.status == 'approved' else 'badge-danger' }}">{{ transaction.status }}</span></td>
           </tr>
@@ -108,7 +108,7 @@
     </div>
     {% else %}
     <div class="card empty-compact">
-      <p>No payments today yet. <a href="/app/transactions">All transactions</a></p>
+      <p>No payments today yet. <a href="/app/transactions">All payments</a></p>
     </div>
     {% endif %}
 

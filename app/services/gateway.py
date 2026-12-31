@@ -37,6 +37,6 @@ async def charge(*, request_id: str, amount_minor: int, currency: str,
     """
     if description and description.strip().lower().startswith("decline"):
         return ChargeResult(approved=False, reference=reference_for(request_id),
-                            detail="Simulated decline")
+                            detail="Test decline")
     return ChargeResult(approved=True, reference=reference_for(request_id),
-                        detail="Simulated approval")
+                        detail="Test approval")

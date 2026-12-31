@@ -24,15 +24,15 @@ LIVE_AFTER = timedelta(minutes=3)
 STALE_AFTER = timedelta(days=7)
 STATUS_LABELS = {
     "active": "Active",
-    "stale": "Stale",
+    "stale": "Not seen 7+ days",
     "not_connected": "Not connected yet",
     "disabled": "Paused",
     "revoked": "Disconnected",
 }
 STATUS_HELP = (
-    "Live now = contact in the last 3 minutes. "
+    "Seen now = contact in the last 3 minutes. "
     "Active = contact in the last 7 days. "
-    "Stale = no contact for 7 days or more. "
+    "Not seen 7+ days = no contact for 7 days or more. "
     "Not connected yet = never connected."
 )
 STATUS_BADGES = {
@@ -108,7 +108,7 @@ def is_live(kiosk, now: datetime | None = None) -> bool:
 
 def status_label(kiosk, now: datetime | None = None) -> str:
     if is_live(kiosk, now):
-        return "Live now"
+        return "Seen now"
     return STATUS_LABELS.get(status_key(kiosk, now), kiosk.status.capitalize())
 
 
@@ -196,7 +196,7 @@ def parse_preset_duration(value, *, index: int) -> int | None:
     into an untimed payment staff cannot check.
     """
     message = (
-        f"Price button {index + 1}: how long the payment covers must be "
+        f"How long price button {index + 1} covers the payment must be "
         f"whole minutes, 1 to {MAX_PRESET_DURATION_MINUTES}, or empty."
     )
     if value is None:
@@ -260,24 +260,24 @@ def parse_amount_settings(
             duration = parse_preset_duration(
                 durations[index] if index < len(durations) else None, index=index
             )
-            if not name and not _form_text(value, "price button amount").strip() \
+            if not name and not _form_text(value, f"amount for price button {index + 1}").strip() \
                     and duration is None:
                 continue
             if not name:
-                raise KioskError(f"Price button {index + 1} needs text.")
-            preset_minor = parse_amount(value, what=f"price button {index + 1} price")
+                raise KioskError(f"Enter text for price button {index + 1}.")
+            preset_minor = parse_amount(value, what=f"price for price button {index + 1}")
             if preset_minor is None:
-                raise KioskError(f"Price button {index + 1} needs a price.")
+                raise KioskError(f"Enter a price for price button {index + 1}.")
             if ceiling is not None and preset_minor > ceiling:
-                raise KioskError(f"Price button {index + 1} is above the maximum amount.")
+                raise KioskError(f"The price for price button {index + 1} is above the maximum amount.")
             # Texts identify the price buttons on the kiosk screen, so two
             # buttons with the same words (whatever their price) would be
             # ambiguous. Refuse duplicate text outright.
             name_key = name.casefold()
             if name_key in seen_labels:
                 raise KioskError(
-                    f"Price button {index + 1} uses the same text as price button "
-                    f"{seen_labels[name_key]}. Each price button needs different text."
+                    f"Price button {index + 1} has the same text as price button "
+                    f"{seen_labels[name_key]}. Use different text for each price button."
                 )
             seen_labels[name_key] = index + 1
             preset = {"label": name, "amount_minor": preset_minor}

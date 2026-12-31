@@ -50,7 +50,7 @@
     <p class="pay-verified-line">{% if lang == 'lt' %}✓ Serveris patikrino šį kodą (parašas, galiojimas, vienkartinis naudojimas).{% else %}✓ Server verified this code (signature, expiry, single use).{% endif %}</p>
 
     <dl class="rows pay-rows">
-      <div><dt>{% if lang == 'lt' %}Nuoroda{% else %}Reference{% endif %}</dt><dd class="mono" translate="no">{{ request_row.ref }}</dd></div>
+      <div><dt>{% if lang == 'lt' %}Mokėjimo kodas{% else %}Payment code{% endif %}</dt><dd class="mono" translate="no">{{ request_row.ref }}</dd></div>
       <div><dt>{% if lang == 'lt' %}Likęs laikas mokėti{% else %}Time left to pay{% endif %}</dt><dd><span id="countdown" data-seconds="{{ session_seconds }}" data-session-expires-at="{{ session_expires_at }}">{{ countdown_text }}</span></dd></div>
     </dl>
     <p class="pay-countdown-warning" id="countdown-warning" aria-live="polite"></p>
@@ -76,11 +76,11 @@
        other by the trust and check text. #}
     <div class="pay-sticky-bar">
       <p class="pay-unknown" id="pay-unknown" aria-live="polite" hidden>
-        {% if lang == 'lt' %}Vis dar tikrinama… Dar nežinome, ar mokėjimas pavyko. Nemokėkite dar kartą ir dar neuždarykite šio puslapio. Jei tai nesibaigia, išsaugokite nuorodą <span class="mono" translate="no">{{ request_row.ref }}</span>.{% else %}Still checking… We do not know yet if this payment went through. Do not pay again and do not close this page yet. If this does not finish, keep the reference <span class="mono" translate="no">{{ request_row.ref }}</span>.{% endif %}
+        {% if lang == 'lt' %}Vis dar tikrinama… Dar nežinome, ar mokėjimas pavyko. Nemokėkite dar kartą ir dar neuždarykite šio puslapio. Jei tai nesibaigia, išsaugokite mokėjimo kodą <span class="mono" translate="no">{{ request_row.ref }}</span>.{% else %}Still checking… We do not know yet if this payment went through. Do not pay again and do not close this page yet. If this does not finish, keep the payment code <span class="mono" translate="no">{{ request_row.ref }}</span>.{% endif %}
       </p>
       <form method="post" action="/pay/session/pay{% if lang == 'lt' %}?lang=lt{% endif %}" id="payform" data-payform>
         <button class="btn btn-primary wide pay-action" type="submit" id="paybutton"{% if session_seconds <= 0 %} disabled{% endif %}>
-          {% if lang == 'lt' %}Mokėti{% else %}Pay{% endif %} {{ request_row.amount_minor | money(request_row.currency) }} ({% if lang == 'lt' %}imituojama{% else %}simulated{% endif %})
+          {% if lang == 'lt' %}Mokėti{% else %}Pay{% endif %} {{ request_row.amount_minor | money(request_row.currency) }} (demo)
         </button>
       </form>
       <form method="post" action="/pay/session/cancel{% if lang == 'lt' %}?lang=lt{% endif %}" id="cancelform" data-cancelform>
@@ -88,7 +88,7 @@
           {% if lang == 'lt' %}Tai ne mano{% else %}Not mine{% endif %}
         </button>
       </form>
-      <p class="pay-simulated-line">{% if lang == 'lt' %}Imituojamas mokėjimas — pinigai nejuda. Programėlės nereikia.{% else %}Simulated payment — no money moves. No app needed.{% endif %}</p>
+      <p class="pay-simulated-line">{% if lang == 'lt' %}Demo mokėjimas — pinigai nejuda. Programėlės nereikia.{% else %}Demo payment — no money moves. No app needed.{% endif %}</p>
     </div>
   </div>
 </main>
@@ -96,5 +96,5 @@
 <script type="application/json" id="keys">{{ key_map | safe }}</script>
 <script type="application/json" id="config">{{ {"base": settings.app_base_url} | tojson }}</script>
 <script src="/static/pay_verify.js?v=2"></script>
-<script src="/static/pay.js?v=2"></script>
+<script src="/static/pay.js?v=3"></script>
 {% endblock %}

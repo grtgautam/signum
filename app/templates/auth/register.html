@@ -57,7 +57,7 @@
           <label class="field"><span>Organisation name (2–120 characters)</span>
             <input type="text" name="org_name" required minlength="2" maxlength="120" placeholder="e.g. Evertas, UAB" value="{{ values.get('org_name', '') }}"></label>
           <p class="auth-error" role="alert" data-error-for="org_name" hidden></p>
-          <label class="field"><span>Business type</span>
+          <label class="field"><span>Organisation type</span>
             <select name="business_type" id="business-type">
               {% for key, template in templates.items() %}
               <option value="{{ key }}" {% if (values.get('business_type') or 'parking') == key %}selected{% endif %}>{{ template.label }}</option>
@@ -80,7 +80,7 @@
         <fieldset class="wizard-step" data-step="4">
           <legend>4. First kiosk (optional)</legend>
           <label class="check"><input type="checkbox" name="create_kiosk" value="1" id="create-kiosk" {% if values.get('create_kiosk', True) %}checked{% endif %}> Create the first kiosk now</label>
-          <p class="auth-note">Untick to skip — add a kiosk later. Its secret is shown once.</p>
+          <p class="auth-note">Untick to skip — add a kiosk later. Its sign-in code is shown once.</p>
           <div id="kiosk-fields">
             <label class="field"><span>Kiosk name</span>
               <input type="text" name="kiosk_name" id="kiosk-name" maxlength="120" placeholder="e.g. {{ chosen.kiosk_name }}" value="{{ values.get('kiosk_name', '') }}"></label>
@@ -94,16 +94,16 @@
               </select></label>
             <label class="field"><span>Label above the entry box (max 40 characters)</span>
               <input type="text" name="context_label" id="context-label" maxlength="40" value="{{ values.get('context_label') or chosen.context_label }}"></label>
-            <p class="muted small">Price buttons — edit or clear. Each price button text can be up to 60 characters. <span data-preset-note>{{ chosen.preset_note }}</span></p>
+            <p class="muted small">Price buttons — edit or clear. Text on each price button can be up to 60 characters. <span data-preset-note>{{ chosen.preset_note }}</span></p>
             <p class="auth-error" role="alert" data-kiosk-error hidden></p>
-            <div class="wizard-presets-head" aria-hidden="true"><span>Price button text (max 60 characters)</span><span>Price (€)</span><span>How long the payment covers (minutes, optional)</span></div>
+            <div class="wizard-presets-head" aria-hidden="true"><span>Text on the button (max 60 characters)</span><span>Price (€)</span><span>How long the payment covers (minutes, optional)</span></div>
             {% for index in range(3) %}
             <div class="wizard-preset">
-              <label class="field"><span class="sr-only">Price button {{ index + 1 }} text (max 60 characters)</span>
-                <input type="text" name="preset_label" class="preset-label" maxlength="60" placeholder="e.g. Price button text" value="{{ values.get('preset_labels', [])[index] if values.get('preset_labels', [])|length > index else '' }}"></label>
-              <label class="field"><span class="sr-only">Price button {{ index + 1 }} price (€)</span>
+              <label class="field"><span class="sr-only">Text on price button {{ index + 1 }} (max 60 characters)</span>
+                <input type="text" name="preset_label" class="preset-label" maxlength="60" placeholder="e.g. 30 minutes" value="{{ values.get('preset_labels', [])[index] if values.get('preset_labels', [])|length > index else '' }}"></label>
+              <label class="field"><span class="sr-only">Price for price button {{ index + 1 }} (€)</span>
                 <input type="text" name="preset_amount" class="preset-amount" inputmode="decimal" placeholder="e.g. 3.50" value="{{ values.get('preset_amounts', [])[index] if values.get('preset_amounts', [])|length > index else '' }}"></label>
-              <label class="field"><span class="sr-only">Price button {{ index + 1 }}: how long the payment covers (minutes, optional)</span>
+              <label class="field"><span class="sr-only">How long price button {{ index + 1 }} covers the payment (minutes, optional)</span>
                 <input type="number" name="preset_duration" class="preset-duration" min="1" max="43200" step="1" inputmode="numeric" placeholder="e.g. 60" value="{{ values.get('preset_durations', [])[index] if values.get('preset_durations', [])|length > index else '' }}"></label>
             </div>
             {% endfor %}
@@ -117,9 +117,9 @@
           <legend>5. Review</legend>
           <div id="wizard-review" aria-live="polite">
             <p class="auth-note">You start on the <strong>Free</strong> plan label. Pricing is a proposal only; no billing is connected.</p>
-            <p class="auth-note">Next: save the kiosk secret if you made one, then mandatory two-factor setup and recovery codes.</p>
+            <p class="auth-note">Next: save the kiosk sign-in code if you made one, then mandatory two-factor setup and recovery codes.</p>
           </div>
-          <label class="check"><input type="checkbox" name="agree_terms" value="1" id="agree-terms" required {% if values.get('agree_terms') %}checked{% endif %}> I agree to the <a href="/terms" target="_blank" rel="noopener">Terms of use</a></label>
+          <label class="check"><input type="checkbox" name="agree_terms" value="1" id="agree-terms" required {% if values.get('agree_terms') %}checked{% endif %}> I agree to the <a href="/terms" target="_blank" rel="noopener">Terms of use</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a></label>
           <button class="btn btn-primary wide" type="submit">Create organisation account</button>
         </fieldset>
 
@@ -135,5 +135,5 @@
 </main>
 
 {% include "public/_footer.html" %}
-<script src="/static/register_wizard.js?v=9"></script>
+<script src="/static/register_wizard.js?v=11"></script>
 {% endblock %}

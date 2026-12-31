@@ -43,7 +43,7 @@
           </div>
         </header>
 
-        <p class="ops-note" role="note"><strong>Operator view:</strong> named organisation totals only — no payer data, plates, orders, payment references, descriptions or raw IP. Payments and billing are simulated; no billing is connected. <strong>Operator exemption:</strong> password only. <a href="/privacy#limits">Privacy: limits of this demo</a></p>
+        <p class="ops-note" role="note"><strong>Operator view:</strong> named organisation totals only — no payer data, plates, orders, payment codes, descriptions or raw IP. Payments use a test gateway and billing is not connected. <strong>Operator exemption:</strong> password only. <a href="/privacy#limits">Privacy: limits of this demo</a></p>
 
         <div class="ops-cards ops-cards-4">
           <div class="ops-card">
@@ -59,10 +59,10 @@
           <div class="ops-card">
             <p class="ops-card-label">Kiosks (non-demo)</p>
             <strong class="ops-card-value">{{ totals.total_kiosks }}</strong>
-            <p class="ops-card-cap">{{ totals.active_kiosks }} active &middot; {{ totals.billable_kiosks }} in the estimate &middot; {{ totals.stale_kiosks }} stale (no contact for 7 days or more) &middot; {{ totals.never_connected_kiosks }} not connected yet</p>
+            <p class="ops-card-cap">{{ totals.active_kiosks }} active &middot; {{ totals.billable_kiosks }} in the estimate &middot; {{ totals.stale_kiosks }} not seen 7+ days (no contact for 7 days or more) &middot; {{ totals.never_connected_kiosks }} not connected yet</p>
           </div>
           <div class="ops-card">
-            <p class="ops-card-label">Estimated monthly price (non-demo, proposal, simulated, not billed)</p>
+            <p class="ops-card-label">Estimated monthly price (non-demo, proposal, not billed)</p>
             <strong class="ops-card-value">{{ totals.estimated_subscription_minor | money }}</strong>
             <p class="ops-card-cap">Before VAT. Suspended or closed organisations estimate at €0.00.</p>
           </div>
@@ -95,14 +95,14 @@
 
         <div class="ops-cards">
           <div class="ops-card">
-            <p class="ops-card-label">Approved volume (non-demo, simulated)</p>
+            <p class="ops-card-label">Approved volume (non-demo, test gateway)</p>
             <strong class="ops-card-value">{{ totals.approved_volume_minor | money }}</strong>
             <p class="ops-card-cap">{{ totals.approved_eur_count }} approved payment{% if totals.approved_eur_count != 1 %}s{% endif %} in EUR{% if totals.approved_count != totals.approved_eur_count %} &middot; {{ totals.approved_count }} approved (all currencies){% endif %}{% for currency, other in totals.other_currencies.items() %} &middot; plus {{ other.approved_volume_minor | money(currency) }} ({{ other.approved_count }} approved, shown separately, not in the euro total){% endfor %}. Not revenue.</p>
           </div>
           <div class="ops-card">
             <p class="ops-card-label">Declined payments (non-demo)</p>
             <strong class="ops-card-value">{{ totals.declined_count }}</strong>
-            <p class="ops-card-cap">Count only; simulator declines are a test trigger, not a quality rate.</p>
+            <p class="ops-card-cap">Count only; test gateway declines are a test trigger, not a quality rate.</p>
           </div>
           <div class="ops-card">
             <p class="ops-card-label">Funnel issued → scanned → paid (non-demo)</p>
@@ -111,7 +111,7 @@
           </div>
           <div class="ops-card">
             <p class="ops-card-label">Needs attention (non-demo)</p>
-            <strong class="ops-card-value">{{ totals.stale_kiosks }} stale &middot; {{ totals.never_connected_kiosks }} not connected yet</strong>
+            <strong class="ops-card-value">{{ totals.stale_kiosks }} not seen 7+ days &middot; {{ totals.never_connected_kiosks }} not connected yet</strong>
             <p class="ops-card-cap">{{ totals.over_limit_organisations }} over the proposed location and kiosk limit &middot; {{ totals.pending_invites }} pending invites &middot; {{ totals.stuck_paying }} stuck paying</p>
           </div>
         </div>
@@ -121,9 +121,9 @@
         {% endif %}
         <div class="ops-card ops-card-demo">
           <p class="ops-card-label">Demo subtotal (seed data, excluded from the non-demo totals above)</p>
-          <p class="small">Demo only: payments and billing are simulated. {{ demo_totals.organisations }} demo organisation{% if demo_totals.organisations != 1 %}s{% endif %} &middot; {{ demo_totals.total_kiosks }} kiosks &middot; {{ demo_totals.active_kiosks }} active &middot; {{ demo_totals.stale_kiosks }} stale &middot; {{ demo_totals.never_connected_kiosks }} not connected yet</p>
-          <p class="small">Approved volume (simulated): {{ demo_totals.approved_volume_minor | money }} ({{ demo_totals.approved_eur_count }} approved payment{% if demo_totals.approved_eur_count != 1 %}s{% endif %}) &middot; {{ demo_totals.declined_count }} declined &middot; funnel {{ demo_totals.issued }} → {{ demo_totals.scanned }} → {{ demo_totals.paid }} &middot; {{ demo_totals.expired }} expired</p>
-          <p class="small">Estimated monthly price (demo, proposal, simulated, not billed): {{ demo_totals.estimated_subscription_minor | money }}</p>
+          <p class="small">Demo only: payments use a test gateway and billing is not connected. {{ demo_totals.organisations }} demo organisation{% if demo_totals.organisations != 1 %}s{% endif %} &middot; {{ demo_totals.total_kiosks }} kiosks &middot; {{ demo_totals.active_kiosks }} active &middot; {{ demo_totals.stale_kiosks }} not seen 7+ days &middot; {{ demo_totals.never_connected_kiosks }} not connected yet</p>
+          <p class="small">Approved volume (test gateway): {{ demo_totals.approved_volume_minor | money }} ({{ demo_totals.approved_eur_count }} approved payment{% if demo_totals.approved_eur_count != 1 %}s{% endif %}) &middot; {{ demo_totals.declined_count }} declined &middot; funnel {{ demo_totals.issued }} → {{ demo_totals.scanned }} → {{ demo_totals.paid }} &middot; {{ demo_totals.expired }} expired</p>
+          <p class="small">Estimated monthly price (demo, proposal, not billed): {{ demo_totals.estimated_subscription_minor | money }}</p>
         </div>
       </section>
 
@@ -178,7 +178,7 @@
 
             <dl class="ops-org-stats">
               <div>
-                <dt>Approved volume (simulated, {{ window_labels[window] | lower }})</dt>
+                <dt>Approved volume (test gateway, {{ window_labels[window] | lower }})</dt>
                 <dd>{{ row.approved_volume_minor | money }}
                   <span class="ops-stat-sub">{{ row.approved_eur_count }} approved payment{% if row.approved_eur_count != 1 %}s{% endif %} in EUR{% if row.approved_count != row.approved_eur_count %} &middot; {{ row.approved_count }} approved (all currencies){% endif %}{% for currency, other in row.other_currencies.items() %} &middot; plus {{ other.approved_volume_minor | money(currency) }} ({{ other.approved_count }} approved, shown separately){% endfor %}</span>
                 </dd>
@@ -196,7 +196,7 @@
               <div>
                 <dt>Locations, kiosks and members</dt>
                 <dd>{{ row.active_kiosks }} active kiosk{% if row.active_kiosks != 1 %}s{% endif %} / {{ row.active_locations }} active location{% if row.active_locations != 1 %}s{% endif %} / {{ row.active_members }} member{% if row.active_members != 1 %}s{% endif %}
-                  <span class="ops-stat-sub">{{ row.billable_kiosks }} kiosk{% if row.billable_kiosks != 1 %}s{% endif %} in the estimate &middot; {{ row.billable_locations }} location{% if row.billable_locations != 1 %}s{% endif %} in the estimate &middot; {{ row.total_kiosks }} total &middot; {{ row.disabled_kiosks }} paused &middot; {{ row.revoked_kiosks }} disconnected<br>{{ row.stale_kiosks }} stale (no contact for 7 days or more) &middot; {{ row.never_connected_kiosks }} not connected yet<br>{% for role, n in row.members_by_role.items() %}{{ n }} {{ role|capitalize }}{% if not loop.last %} &middot; {% endif %}{% endfor %} &middot; {{ row.pending_invites }} pending invite{% if row.pending_invites != 1 %}s{% endif %}<br>{{ "%.2f" | format(row.storage_bytes / 1048576) }} MB images &middot; {{ row.audit_actions_30d }} audit actions in 30 days</span>
+                  <span class="ops-stat-sub">{{ row.billable_kiosks }} kiosk{% if row.billable_kiosks != 1 %}s{% endif %} in the estimate &middot; {{ row.billable_locations }} location{% if row.billable_locations != 1 %}s{% endif %} in the estimate &middot; {{ row.total_kiosks }} total &middot; {{ row.disabled_kiosks }} paused &middot; {{ row.revoked_kiosks }} disconnected<br>{{ row.stale_kiosks }} not seen 7+ days (no contact for 7 days or more) &middot; {{ row.never_connected_kiosks }} not connected yet<br>{% for role, n in row.members_by_role.items() %}{{ n }} {{ role|capitalize }}{% if not loop.last %} &middot; {% endif %}{% endfor %} &middot; {{ row.pending_invites }} pending invite{% if row.pending_invites != 1 %}s{% endif %}<br>{{ "%.2f" | format(row.storage_bytes / 1048576) }} MB images &middot; {{ row.audit_actions_30d }} activity entries in 30 days</span>
                 </dd>
               </div>
               <div>
@@ -214,7 +214,7 @@
                 </dd>
               </div>
               <div class="ops-stat-wide">
-                <dt>Estimated monthly price (proposal, simulated, not billed)</dt>
+                <dt>Estimated monthly price (proposal, not billed)</dt>
                 <dd>{{ row.estimated_subscription_minor | money }} / month
                   <span class="ops-stat-sub">{{ row.plan_info.price_text }}, before VAT. This organisation: {{ row.billable_kiosks }} kiosk{% if row.billable_kiosks != 1 %}s{% endif %} in the estimate, {{ row.billable_locations }} location{% if row.billable_locations != 1 %}s{% endif %} in the estimate. Fee only on active locations and kiosks.</span>
                 </dd>
@@ -275,7 +275,7 @@
         </table>
         <details class="ops-details">
           <summary>Pricing proposal, in full</summary>
-          <p class="muted small">Priced by locations and kiosks, not by payments: Signum does not handle the payment, so there is no percentage fee. Only active locations and kiosks are counted: a kiosk in the estimate is an active kiosk at an active location of an active organisation; a location in the estimate is an active location of an active organisation. A suspended or closed organisation estimates at €0.00. Examples: Free = €0.00; Cafe (Pro, 1 location + 2 kiosks) = €15.00; Parking (Pro, 1 location + 4 kiosks) = €27.00; Business (2 locations + 2 kiosks) = €39.00. All current features work on every plan label. Proposal only: no invoice is created, no payment is taken and no extra code limit, support promise or data-retention tier is promised.</p>
+          <p class="muted small">Priced by locations and kiosks, not by payments: Signum does not handle the payment, so there is no percentage fee. Only active locations and kiosks are counted: a kiosk in the estimate is an active kiosk at an active location of an active organisation; a location in the estimate is an active location of an active organisation. A suspended or closed organisation estimates at €0.00. Examples: Free = €0.00; Cafe (Pro, 1 location + 2 kiosks) = €15.00; Parking (Pro, 1 location + 4 kiosks) = €27.00; Scale (2 locations + 2 kiosks) = €39.00. All current features work on every plan label. Proposal only: no invoice is created, no payment is taken and no extra code limit, support promise or data-retention tier is promised.</p>
         </details>
       </section>
 

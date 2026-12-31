@@ -1,8 +1,8 @@
 {# Organisation audit log table with action, actor, target and time. #}
 {% extends "dash/layout.html" %}
 {% set active = 'audit' %}
-{% block page_title %}Audit log{% endblock %}
-{% block heading %}Audit log{% endblock %}
+{% block page_title %}Activity log{% endblock %}
+{% block heading %}Activity log{% endblock %}
 {% block subhead %}<p class="page-sub">Who changed what, and when. Times are shown in Vilnius time (Europe/Vilnius).</p>{% endblock %}
 {% block content %}
 <div>
@@ -30,7 +30,7 @@
               'kiosk.enrolled': 'Kiosk added', 'kiosk.settings_updated': 'Kiosk settings changed',
               'kiosk.disabled': 'Kiosk paused', 'kiosk.enabled': 'Kiosk resumed',
               'kiosk.revoked': 'Kiosk disconnected permanently',
-              'kiosk.secret_rotated': 'Kiosk secret replaced',
+              'kiosk.secret_rotated': 'Kiosk sign-in code replaced',
               'kiosk.background_updated': 'Kiosk background changed',
               'kiosk.background_removed': 'Kiosk background removed',
               'location.created': 'Location added', 'location.renamed': 'Location renamed',
@@ -40,9 +40,9 @@
               'member.invited': 'Person invited', 'member.invite_accepted': 'Invitation accepted',
               'member.invite_revoked': 'Invitation cancelled',
               'member.role_changed': 'Role changed', 'member.deactivated': 'Person deactivated',
-              'transactions.exported': 'Transactions exported (CSV)',
-              'ops.shop_closed': 'Shop closed by operator',
-              'ops.shop_reopened': 'Shop reopened by operator'} %}
+              'transactions.exported': 'Payments exported (CSV)',
+              'ops.shop_closed': 'Organisation closed by operator',
+              'ops.shop_reopened': 'Organisation reopened by operator'} %}
             <td data-label="Action">{{ action_labels.get(entry.action, "Organisation change") }}</td>
             <td data-label="Target">{{ row.target or '—' }}</td>
           </tr>

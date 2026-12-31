@@ -13,7 +13,7 @@
         <p class="lp-eyebrow">{% if lang == 'lt' %}Pasirašyti QR mokėjimo kodai su skaitmeniniais parašais savitarnos kioskams{% else %}Signed QR payment codes with digital signatures for self-service kiosks{% endif %}</p>
         <h1 class="lp-h1">{% if lang == 'lt' %}Mokėkite telefone su kodu, kuris keičiasi kiekvieną kartą.{% else %}Pay from your phone with a code that changes every time.{% endif %}</h1>
         <p class="lp-lede">{% if lang == 'lt' %}Pasirašytas QR mokėjimo kodas kiosko ekrane su integruotu skaitmeniniu parašu, padedančiu apsisaugoti nuo QR kodų sukčiavimo savitarnos kioskuose. Klientas jį nuskaito, telefone patikrina duomenis ir sumoka vieną kartą.{% else %}A signed QR payment code on the kiosk screen, with an integrated digital signature to help prevent QR code fraud at self-service kiosks. The customer scans it, checks the details on the phone, then pays once.{% endif %}</p>
-        <p class="lp-demo-note">{% if lang == 'lt' %}<strong>Demo sistema — mokėjimai imituojami.</strong> Tikri pinigai nejuda ir jokia sąskaitų sistema neprijungta.{% else %}<strong>Demo system — payments are simulated.</strong> No real money moves and no billing is connected.{% endif %}</p>
+        <p class="lp-demo-note">{% if lang == 'lt' %}<strong>Demo sistema — tik demo mokėjimai.</strong> Tikri pinigai nejuda ir jokia sąskaitų sistema neprijungta.{% else %}<strong>Demo system — demo payments only.</strong> No real money moves and no billing is connected.{% endif %}</p>
         <div class="lp-actions">
           <a class="lp-btn lp-btn-primary" href="/register">{% if lang == 'lt' %}Sukurti organizacijos paskyrą{% else %}Create organisation account{% endif %}</a>
           <a class="lp-btn lp-btn-outline" href="/signin">{% if lang == 'lt' %}Prisijungti{% else %}Sign in{% endif %}</a>
@@ -66,7 +66,7 @@
           <article class="lp-slide-card" data-slide role="group" aria-roledescription="slide"
                    aria-label="{% if lang == 'lt' %}2 žingsnis iš 3{% else %}Step 2 of 3{% endif %}" hidden>
             <figure class="lp-slide-media">
-              <img src="/static/img/kiosk-screen.png?v=2" alt="{% if lang == 'lt' %}Gyvas Signum kiosko nuskaitymo žingsnis: €2.50 QR kodas 30 minučių parkavimui, numeris AB123CD, eigos juosta Details, Amount, Scan, Done, 90 sekundžių laikmatis, nuorodos kodas ir būsena Laukiama mokėjimo.{% else %}The live Signum kiosk scan step: a €2.50 QR code for Parking 30 minutes, Vehicle plate AB123CD, the Details, Amount, Scan, Done progress bar, a 90-second countdown, reference code and Waiting for payment status.{% endif %}" width="1440" height="900" decoding="async">
+              <img src="/static/img/kiosk-screen.png?v=3" alt="{% if lang == 'lt' %}Gyvas Signum kiosko nuskaitymo žingsnis: €2.50 QR kodas 30 minučių parkavimui, numeris AB123CD, eigos juosta Details, Amount, Scan, Done, 90 sekundžių laikmatis, mokėjimo kodas ir būsena Laukiama mokėjimo.{% else %}The live Signum kiosk scan step: a €2.50 QR code for Parking 30 minutes, Vehicle plate AB123CD, the Details, Amount, Scan, Done progress bar, a 90-second countdown, payment code and Waiting for payment status.{% endif %}" width="1440" height="900" decoding="async">
             </figure>
             <div class="lp-slide-copy">
               <p class="lp-step-index">{% if lang == 'lt' %}2 žingsnis iš 3{% else %}Step 2 of 3{% endif %}</p>
@@ -78,7 +78,7 @@
           <article class="lp-slide-card" data-slide role="group" aria-roledescription="slide"
                    aria-label="{% if lang == 'lt' %}3 žingsnis iš 3{% else %}Step 3 of 3{% endif %}" hidden>
             <figure class="lp-slide-media is-phone">
-              <img src="/static/img/phone-payment.png?v=2" alt="{% if lang == 'lt' %}Gyvas Signum telefono mokėjimo puslapis prieš mokant: mokama Evertas, UAB, Parking, Kaunas €2.50 už 30 minučių parkavimą, numeris AB123CD, patvirtinto kodo pranešimas, likęs laikas ir imituojamas mygtukas Mokėti €2.50.{% else %}The live Signum phone payment page before payment: paying Evertas, UAB, Parking, Kaunas €2.50 for Parking 30 minutes, vehicle plate AB123CD, server-verified notice, time left and a simulated Pay €2.50 button.{% endif %}" width="390" height="844" decoding="async">
+              <img src="/static/img/phone-payment.png?v=3" alt="{% if lang == 'lt' %}Gyvas Signum telefono mokėjimo puslapis prieš mokant: mokama Evertas, UAB, Parking, Kaunas €2.50 už 30 minučių parkavimą, numeris AB123CD, patvirtinto kodo pranešimas, likęs laikas ir demo mygtukas Mokėti €2.50.{% else %}The live Signum phone payment page before payment: paying Evertas, UAB, Parking, Kaunas €2.50 for Parking 30 minutes, vehicle plate AB123CD, server-verified notice, time left and a demo Pay €2.50 button.{% endif %}" width="390" height="844" decoding="async">
             </figure>
             <div class="lp-slide-copy">
               <p class="lp-step-index">{% if lang == 'lt' %}3 žingsnis iš 3{% else %}Step 3 of 3{% endif %}</p>
@@ -139,17 +139,17 @@
       <div class="lp-showcase-grid">
         <figure class="lp-showcase-card">
           <div class="lp-showcase-frame">
-            <img src="/static/img/landing-hero.png?v=2" alt="{% if lang == 'lt' %}Signum viešos svetainės pradžia: antraštė, imituojamo mokėjimo pranešimas, mygtukai Sukurti organizacijos paskyrą ir Prisijungti bei gyvas kiosko sumos ekranas.{% else %}The current Signum public landing page hero: headline, simulated-payment notice, Create organisation account and Sign in buttons, and the live kiosk amount screen.{% endif %}" width="1440" height="900" loading="lazy" decoding="async">
+            <img src="/static/img/landing-hero.png?v=3" alt="{% if lang == 'lt' %}Signum viešos svetainės pradžia: antraštė, demo mokėjimo pranešimas, mygtukai Sukurti organizacijos paskyrą ir Prisijungti bei gyvas kiosko sumos ekranas.{% else %}The current Signum public landing page hero: headline, demo-payment notice, Create organisation account and Sign in buttons, and the live kiosk amount screen.{% endif %}" width="1440" height="900" loading="lazy" decoding="async">
           </div>
           <figcaption class="lp-showcase-cap">
             <strong>{% if lang == 'lt' %}Vieša svetainė{% else %}Public site{% endif %}</strong>
-            <span>{% if lang == 'lt' %}Aiškus tekstas, vienas imituojamo mokėjimo pranešimas ir aiškūs veiksmai.{% else %}Clear copy, one simulated-payment notice and clear actions.{% endif %}</span>
+            <span>{% if lang == 'lt' %}Aiškus tekstas, vienas demo mokėjimo pranešimas ir aiškus veiksmai.{% else %}Clear copy, one demo-payment notice and clear actions.{% endif %}</span>
           </figcaption>
         </figure>
 
         <figure class="lp-showcase-card">
           <div class="lp-showcase-frame">
-            <img src="/static/img/owner-overview.png?v=2" alt="{% if lang == 'lt' %}Signum savininko apžvalga su nauja šonine juosta ir nuoroda Homepage, šiandienos mokėjimais, kioskų būsena, naujausiais mokėjimais ir saugumo įvykiais.{% else %}Signum owner overview with the new sidebar and Homepage link, payments today, kiosk status, latest payments and security events.{% endif %}" width="1440" height="900" loading="lazy" decoding="async">
+            <img src="/static/img/owner-overview.png?v=3" alt="{% if lang == 'lt' %}Signum savininko apžvalga su nauja šonine juosta ir nuoroda Homepage, šiandienos mokėjimais, kioskų būsena, naujausiais mokėjimais ir saugumo įvykiais.{% else %}Signum owner overview with the new sidebar and Homepage link, payments today, kiosk status, latest payments and security events.{% endif %}" width="1440" height="900" loading="lazy" decoding="async">
           </div>
           <figcaption class="lp-showcase-cap">
             <strong>{% if lang == 'lt' %}Savininko apžvalga{% else %}Owner overview{% endif %}</strong>
@@ -159,17 +159,17 @@
 
         <figure class="lp-showcase-card">
           <div class="lp-showcase-frame">
-            <img src="/static/img/kiosk-settings.png?v=2" alt="{% if lang == 'lt' %}Signum kiosko Parking kiosk 1 nustatymai: numerio lauko pasirinkimas, teksto laukas, saugumo pagalba ir gyva kliento peržiūra su EN / Lietuvių kalbų jungikliu.{% else %}Signum kiosk settings for Parking kiosk 1 showing the Vehicle plate context, custom wording field, safety help and a live customer preview with an EN / Lietuvių language switch.{% endif %}" width="1440" height="900" loading="lazy" decoding="async">
+            <img src="/static/img/kiosk-settings.png?v=3" alt="{% if lang == 'lt' %}Signum kiosko Parking kiosk 1 nustatymai: numerio lauko pasirinkimas, teksto laukas, saugumo pagalba ir gyva kliento peržiūra su EN / Lietuvių kalbų jungikliu.{% else %}Signum kiosk settings for Parking kiosk 1 showing the vehicle plate option, custom wording field, safety help and a live customer preview with an EN / Lietuvių language switch.{% endif %}" width="1440" height="900" loading="lazy" decoding="async">
           </div>
           <figcaption class="lp-showcase-cap">
             <strong>{% if lang == 'lt' %}Kiosko nustatymai{% else %}Kiosk settings{% endif %}</strong>
-            <span>{% if lang == 'lt' %}Kiosko pagrindai, mokėjimo paskirtis, tekstai ir gyva kliento peržiūra prieš išsaugant.{% else %}Kiosk basics, payment context, wording and a live customer preview before saving.{% endif %}</span>
+            <span>{% if lang == 'lt' %}Kiosko pagrindai, ką įveda klientas, tekstai ir gyva kliento peržiūra prieš išsaugant.{% else %}Kiosk basics, what the customer types, wording and a live customer preview before saving.{% endif %}</span>
           </figcaption>
         </figure>
 
         <figure class="lp-showcase-card">
           <div class="lp-showcase-frame">
-            <img src="/static/img/ops.png?v=2" alt="{% if lang == 'lt' %}Signum operatoriaus pultas: platformos būsena, nedemo mokėjimai ir aktyvumas bei atskira demo suvestinė.{% else %}Signum operator console showing platform health, non-demo payments and activity, and a separate demo subtotal.{% endif %}" width="1440" height="900" loading="lazy" decoding="async">
+            <img src="/static/img/ops.png?v=3" alt="{% if lang == 'lt' %}Signum operatoriaus pultas: platformos būsena, nedemo mokėjimai ir aktyvumas bei atskira demo suvestinė.{% else %}Signum operator console showing platform health, non-demo payments and activity, and a separate demo subtotal.{% endif %}" width="1440" height="900" loading="lazy" decoding="async">
           </div>
           <figcaption class="lp-showcase-cap">
             <strong>{% if lang == 'lt' %}Operatoriaus pultas{% else %}Operator console{% endif %}</strong>
@@ -184,7 +184,7 @@
     <div class="lp-wrap">
       <p class="lp-eyebrow">{% if lang == 'lt' %}Sistema{% else %}The system{% endif %}</p>
       <h2 class="lp-h2">{% if lang == 'lt' %}Viena maža sistema kioskų mokėjimams{% else %}One small system for kiosk payments{% endif %}</h2>
-      <p class="lp-system-text">{% if lang == 'lt' %}Kiekvieną kodą pasirašo organizacija, jis galioja 90 sekundžių ir veikia vieną kartą. Integruotas skaitmeninis parašas patikrinamas prieš atidarant mokėjimą ir padeda apsisaugoti nuo QR kodų sukčiavimo savitarnos kioskuose. Signum tvarko organizacijas, vietas, kioskus, darbuotojų patikrą ir auditą. Kioskas gali prašyti numerio, užsakymo ar kito kodo ir veikti lietuvių arba anglų kalba.{% else %}Every code is signed by the organisation, lasts 90 seconds and works once. The integrated digital signature is checked before a payment opens, to help prevent QR code fraud at self-service kiosks. Signum manages organisations, locations, kiosks, staff check and the audit log. Each kiosk can ask for a plate, order, table or custom label and switch between English and Lithuanian.{% endif %}</p>
+      <p class="lp-system-text">{% if lang == 'lt' %}Kiekvieną kodą pasirašo organizacija, jis galioja 90 sekundžių ir veikia vieną kartą. Integruotas skaitmeninis parašas patikrinamas prieš atidarant mokėjimą ir padeda apsisaugoti nuo QR kodų sukčiavimo savitarnos kioskuose. Signum tvarko organizacijas, vietas, kioskus, darbuotojų patikrą ir veiklos žurnalą. Kioskas gali prašyti numerio, užsakymo ar kito kodo ir veikti lietuvių arba anglų kalba.{% else %}Every code is signed by the organisation, lasts 90 seconds and works once. The integrated digital signature is checked before a payment opens, to help prevent QR code fraud at self-service kiosks. Signum manages organisations, locations, kiosks, staff check and the activity log. Each kiosk can ask for a plate, order, table or custom label and switch between English and Lithuanian.{% endif %}</p>
       <p class="lp-system-links"><a href="/safety{{ lang_q }}">{% if lang == 'lt' %}Kaip veikia saugumas{% else %}How Safety works{% endif %}</a> &middot; <a href="/verify{{ lang_q }}">{% if lang == 'lt' %}Patikrinti paskelbtą raktą{% else %}Verify a published key{% endif %}</a></p>
     </div>
   </section>
@@ -208,7 +208,7 @@
           <p class="lp-price-extra">{% if lang == 'lt' %}Papildomas kioskas €6.00 &middot; papildoma vieta €4.00.{% else %}Extra kiosk €6.00 &middot; extra location €4.00.{% endif %}</p>
         </article>
         <article class="lp-price-card">
-          <p class="lp-price-name">Business</p>
+          <p class="lp-price-name">Scale</p>
           <p class="lp-price-amount">€19.00&nbsp;<span>{% if lang == 'lt' %}bazė{% else %}base{% endif %}</span></p>
           <p class="lp-price-desc">{% if lang == 'lt' %}Įskaičiuota 1 vieta ir 1 kioskas.{% else %}Includes 1 location and 1 kiosk.{% endif %}</p>
           <p class="lp-price-extra">{% if lang == 'lt' %}Papildomas kioskas €12.00 &middot; papildoma vieta €8.00.{% else %}Extra kiosk €12.00 &middot; extra location €8.00.{% endif %}</p>

@@ -100,13 +100,13 @@ PLANS: dict[str, Plan] = {
             "Everything in Free",
             "CSV export",
             "Kiosk branding: logo and background",
-            "Audit log",
+            "Activity log",
         ),
         note="For a cafe or small car park with a few kiosks.",
     ),
     "business": Plan(
         key="business",
-        label="Business",
+        label="Scale",
         # EUR 19 base (1 location + 1 kiosk), EUR 12 extra kiosk,
         # EUR 8 extra location, annual billing.
         base_price_minor=1900,

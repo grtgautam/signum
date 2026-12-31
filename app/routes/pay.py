@@ -56,7 +56,7 @@ REFUSAL_COPY = {
     "already-paid": (
         "This code has already been used. This payment is already paid.",
         "This payment has already been handled. Nothing more will be "
-        "charged. If you did not pay it, check the kiosk screen and keep your receipt reference.",
+        "charged. If you did not pay it, check the kiosk screen and keep your payment code.",
     ),
     "already-declined": (
         "This code has already been used. The payment was declined.",
@@ -85,7 +85,7 @@ REFUSAL_COPY = {
     "unknown": ("This code is not recognised.", "Go back to the kiosk screen and get a new code."),
     "already-handled": (
         "This payment has already been handled.",
-        "Nothing more will be charged. If you did not expect this, check the kiosk screen and keep your receipt reference.",
+        "Nothing more will be charged. If you did not expect this, check the kiosk screen and keep your payment code.",
     ),
 }
 
@@ -170,7 +170,7 @@ def _context_question(request_row) -> str | None:
         return f"Order number {shown} — is this your order?"
     if request_row.context_type == "table":
         return f"Table number {shown} — is this your table?"
-    label = request_row.context_label or "Reference"
+    label = request_row.context_label or "Custom label"
     return f"{label} {shown} — is this yours?"
 
 

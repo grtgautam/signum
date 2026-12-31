@@ -12,7 +12,7 @@ async def test_landing_page_has_the_required_copy(client):
     assert "Signum" in text
     assert "Signet" not in text
     assert "Pay from your phone with a code that changes every time." in text
-    assert "Demo system — payments are simulated." in text
+    assert "Demo system — demo payments only." in text
     assert "Create organisation account" in text
     assert "Sign in" in text
     assert "Three steps" in text

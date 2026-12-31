@@ -33,7 +33,7 @@
     <nav class="side-nav" aria-label="Console sections">
       <p class="side-nav-group">Daily</p>
       <a href="/app" class="{{ 'active' if active == 'overview' }}"{% if active == 'overview' %} aria-current="page"{% endif %}><svg class="nav-icon" aria-hidden="true"><use href="#i-overview"></use></svg><span>Overview</span></a>
-      <a href="/app/transactions" class="{{ 'active' if active == 'transactions' }}"{% if active == 'transactions' %} aria-current="page"{% endif %}><svg class="nav-icon" aria-hidden="true"><use href="#i-transactions"></use></svg><span>Transactions</span></a>
+      <a href="/app/transactions" class="{{ 'active' if active == 'transactions' }}"{% if active == 'transactions' %} aria-current="page"{% endif %}><svg class="nav-icon" aria-hidden="true"><use href="#i-transactions"></use></svg><span>Payments</span></a>
       <a href="/app/check" class="{{ 'active' if active == 'check' }}"{% if active == 'check' %} aria-current="page"{% endif %}><svg class="nav-icon" aria-hidden="true"><use href="#i-check"></use></svg><span>Staff check</span></a>
       <a href="/app/security-events" class="{{ 'active' if active == 'events' }}"{% if active == 'events' %} aria-current="page"{% endif %}><svg class="nav-icon" aria-hidden="true"><use href="#i-shield"></use></svg><span>Security events</span></a>
       <p class="side-nav-group">Setup</p>
@@ -45,7 +45,7 @@
       <p class="side-nav-group">Organisation</p>
       <a href="/app/settings" class="{{ 'active' if active in ('settings', 'public_key') }}"{% if active in ('settings', 'public_key') %} aria-current="page"{% endif %}><svg class="nav-icon" aria-hidden="true"><use href="#i-gear"></use></svg><span>Organisation settings</span></a>
       {% if ctx.is_owner %}
-        <a href="/app/audit" class="{{ 'active' if active == 'audit' }}"{% if active == 'audit' %} aria-current="page"{% endif %}><svg class="nav-icon" aria-hidden="true"><use href="#i-list"></use></svg><span>Audit log</span></a>
+        <a href="/app/audit" class="{{ 'active' if active == 'audit' }}"{% if active == 'audit' %} aria-current="page"{% endif %}><svg class="nav-icon" aria-hidden="true"><use href="#i-list"></use></svg><span>Activity log</span></a>
       {% endif %}
       <a href="/app/me" class="{{ 'active' if active == 'me' }}"{% if active == 'me' %} aria-current="page"{% endif %}><svg class="nav-icon" aria-hidden="true"><use href="#i-user"></use></svg><span>My account</span></a>
       <p class="side-nav-group">Public site</p>
@@ -99,9 +99,9 @@
   </div>
 </div>
 
-<dialog class="drawer" id="drawer" aria-label="Transaction details">
+<dialog class="drawer" id="drawer" aria-label="Payment details">
   <div class="drawer-head">
-    <h2>Transaction</h2>
+    <h2>Payment</h2>
     <button class="drawer-close" type="button" data-drawer-close aria-label="Close">×</button>
   </div>
   <div class="drawer-body" id="drawer-body"></div>

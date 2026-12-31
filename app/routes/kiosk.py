@@ -72,7 +72,7 @@ async def connect(request: Request, body: ConnectBody, session: AsyncSession = D
                          source_address=client_address(request),
                          secret=get_settings().session_secret)
         await session.commit()
-        return JSONResponse({"ok": False, "error": "Kiosk ID or secret is not correct."}, status_code=401)
+        return JSONResponse({"ok": False, "error": "Kiosk ID or sign-in code is not correct."}, status_code=401)
     if auth.kiosk.status != "active":
         await events.log(
             session, type=events.KIOSK_DISABLED, organisation_id=auth.kiosk.organisation_id,

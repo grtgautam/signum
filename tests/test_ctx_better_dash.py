@@ -273,7 +273,7 @@ async def test_search_matches_both_references_exactly_and_post_only(client):
 
     for partial in ("ABC", "ABC12", "GW01", "PAYREF", "%", "ABC_123"):
         result = await search(client, partial)
-        assert "No transactions in this view" in result.text, partial
+        assert "No payments in this view" in result.text, partial
         assert "GW01-AAAA" not in result.text, partial
 
     # A q in the address is ignored: the plate never travels in the URL,
@@ -442,9 +442,9 @@ async def test_detail_timeline_copy_refs_and_other_payments(client):
     assert local_time(local_day(0, 10, 2)) in page.text
     assert local_time(answered_at) in page.text
     assert 'data-copy="PAYREF01"' in page.text
-    assert "Copy payment reference" in page.text
+    assert "Copy payment code" in page.text
     assert 'data-copy="GW01-AAAA"' in page.text
-    assert "Copy gateway reference" in page.text
+    assert "Copy gateway code" in page.text
     assert "Other payments for Vehicle plate: ABC 123" in page.text
     assert "Showing newest 10 of 11" in page.text
     assert "OTHER-10" in page.text and "OTHER-00" not in page.text
@@ -474,7 +474,7 @@ async def test_detail_declined_and_expired_timelines(client):
     assert "Expired" in page.text
     assert "No payment was taken." in page.text
     assert 'data-copy="PAYEXPIRED"' in page.text
-    assert "Copy gateway reference" not in page.text
+    assert "Copy gateway code" not in page.text
     assert "Other payments for" not in page.text
 
 

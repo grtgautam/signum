@@ -18,7 +18,7 @@
       {% if request_row.context_value %}
       <div><dt>{{ request_row.context_label }}</dt><dd translate="no">{{ request_row | context_value }}</dd></div>
       {% endif %}
-      <div><dt>{% if lang == 'lt' %}Nuoroda{% else %}Reference{% endif %}</dt><dd translate="no">{{ transaction.reference if transaction else request_row.ref }}</dd></div>
+      <div><dt>{% if lang == 'lt' %}Mokėjimo kodas{% else %}Payment code{% endif %}</dt><dd translate="no">{{ transaction.reference if transaction else request_row.ref }}</dd></div>
       <div><dt>{% if lang == 'lt' %}Laikas{% else %}Time{% endif %}</dt><dd>{{ request_row.created_at | local_datetime }}</dd></div>
       {% if request_row.description %}
       <div><dt>{% if lang == 'lt' %}Mokama už{% else %}Paying for{% endif %}</dt><dd>{{ request_row.description }}</dd></div>
@@ -27,10 +27,10 @@
 
     {% if lang == 'lt' %}
     <p class="receipt-foot">Serveris patikrino pasirašytą kodą; jis panaudotas vieną kartą.</p>
-    <p class="next-step"><strong>Kitas žingsnis:</strong> nieko daugiau mokėti nereikia. Jei kiosko ekranas dar nerodo mokėjimo kaip baigto, išsaugokite nuorodą žemiau ir nemokėkite dar kartą.</p>
+    <p class="next-step"><strong>Kitas žingsnis:</strong> nieko daugiau mokėti nereikia. Jei kiosko ekranas dar nerodo mokėjimo kaip baigto, išsaugokite mokėjimo kodą žemiau ir nemokėkite dar kartą.</p>
     {% else %}
     <p class="receipt-foot">Server verified the signed code; it was used once.</p>
-    <p class="next-step"><strong>Next step:</strong> there is nothing more to pay. If the kiosk screen does not yet show the payment as finished, keep the reference below and do not pay again.</p>
+    <p class="next-step"><strong>Next step:</strong> there is nothing more to pay. If the kiosk screen does not yet show the payment as finished, keep the payment code below and do not pay again.</p>
     {% endif %}
 
     {% set ref_value = (transaction.reference if transaction else request_row.ref) %}

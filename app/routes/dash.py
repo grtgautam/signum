@@ -978,7 +978,7 @@ async def _export_transactions(
     except ValueError as exc:
         return templates.TemplateResponse(
             request, "errors/400.html",
-            {"message": f"{exc} Use the form on the transactions page."}, status_code=400,
+            {"message": f"{exc} Use the form on the payments page."}, status_code=400,
         )
     period, period_first, period_last = _period_window(period)
     if period_first is not None:
@@ -1111,7 +1111,7 @@ async def transaction_detail(
     timeline = [{
         "label": "Code issued",
         "at": request_row.issued_at,
-        "note": f"Payment reference {request_row.ref}",
+        "note": f"Payment code {request_row.ref}",
         "state": "done",
     }]
     if request_row.scanned_at is not None:
@@ -1135,7 +1135,7 @@ async def transaction_detail(
                 else "Declined"
             ),
             "at": transaction.created_at,
-            "note": f"Gateway reference {transaction.reference}",
+            "note": f"Gateway code {transaction.reference}",
             "state": "ok" if transaction.status == "approved" else "danger",
         })
     elif request_row.status in {"paid", "declined"}:

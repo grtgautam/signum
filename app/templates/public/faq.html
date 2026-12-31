@@ -63,14 +63,14 @@
           <details class="faq-item" id="q4">
             <summary>What does the shop see?</summary>
             <div class="faq-answer">
-              <p>The console lists each location and kiosk, the codes it issues and every payment with its reference and time. Owners can filter and export transactions, staff can check a plate, order, table number or custom label through staff check, and the organisation can see security events and its audit log. Staff check shows paid, grace or expired time. It never shows card data, and the security event log stores only a pseudonymised source reference, never the raw IP address. <a href="/privacy#source-refs">Privacy: source references</a>.</p>
+              <p>The console lists each location and kiosk, the codes it issues and every payment with its payment code and time. Owners can filter and export payments, staff can check a plate, order, table number or custom label through staff check, and the organisation can see security events and its activity log. Staff check shows paid, grace or expired time. It never shows card data, and the security event log stores only a pseudonymised connection code, never the raw IP address. <a href="/privacy#source-refs">Privacy: connection codes</a>.</p>
             </div>
           </details>
 
           <details class="faq-item" id="q5">
             <summary>Does Signum take money today?</summary>
             <div class="faq-answer">
-              <p>No. This build uses a simulated payment gateway: no real money moves, no card details are collected, and no billing is connected. Plan labels and prices are a proposal only. <a href="/privacy#gateway">Privacy: the payment gateway</a>.</p>
+              <p>No. This build uses a test payment gateway: no real money moves, no card details are collected, and no billing is connected. Plan labels and prices are a proposal only. <a href="/privacy#gateway">Privacy: the payment gateway</a>.</p>
             </div>
           </details>
 
@@ -91,7 +91,7 @@
           <details class="faq-item" id="q8">
             <summary>What data does Signum store?</summary>
             <div class="faq-answer">
-              <p>Organisation name and status; user email, password hash, role, assigned locations, encrypted authenticator secret and hashes of unused recovery codes; kiosk name, location, secret hash and last contact; each code and payment with amount, reference, description, time, status and any plate, order, table number or label typed on the kiosk; security events with a pseudonymised source reference instead of a raw IP address; and the audit log. There is no name field and no card data. See <a href="/privacy">Privacy</a> for what is kept and for how long.</p>
+              <p>Organisation name and status; user email, password hash, role, assigned locations, encrypted authenticator secret and hashes of unused recovery codes; kiosk name, location, sign-in code hash and last contact; each code and payment with amount, payment code, description, time, status and any plate, order, table number or label typed on the kiosk; security events with a pseudonymised connection code instead of a raw IP address; and the activity log. There is no name field and no card data. See <a href="/privacy">Privacy</a> for what is kept and for how long.</p>
             </div>
           </details>
 

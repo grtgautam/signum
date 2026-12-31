@@ -297,7 +297,7 @@ async def register_submit(
     if template is None:
         return _register_page(
             request, values=values, status_code=400,
-            error="Choose a business type from the list.",
+            error="Choose an organisation type from the list.",
         )
 
     # Required names are checked on the server as well as in the browser.

@@ -24,7 +24,7 @@
           <li>No card data</li>
           <li>90-second code</li>
           <li>No stored IP address</li>
-          <li>Gateway reference and status</li>
+          <li>Gateway payment code and status</li>
           <li>No tracking cookies</li>
         </ul>
       </div>
@@ -37,7 +37,7 @@
         <p class="doc-toc-title">On this page</p>
         <nav class="doc-toc-nav" aria-label="Privacy sections">
           <a href="#records"><b>1</b> What Signum keeps</a>
-          <a href="#source-refs"><b>2</b> Source references, not addresses</a>
+          <a href="#source-refs"><b>2</b> Connection codes, not addresses</a>
           <a href="#card-data"><b>3</b> No card data</a>
           <a href="#gateway"><b>4</b> The payment gateway</a>
           <a href="#lifetime"><b>5</b> How long a code lives</a>
@@ -62,32 +62,32 @@
             </div>
             <div>
               <dt>Kiosk</dt>
-              <dd>Name, location, secret hash and the last time it contacted the server.</dd>
+              <dd>Name, location, sign-in code hash and the last time it contacted the server.</dd>
             </div>
             <div>
               <dt>Code</dt>
-              <dd>Amount, currency, reference, description, nonce, signature, issue time, expiry time and status. On kiosks set up to ask, also what the payment is for: a vehicle plate, an order or table number, or a custom label typed on the kiosk.</dd>
+              <dd>Amount, currency, payment code, description, nonce, signature, issue time, expiry time and status. On kiosks set up to ask, also what the payment is for: a vehicle plate, an order or table number, or a custom label typed on the kiosk.</dd>
             </div>
             <div>
               <dt>Payment</dt>
-              <dd>Gateway reference, approved or declined status, amount and time.</dd>
+              <dd>Gateway payment code, approved or declined status, amount and time.</dd>
             </div>
             <div>
               <dt>Security event</dt>
-              <dd>The event type, time, the kiosk if identified, and a pseudonymous source reference. The IP address itself is not stored. See section 2.</dd>
+              <dd>The event type, time, the kiosk if identified, and a pseudonymous connection code. The IP address itself is not stored. See section 2.</dd>
             </div>
             <div>
-              <dt>Audit log</dt>
+              <dt>Activity log</dt>
               <dd>The action, time, the staff user who did it, and what it acted on.</dd>
             </div>
           </dl>
         </section>
 
         <section class="doc-card" id="source-refs">
-          <h2>2. Source references, not addresses</h2>
-          <p>When a scan is refused or a kiosk sign-in fails, Signum records a security event. The event does not store the IP address the attempt came from. It stores a source reference instead: a keyed hash of the address, made with a key that is derived from the server secret and changes every day, and bound to the organisation involved. The same connection therefore gives the same reference for one organisation on one day, which lets the shop see repeat attempts, and a different reference on another day or for another organisation.</p>
-          <p>The reference is pseudonymised, not anonymous. It can link attempts made from one connection on one day, and someone who held the server secret could test a candidate address against a stored reference. For an IPv4 address the whole address is hashed. For an IPv6 address only the first 64 bits, the /64 network, are hashed, so devices on the same IPv6 network share a reference. People who share one connection, for example behind one router, also share a reference, and one device that connects over both IPv4 and IPv6 (dual stack) gets two unrelated references. A reference names a connection, not a person or a device.</p>
-          <p>A successful scan stores no source reference at all; only refused scans and failed sign-ins create these events. A reference is shown for at most 30 days. After that it is masked in the dashboard, and the stored hash is removed by a cleanup that runs when new security events are written, so removal can happen some time after the 30 days rather than at the exact moment. Security events themselves are deleted by the same cleanup once they are older than 12 months.</p>
+          <h2>2. Connection codes, not addresses</h2>
+          <p>When a scan is refused or a kiosk sign-in fails, Signum records a security event. The event does not store the IP address the attempt came from. It stores a connection code instead: a keyed hash of the address, made with a key that is derived from the server secret and changes every day, and bound to the organisation involved. The same connection therefore gives the same connection code for one organisation on one day, which lets the organisation see repeat attempts, and a different connection code on another day or for another organisation.</p>
+          <p>The connection code is pseudonymised, not anonymous. It can link attempts made from one connection on one day, and someone who held the server secret could test a candidate address against a stored connection code. For an IPv4 address the whole address is hashed. For an IPv6 address only the first 64 bits, the /64 network, are hashed, so devices on the same IPv6 network share a connection code. People who share one connection, for example behind one router, also share a connection code, and one device that connects over both IPv4 and IPv6 (dual stack) gets two unrelated connection codes. A connection code names a connection, not a person or a device.</p>
+          <p>A successful scan stores no connection code at all; only refused scans and failed sign-ins create these events. A connection code is shown for at most 30 days. After that it is masked in the dashboard, and the stored hash is removed by a cleanup that runs when new security events are written, so removal can happen some time after the 30 days rather than at the exact moment. Security events themselves are deleted by the same cleanup once they are older than 12 months.</p>
           <p>IP addresses are also used briefly in server memory to rate limit repeated attempts, grouped the same way: one IPv4 address, or one IPv6 /64 network. That counting is not written to the database. Outside Signum, the hosting provider that runs the server may keep its own access logs, which can include IP addresses, under its own retention rules. Signum does not control those logs.</p>
         </section>
 
@@ -99,7 +99,7 @@
         <div class="doc-pair">
           <section class="doc-card" id="gateway">
             <h2>4. The payment gateway</h2>
-            <p>This build uses a simulated payment gateway, so no real money moves. The gateway records a reference and a status for each payment, and that is all.</p>
+            <p>This build uses a test payment gateway, so no real money moves. The gateway records a payment code and a status for each payment, and that is all.</p>
           </section>
 
           <section class="doc-card" id="lifetime">
@@ -112,7 +112,7 @@
           <h2>6. Plates, orders, tables and labels</h2>
           <p>Some kiosks ask what a payment is for before they show a code: a vehicle plate at a car park, an order number at a cafe, a table number, or a custom label the organisation chose. Only kiosks the organisation set up this way ask, and the customer types the value on the kiosk.</p>
           <p>A vehicle plate can identify a vehicle and, through it, a person, so it is personal data. It is stored with that one payment record and shown back on the kiosk screen, the pay page and the receipt so the payer can check it before paying. That also means anyone who scans the code can see the plate on the pay page, and anyone standing at the kiosk can see it on the screen while the code is shown; the screen clears it and returns to the amount list shortly after the payment finishes, is declined or expires. In the dashboard and the owner&rsquo;s CSV export it is visible only to authorised staff of that organisation. It is not inside the signed QR code itself, there is no public search by plate, order number, table number or label, and the platform operator does not see it.</p>
-          <p>Retention: the value is kept with the payment record for as long as the organisation keeps its transaction history in Signum. This demo build has no automatic deletion job for old payment records and no delete or anonymise function for a payment record — not for the organisation and not in the operator console — and closing a shop does not delete its data. So this page cannot promise that a plate, order number, table number or label will be removed on request. Contact the organisation that took the payment about its record; any removal in this demo would be a manual database change by whoever runs the installation, outside the application, not a built-in feature.</p>
+          <p>Retention: the value is kept with the payment record for as long as the organisation keeps its payment history in Signum. This demo build has no automatic deletion job for old payment records and no delete or anonymise function for a payment record — not for the organisation and not in the operator console — and closing an organisation does not delete its data. So this page cannot promise that a plate, order number, table number or label will be removed on request. Contact the organisation that took the payment about its record; any removal in this demo would be a manual database change by whoever runs the installation, outside the application, not a built-in feature.</p>
         </section>
 
         <section class="doc-card" id="limits">
@@ -120,7 +120,7 @@
           <p>This is the one place these limits are stated in full; other screens link here and to <a href="/safety">Safety</a> instead of repeating them.</p>
           <ul>
             <li><strong>No billing.</strong> Plan names and prices are a proposal only. No billing is connected, no invoice is created, no plan limit is enforced and no feature is gated by the plan label today.</li>
-            <li><strong>Operator view.</strong> The platform operator console shows named organisation totals and details: organisation name and ID, status, plan label, location and kiosk counts, role counts, security event counts, image storage totals, activity counts and operator audit actions. It never shows payer data or who paid or what for, payment references, descriptions, plate, order, table or label values, customer or staff names, staff emails, or raw IP addresses.</li>
+            <li><strong>Operator view.</strong> The platform operator console shows named organisation totals and details: organisation name and ID, status, plan label, location and kiosk counts, role counts, security event counts, image storage totals, activity counts and operator activity entries. It never shows payer data or who paid or what for, payment codes, descriptions, plate, order, table or label values, customer or staff names, staff emails, or raw IP addresses.</li>
             <li><strong>Sign-in exemptions.</strong> Two-factor authentication is mandatory at every sign-in for real organisation accounts. The only exemptions are a seeded demo account that has not set up two-factor authentication and the platform operator (section 1); both are labelled once in the interface.</li>
             <li><strong>Sticker limit.</strong> A signature proves who wrote a code, not that a code on a wall is the shop's. <a href="/safety#limit">Safety: the one limit</a>.</li>
           </ul>

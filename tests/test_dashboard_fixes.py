@@ -284,7 +284,7 @@ async def test_disabled_kiosk_can_be_enabled_again(client):
     page = await client.get(f"/app/kiosks/{kiosk_id}")
     assert f'action="/app/kiosks/{kiosk_id}/enable"' in page.text
     assert "Resume kiosk" in page.text
-    assert "Pause kiosk stops codes until you resume it" in page.text
+    assert "Pause kiosk stops payment codes until you resume it" in page.text
     assert "by enrolling it" not in page.text
 
     token = csrf(page.text)

@@ -4,7 +4,7 @@
 {% block body_class %}page-app page-kiosks{% endblock %}
 {% block page_title %}Kiosks{% endblock %}
 {% block heading %}Kiosks{% endblock %}
-{% block subhead %}<p class="page-sub">Open a kiosk to change its price, screen and secret.</p>{% endblock %}
+{% block subhead %}<p class="page-sub">Open a kiosk to change its price, screen and sign-in code.</p>{% endblock %}
 {% block content %}
 {% set needs = [] %}
 {% for kiosk in rows %}
@@ -13,7 +13,7 @@
 {% if rows %}
 <div class="card table-card">
   <div class="table-card-head">
-    <h2 class="h3">Devices <span class="muted small">· {{ rows | length }} in total · {{ health.active }} active ({{ health.live_now }} live now) · {{ health.stale }} stale · {{ health.not_connected }} not connected yet · Needs attention: {{ health.attention }}</span></h2>
+    <h2 class="h3">Devices <span class="muted small">· {{ rows | length }} in total · {{ health.active }} active ({{ health.live_now }} seen now) · {{ health.stale }} not seen 7+ days · {{ health.not_connected }} not connected yet · Needs attention: {{ health.attention }}</span></h2>
     {% if locations and can_manage %}
     <nav class="inline-actions" aria-label="Create a kiosk at a location">
       {% for loc in locations %}<a class="btn btn-primary btn-sm" href="/app/locations/{{ loc.id }}/kiosks/new">Create at {{ loc.name }}</a>{% endfor %}
@@ -38,15 +38,15 @@
   </table>
   </div>
   <div class="table-card-foot">
-    <p class="muted small"><strong>Status:</strong> {{ kiosk_status_help }} <strong>Needs attention</strong> counts kiosks that are stale, not connected yet, or marked for inspection. Counts match Overview and Organisation settings.</p>
-    {% if locations and can_manage %}<p class="muted small">Choose the location first — the new kiosk secret is shown once.</p>{% endif %}
+    <p class="muted small"><strong>Status:</strong> {{ kiosk_status_help }} <strong>Needs attention</strong> counts kiosks not seen 7+ days, not connected yet, or marked for inspection. Counts match Overview and Organisation settings.</p>
+    {% if locations and can_manage %}<p class="muted small">Choose the location first — the new kiosk sign-in code is shown once.</p>{% endif %}
   </div>
 </div>
 {% else %}
 <div class="empty-state">
   <img src="/static/img/empty-kiosks.webp" alt="" width="420" height="420" loading="lazy">
   <strong>No kiosks in this view</strong>
-  <p>Choose the location for this kiosk first. Its secret is shown once.</p>
+  <p>Choose the location for this kiosk first. Its sign-in code is shown once.</p>
   {% if locations and can_manage %}<p>{% for loc in locations %}<a class="btn btn-secondary btn-sm" href="/app/locations/{{ loc.id }}/kiosks/new">Create at {{ loc.name }}</a> {% endfor %}</p>{% endif %}
 </div>
 {% endif %}

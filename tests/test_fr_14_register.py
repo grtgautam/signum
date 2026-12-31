@@ -67,7 +67,7 @@ async def test_register_wizard_parking_kiosk_logo_and_totp(client, db):
     Image.new("RGBA", (120, 80), (20, 120, 90, 255)).save(buffer, format="PNG")
     page = await client.get("/register")
     assert "Step by step" in page.text
-    assert "Business type" in page.text
+    assert "Organisation type" in page.text
     response = await client.post(
         "/register",
         data={
@@ -85,10 +85,10 @@ async def test_register_wizard_parking_kiosk_logo_and_totp(client, db):
         follow_redirects=False,
     )
     assert response.status_code == 200, response.text
-    assert "Save your kiosk secret" in response.text
+    assert "Save your kiosk sign-in code" in response.text
     assert "no-store" in response.headers.get("cache-control", "")
     kiosk_id = re.search(r"Kiosk id<br><code>([A-Z0-9]{12})</code>", response.text).group(1)
-    secret = re.search(r"Kiosk secret<br><code>(ksk_[^<]+)</code>", response.text).group(1)
+    secret = re.search(r"Kiosk sign-in code<br><code>(ksk_[^<]+)</code>", response.text).group(1)
     # No dashboard before mandatory TOTP setup is finished.
     assert (await client.get("/app", follow_redirects=False)).status_code == 303
 

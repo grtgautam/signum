@@ -3,10 +3,10 @@
    invented here. The value itself is never translated. #}
 {% if ref_value %}
 <p class="dead-ref">
-  <span>{% if lang == 'lt' %}Mokėjimo nuoroda{% else %}Payment reference{% endif %}:
+  <span>{% if lang == 'lt' %}Mokėjimo kodas{% else %}Payment code{% endif %}:
     <code translate="no">{{ ref_value }}</code></span>
   <button class="btn btn-secondary dead-copy" type="button" data-copy="{{ ref_value }}">
-    {% if lang == 'lt' %}Kopijuoti{% else %}Copy reference{% endif %}
+    {% if lang == 'lt' %}Kopijuoti kodą{% else %}Copy payment code{% endif %}
   </button>
 </p>
 {% endif %}

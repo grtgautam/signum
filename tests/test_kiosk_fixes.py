@@ -201,7 +201,7 @@ async def test_kiosk_refused_until_organisation_two_factor_setup_is_complete(cli
     )
     assert response.status_code == 200, response.text
     kiosk_id = re.search(r"Kiosk id<br><code>([A-Z0-9]{12})</code>", response.text).group(1)
-    secret = re.search(r"Kiosk secret<br><code>(ksk_[^<]+)</code>", response.text).group(1)
+    secret = re.search(r"Kiosk sign-in code<br><code>(ksk_[^<]+)</code>", response.text).group(1)
     headers = kiosk_headers(kiosk_id, secret)
 
     connect = await client.post(

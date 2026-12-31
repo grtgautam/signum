@@ -203,7 +203,7 @@ async def test_sec_19_the_dashboard_shows_a_source_ref_not_an_address(client, db
             assert raw not in page.text, (path, raw)
         assert "source address" not in page.text.lower(), path
     events_page = await client.get("/app/security-events")
-    assert "source ref" in events_page.text.lower()
+    assert "connection code" in events_page.text.lower()
 
 
 async def test_sec_19_legacy_and_expired_sources_stay_masked(client, db):
@@ -334,7 +334,7 @@ async def test_sec_19_the_privacy_page_and_templates_name_no_address(client):
     page = await client.get("/privacy")
     assert page.status_code == 200
     text = page.text.lower()
-    assert "source reference" in text
+    assert "connection code" in text
     assert "hash" in text
     assert "not stored" in text
     assert "30 days" in text

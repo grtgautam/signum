@@ -202,10 +202,10 @@ async def test_status_counts_agree_and_explain_stale(client):
     settings = await client.get("/app/settings")
     assert overview.status_code == kiosks.status_code == settings.status_code == 200
     for page in (overview, kiosks, settings):
-        assert "Live now = contact in the last 3 minutes" in page.text
-        assert "Stale = no contact for 7 days or more" in page.text
+        assert "Seen now = contact in the last 3 minutes" in page.text
+        assert "Not seen 7+ days = no contact for 7 days or more" in page.text
         assert "needs attention" in page.text.lower()
-        assert "1 live now" in page.text
+        assert "1 seen now" in page.text
     # Overview KPI value equals Kiosks and Settings attention count.
     m = re.search(r'Needs attention</p>\s*<p class="kpi-value">(\d+)</p>', overview.text)
     assert m and int(m.group(1)) == 1
@@ -222,9 +222,9 @@ def test_status_key_and_label_default_to_now():
     stale = SimpleNamespace(status="active", last_seen_at=now - timedelta(days=8))
     fresh = SimpleNamespace(status="active", last_seen_at=now - timedelta(minutes=1))
     assert kiosks.status_key(stale) == "stale"
-    assert kiosks.status_label(stale) == "Stale"
+    assert kiosks.status_label(stale) == "Not seen 7+ days"
     assert kiosks.status_key(fresh) == "active"
-    assert kiosks.status_label(fresh) == "Live now"
+    assert kiosks.status_label(fresh) == "Seen now"
 
 
 # ------------------------------------------------------------------- audit
