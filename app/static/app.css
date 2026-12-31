@@ -4715,7 +4715,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .page-app .choice-card { min-height: 44px; }
 .page-app .preset-more summary { padding: 10px 0; }
 .page-app .side-nav a { min-height: 40px; }
-.page-app .wordmark { display: inline-block; padding-block: 6px; }
+.page-app .wordmark { display: inline-flex; padding-block: 6px; }
 
 @media (max-width: 900px) {
   .page-app .sidebar { padding: 12px 14px 4px; }

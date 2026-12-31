@@ -163,4 +163,4 @@ def test_home_logo_links_have_visible_focus_styles():
     assert ":focus-visible {\n  outline: 3px solid var(--accent);\n  outline-offset: 2px;" in css
     assert ".page-app a:focus-visible" in css
     assert "a:focus-visible" not in css or "outline: none" not in css.split("a:focus-visible")[1][:120]
-    assert "/static/app.css?v=74" in _text("app/templates/base.html")
+    assert "/static/app.css?v=75" in _text("app/templates/base.html")
