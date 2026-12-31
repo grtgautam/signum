@@ -256,6 +256,7 @@ async def test_demo_dashboard_mutations_default_deny(client):
         ("/app/locations", {"name": "New place"}),
         (f"/app/locations/{location_id}/rename", {"name": "Renamed"}),
         (f"/app/locations/{location_id}/deactivate", {}),
+        (f"/app/locations/{location_id}/kiosks/new", {"name": "Demo new kiosk"}),
         ("/app/settings/name", {"name": "VoltGrid Charging"}),
         ("/app/settings/logo/remove", {}),
         ("/app/settings/close", {"confirm": "Demo Co"}),
@@ -267,6 +268,7 @@ async def test_demo_dashboard_mutations_default_deny(client):
     for path, data in attempts:
         refused = await client.post(path, data={"csrf": token, **data})
         assert refused.status_code == 403, path
+        assert "Demo account: changes are not allowed." in refused.text, path
 
     org = await _get(Organisation, info["org_id"])
     assert org.name == "Demo Co" and org.status == "active"

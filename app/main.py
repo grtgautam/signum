@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import DBAPIError, OperationalError, ProgrammingError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from .access import ShopClosed
+from .access import DEMO_READONLY_DETAIL, ShopClosed
 from .routes import account, auth, dash, kiosk, operator, pay, public, staff
 from .security import sessions
 from .security.sessions import CsrfError
@@ -142,7 +142,12 @@ def create_app() -> FastAPI:
             )
         if exc.status_code == 403:
             return templates.TemplateResponse(
-                request, "errors/403.html", {"settings": settings}, status_code=403
+                request, "errors/403.html",
+                {
+                    "settings": settings,
+                    "demo_readonly": getattr(exc, "detail", None) == DEMO_READONLY_DETAIL,
+                },
+                status_code=403,
             )
         if exc.status_code == 401:
             target = "/signin?next=" + request.url.path

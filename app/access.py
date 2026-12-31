@@ -179,10 +179,13 @@ def is_demo_ctx(ctx: Ctx) -> bool:
     return bool(ctx.organisation.is_demo or ctx.user.is_demo)
 
 
+DEMO_READONLY_DETAIL = "Demo account: this action is disabled in the demo sandbox."
+
+
 def require_not_demo(ctx: Ctx) -> None:
-    """Demo sandbox: public demo accounts cannot do destructive/export actions."""
+    """Demo sandbox: public demo accounts cannot make changes."""
     if is_demo_ctx(ctx):
-        raise HTTPException(status_code=403, detail="Demo account: this action is disabled in the demo sandbox.")
+        raise HTTPException(status_code=403, detail=DEMO_READONLY_DETAIL)
 
 
 # Demo default-deny: every dashboard POST is refused for a demo
@@ -193,17 +196,9 @@ DEMO_POST_ALLOWLIST = frozenset({"/app/transactions", "/app/check", "/staff-chec
 
 
 def require_demo_mutation_allowed(ctx: Ctx, method: str, path: str) -> None:
-    # Demo sandbox: refuse dashboard POSTs that are not in the allowlist.
+    # Demo sandbox: refuse dashboard POSTs that are not read-only searches.
     if method.upper() != "POST" or not is_demo_ctx(ctx):
         return
     if path.rstrip("/") in DEMO_POST_ALLOWLIST:
         return
-    # Enrolling a kiosk is allowed in the demo sandbox so the full
-    # kiosk -> connect -> code -> phone pay flow can be tested without
-    # touching destructive settings, billing, secret rotation or staff.
-    if path.startswith("/app/locations/") and path.rstrip("/").endswith("/kiosks/new"):
-        return
-    raise HTTPException(
-        status_code=403,
-        detail="Demo account: this action is disabled in the demo sandbox.",
-    )
+    raise HTTPException(status_code=403, detail=DEMO_READONLY_DETAIL)

@@ -1,4 +1,4 @@
-{# No-access page. #}
+{# No-access page, with a clear read-only message for demo accounts. #}
 {% extends "base.html" %}
 {% block title %}No access · Signum{% endblock %}
 {% block body_class %}page-public{% endblock %}
@@ -7,17 +7,30 @@
 {% include "_topbar.html" %}
 <main class="shell narrow">
   <div class="card centred">
-    {% if lang == 'lt' %}
-    <h1 class="h2">Neturite prieigos prie šio puslapio.</h1>
-    <p class="muted">Jūsų vaidmuo šioje organizacijoje neapima šio veiksmo. Šis puslapis jokio mokėjimo nepaėmė.</p>
-    <p class="next-step"><strong>Kitas žingsnis:</strong> prisijunkite su paskyra, kuri turi šią prieigą, arba paprašykite organizacijos savininko ją suteikti.</p>
+    {% if demo_readonly %}
+      {% if lang == 'lt' %}
+      <h1 class="h2">Demo paskyra: pakeitimai neleidžiami.</h1>
+      <p class="muted">Ši bendra demo paskyra skirta tik peržiūrai. Demo aplinka sustabdo visus pakeitimus, todėl nieko nebuvo išsaugota.</p>
+      <p class="next-step"><strong>Kitas žingsnis:</strong> prisijunkite su savo organizacijos paskyra, jei norite ką nors pakeisti, arba grįžkite į valdymo skydą.</p>
+      {% else %}
+      <h1 class="h2">Demo account: changes are not allowed.</h1>
+      <p class="muted">This shared demo account is read-only. The demo sandbox stops every change, so nothing was saved.</p>
+      <p class="next-step"><strong>Next step:</strong> sign in with your own organisation account to make changes, or go back to the dashboard.</p>
+      {% endif %}
+      <a class="btn btn-secondary wide" href="/app">{% if lang == 'lt' %}Grįžti į valdymo skydą{% else %}Back to the dashboard{% endif %}</a>
     {% else %}
-    <h1 class="h2">You do not have access to this page.</h1>
-    <p class="muted">Your role in this organisation does not include this action. This page took no payment.</p>
-    <p class="next-step"><strong>Next step:</strong> sign in with an account that has this access, or ask the organisation owner to grant it.</p>
+      {% if lang == 'lt' %}
+      <h1 class="h2">Neturite prieigos prie šio puslapio.</h1>
+      <p class="muted">Jūsų vaidmuo šioje organizacijoje neapima šio veiksmo. Šis puslapis jokio mokėjimo nepaėmė.</p>
+      <p class="next-step"><strong>Kitas žingsnis:</strong> prisijunkite su paskyra, kuri turi šią prieigą, arba paprašykite organizacijos savininko ją suteikti.</p>
+      {% else %}
+      <h1 class="h2">You do not have access to this page.</h1>
+      <p class="muted">Your role in this organisation does not include this action. This page took no payment.</p>
+      <p class="next-step"><strong>Next step:</strong> sign in with an account that has this access, or ask the organisation owner to grant it.</p>
+      {% endif %}
+      <a class="btn btn-secondary wide" href="/signin">{% if lang == 'lt' %}Prisijungti{% else %}Sign in{% endif %}</a>
+      <a class="btn btn-secondary wide" href="/app">{% if lang == 'lt' %}Grįžti į valdymo skydą{% else %}Back to the dashboard{% endif %}</a>
     {% endif %}
-    <a class="btn btn-secondary wide" href="/signin">{% if lang == 'lt' %}Prisijungti{% else %}Sign in{% endif %}</a>
-    <a class="btn btn-secondary wide" href="/app">{% if lang == 'lt' %}Grįžti į valdymo skydą{% else %}Back to the dashboard{% endif %}</a>
   </div>
 </main>
 

@@ -1,7 +1,4 @@
-"""P0-1 regression: a demo owner can create kiosks at every location and
-with every context option, and the secret is shown once on success."""
-
-import re
+"""Demo account read-only: a demo owner cannot create kiosks at any location."""
 
 from sqlalchemy import func, select
 
@@ -12,7 +9,7 @@ from app.ids import new_id
 from app.models import Kiosk, Location, Organisation, User
 
 
-async def test_p0_1_demo_kiosk_create_matrix_both_locations_all_contexts(client):
+async def test_demo_kiosk_create_is_refused_at_both_locations(client):
     info = await make_org(
         email="demo-p0-1@example.test", location_name="Parking, Kaunas", totp=False,
     )
@@ -63,36 +60,12 @@ async def test_p0_1_demo_kiosk_create_matrix_both_locations_all_contexts(client)
                     "background_scene": "",
                 },
             )
-            assert response.status_code == 200, response.text[:500]
+            assert response.status_code == 403, response.text[:500]
             html = response.text
-            assert 'id="kiosk-secret-card"' in html
-            assert "This sign-in code is shown once" in html
-            assert "no card" not in html.lower()
-            assert await _kiosk_count(location_id) == before + 1
-            match = re.search(
-                r"<dt>Sign-in code</dt><dd><code>([^<]+)</code></dd>", html
-            )
-            assert match, "secret was not shown on creation"
-            secret = match.group(1)
-
-            async with SessionLocal() as session:
-                kiosk = (
-                    await session.execute(
-                        select(Kiosk).where(
-                            Kiosk.location_id == location_id,
-                            Kiosk.name == name,
-                        )
-                    )
-                ).scalars().one()
-                assert kiosk.secret_hash and secret.encode() not in kiosk.secret_hash
-                kiosk_id = kiosk.id
-
-            later = await client.get(f"/app/kiosks/{kiosk_id}")
-            assert later.status_code == 200
-            assert secret not in later.text, "secret must not be shown again"
-            assert secret not in (
-                await client.get(f"/app/locations/{location_id}/kiosks/new")
-            ).text
+            assert "Demo account: changes are not allowed." in html
+            assert "read-only" in html
+            assert 'id="kiosk-secret-card"' not in html
+            assert await _kiosk_count(location_id) == before
 
 
 async def _kiosk_count(location_id: str) -> int:
