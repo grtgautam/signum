@@ -21,7 +21,7 @@ from app.models import (
     AuditLog, Kiosk, Location, Membership, MembershipLocation,
     Organisation, PaymentRequest, Transaction, User,
 )
-from app.security import limits, passwords
+from app.security import passwords
 from app.services import kiosks, payments, staff_check
 from app.services.kiosks import KioskAuth
 from app.settings import get_settings
@@ -543,7 +543,7 @@ async def test_check_stacking_extension_on_page(client):
     assert expected in result.text
 
 
-async def test_check_audit_without_plate_and_rate_limit(client, db):
+async def test_check_audit_without_plate_and_without_rate_limit(client, db):
     setup = await setup_org()
     now = datetime.now(timezone.utc)
     await add_payment(setup, paid_at=now - timedelta(minutes=10),
@@ -565,12 +565,14 @@ async def test_check_audit_without_plate_and_rate_limit(client, db):
     )
     assert bad.status_code == 400
     assert csrf(page.text)
-    # Rate limit: exhaust the bucket, then the next check is 429.
-    key = f"{setup['org_id']}:{setup['user_id']}"
-    while limits.allow("staff_check", key):
-        pass
-    limited = await check_post(client, "ABC123")
-    assert limited.status_code == 429
+    # Signed-in staff checks have no per-account rate limit.
+    token = csrf(page.text)
+    for _ in range(61):
+        repeated = await client.post(
+            "/app/check",
+            data={"csrf": token, "context_type": "parking_plate", "value": "ABC123"},
+        )
+        assert repeated.status_code == 200, repeated.text
 
 
 async def _add_member(org_id, email, role, location_ids):

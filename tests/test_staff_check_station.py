@@ -163,6 +163,17 @@ async def test_standalone_post_only_and_plate_never_in_url(client, db, caplog):
     assert rows and "state=PAID" in rows[0].target
     assert "ABC" not in rows[0].target and "123" not in rows[0].target
     assert "ABC" not in caplog.text
+    # Signed-in staff checks have no per-account rate limit.
+    token = csrf((await client.get("/staff-check")).text)
+    for _ in range(61):
+        repeated = await client.post(
+            "/staff-check",
+            data={
+                "csrf": token, "context_type": "parking_plate",
+                "value": "ABC123", "location_id": "",
+            },
+        )
+        assert repeated.status_code == 200, repeated.text
 
 
 async def test_standalone_demo_allowed(client):

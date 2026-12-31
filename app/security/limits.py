@@ -35,8 +35,6 @@ WINDOWS: dict[str, tuple[int, int]] = {
     "kiosk_auth": (30, 60),         # 30 failed kiosk authentications per minute per source address
     "demo": (20, 60),               # landing-page demo: 20 issues or retries a minute
     "staff_search": (20, 300),      # exact plate/order search: 20 per 5 min per account
-    "staff_check": (60, 300),       # staff check: 60 exact checks per 5 min per account
-    "staff_check_page": (120, 300), # staff check page loads: 120 per 5 min per account
     # Opening a payment address. Generous enough for many customers
     # behind one NAT address, far below a flood: a genuine scan is one
     # open plus the same-phone reopen, never dozens a minute.

@@ -4,8 +4,8 @@ The standalone page lives outside the dashboard: it has its own minimal
 layout and one big exact-match search box. It accepts a normal signed-in
 session: password plus authenticator code for real accounts (seeded demo
 accounts are password-only). There is no shared-tablet device path.
-The search is POST only (the plate never lands in the URL), rate limited,
-demo allowed, and audited without the checked value.
+The search is POST only (the plate never lands in the URL), demo allowed,
+and audited without the checked value.
 """
 
 from dataclasses import dataclass
@@ -20,7 +20,7 @@ from ..access import Ctx, scoped
 from ..db import get_session
 from ..deps import current_user, get_session_data, require_user
 from ..models import Location
-from ..security import limits, sessions
+from ..security import sessions
 from ..services import audit, kiosk_context, staff_check
 from ..settings import get_settings
 from ..templating import templates
@@ -131,9 +131,6 @@ async def staff_check_page(
     session: AsyncSession = Depends(get_session),
 ):
     """The standalone staff check form. Never takes the value from the URL."""
-    key = f"{auth.ctx.org_id}:{auth.ctx.user.id}"
-    if not limits.allow("staff_check_page", key):
-        raise HTTPException(status_code=429, detail="Too many checks. Try again later.")
     locations, selected = await _resolve_location(session, auth.ctx, location_id)
     options = await staff_check.context_options(session, auth.ctx)
     allowed = {option["value"] for option in options}
@@ -151,7 +148,7 @@ async def staff_check_search(
     auth: StaffAuth = Depends(staff_auth),
     session: AsyncSession = Depends(get_session),
 ):
-    """Exact staff check by POST only: CSRF, rate limited, audited.
+    """Exact staff check by POST only: CSRF, audited.
 
     The audit row carries the state, type and result count, never the
     plate or order value.
@@ -162,9 +159,6 @@ async def staff_check_search(
     options = await staff_check.context_options(session, auth.ctx)
     kind = _clean_context_type(context_type)
     query = _clean_query(value)
-    key = f"{auth.ctx.org_id}:{auth.ctx.user.id}"
-    if not limits.allow("staff_check", key):
-        raise HTTPException(status_code=429, detail="Too many checks. Try again later.")
     if not kind:
         return _render(
             request, auth, options=options, status_code=400,

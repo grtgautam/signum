@@ -866,7 +866,7 @@ async def staff_check_search(
     csrf: str = Form(""), ctx: Ctx = Depends(dashboard_ctx),
     session: AsyncSession = Depends(get_session),
 ):
-    """Exact staff check by POST: CSRF, rate limited, audited.
+    """Exact staff check by POST: CSRF, audited.
 
     The audit row carries the state, type and result count, never the
     plate/order value that was checked. Demo contexts may use it: it
@@ -877,10 +877,6 @@ async def staff_check_search(
     options = await staff_check.context_options(session, ctx, include_all=True)
     kind = _clean_context_type(context_type)
     query = _clean_query(value)
-    if not limits.allow("staff_check", f"{ctx.org_id}:{ctx.user.id}"):
-        raise HTTPException(
-            status_code=429, detail="Too many checks. Try again later."
-        )
     if not kind:
         return _check_page(
             request, ctx, locations=locations, selected_location=selected,
