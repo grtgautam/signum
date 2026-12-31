@@ -1,7 +1,6 @@
 /* Homepage steps slideshow: one step at a time, no library.
- * Auto-advance 6 s, pausing on hover and focus. Auto-play on/off,
- * arrows, dots, left/right keys, touch swipe and reduced-motion support.
- * Reduced motion starts paused; the button can turn auto-play on.
+ * Auto-advance 3 s, on by default. The Auto-play on/off button stops or
+ * starts it; arrows, dots, left/right keys and touch swipe also work.
  */
 (function () {
   "use strict";
@@ -18,13 +17,10 @@
   var statusEl = root.querySelector("[data-slide-status]");
   if (slides.length < 2) return;
 
-  var DELAY = 6000;
+  var DELAY = 3000;
   var index = 0;
   var timer = null;
-  var held = false;
-  var userPaused = false;
-  var autoOn = false;
-  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var autoOn = true;
   var labels = {
     pause: root.getAttribute("data-label-pause") || "Pause",
     play: root.getAttribute("data-label-play") || "Play",
@@ -71,29 +67,19 @@
     }
   }
 
-  // Sync the pause/play button text with the current state. With reduced
-  // motion the button stays usable and turns auto-play on only on request.
+  // Sync the pause/play button text with the current state.
   function updateToggle() {
     if (!toggleBtn) return;
-    if (reduced.matches) {
-      toggleBtn.disabled = false;
-      toggleBtn.setAttribute("aria-pressed", String(autoOn));
-      toggleBtn.setAttribute("aria-label", autoOn ? labels.pauseAria : labels.playAria);
-      if (toggleText) toggleText.textContent = autoOn ? labels.autoOn : labels.reduced;
-      return;
-    }
-    toggleBtn.disabled = false;
-    toggleBtn.setAttribute("aria-pressed", String(!userPaused));
-    toggleBtn.setAttribute("aria-label", userPaused ? labels.playAria : labels.pauseAria);
-    if (toggleText) toggleText.textContent = userPaused ? labels.reduced : labels.autoOn;
+    toggleBtn.setAttribute("aria-pressed", String(autoOn));
+    toggleBtn.setAttribute("aria-label", autoOn ? labels.pauseAria : labels.playAria);
+    if (toggleText) toggleText.textContent = autoOn ? labels.autoOn : labels.reduced;
   }
 
-  // Restart or stop the timer based on pause, hover, focus and page visibility.
+  // Restart or stop the timer based on auto-play and page visibility.
   function sync() {
     stop();
     updateToggle();
-    if (document.hidden || held) return;
-    if (reduced.matches ? !autoOn : userPaused) return;
+    if (document.hidden || !autoOn) return;
     timer = setInterval(function () {
       show(index + 1, true);
     }, DELAY);
@@ -102,13 +88,6 @@
   // Move to a slide and restart the timer.
   function go(i, announce) {
     show(i, announce);
-    sync();
-  }
-
-  // Hold or release auto-play on hover or focus.
-  function setHeld(next) {
-    if (held === next) return;
-    held = next;
     sync();
   }
 
@@ -131,14 +110,7 @@
   }
   if (toggleBtn) {
     toggleBtn.addEventListener("click", function () {
-      if (reduced.matches) {
-        autoOn = !autoOn;
-      } else {
-        userPaused = !userPaused;
-      }
-      /* An explicit play also clears the hover/focus hold until the
-         pointer or focus leaves and comes back. */
-      if (reduced.matches ? autoOn : !userPaused) held = false;
+      autoOn = !autoOn;
       sync();
     });
   }
@@ -151,21 +123,6 @@
       e.preventDefault();
       go(index + 1, true);
     }
-  });
-
-  root.addEventListener("pointerenter", function (e) {
-    if (e.pointerType === "touch") return;
-    setHeld(true);
-  });
-  root.addEventListener("pointerleave", function (e) {
-    if (e.pointerType === "touch") return;
-    setHeld(false);
-  });
-  root.addEventListener("focusin", function () {
-    setHeld(true);
-  });
-  root.addEventListener("focusout", function () {
-    if (!root.contains(document.activeElement)) setHeld(false);
   });
 
   /* Touch swipe: a short horizontal drag moves one step. Vertical
@@ -193,19 +150,6 @@
   });
 
   document.addEventListener("visibilitychange", sync);
-
-  // A change of the system motion setting goes back to that setting's default.
-  function onReducedChange() {
-    userPaused = false;
-    autoOn = false;
-    held = false;
-    sync();
-  }
-  if (reduced.addEventListener) {
-    reduced.addEventListener("change", onReducedChange);
-  } else if (reduced.addListener) {
-    reduced.addListener(onReducedChange);
-  }
 
   show(0, false);
   sync();

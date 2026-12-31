@@ -78,5 +78,5 @@ async def test_terms_and_verify_are_linked_not_orphans(client):
     safety = await client.get("/safety")
     for text in (home.text, register.text, safety.text):
         assert 'href="/terms"' in text
-    assert 'href="/verify"' in home.text
+    assert 'href="/verify"' not in home.text
     assert 'href="/verify"' in safety.text

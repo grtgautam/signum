@@ -142,4 +142,4 @@ def test_optional_registration_limits_and_slideshow_wording():
     landing = (ROOT / "app/templates/public/landing.html").read_text(encoding="utf-8")
     assert "Auto-play on" in landing and "Auto-play off" in landing
     hero = (ROOT / "app/static/hero.js").read_text(encoding="utf-8")
-    assert "userPaused ? labels.reduced : labels.autoOn" in hero
+    assert "autoOn ? labels.autoOn : labels.reduced" in hero

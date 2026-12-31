@@ -98,7 +98,7 @@
             <button class="lp-slide-dot" type="button" data-slide-dot="2" aria-label="{% if lang == 'lt' %}Rodyti 3 žingsnį{% else %}Show step 3{% endif %}"></button>
           </div>
           <div class="lp-slide-controls-right">
-            <button class="lp-slide-toggle" type="button" data-slide-toggle aria-label="{% if lang == 'lt' %}Pristabdyti skaidrių keitimą{% else %}Pause slideshow{% endif %}" aria-pressed="false"><span data-slide-toggle-text>{% if lang == 'lt' %}Automatinis keitimas įjungtas{% else %}Auto-play on{% endif %}</span></button>
+            <button class="lp-slide-toggle" type="button" data-slide-toggle aria-label="{% if lang == 'lt' %}Pristabdyti skaidrių keitimą{% else %}Pause slideshow{% endif %}" aria-pressed="true"><span data-slide-toggle-text>{% if lang == 'lt' %}Automatinis keitimas įjungtas{% else %}Auto-play on{% endif %}</span></button>
             <button class="lp-slide-arrow" type="button" data-slide-next aria-label="{% if lang == 'lt' %}Kitas žingsnis{% else %}Next step{% endif %}">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 5 7 7-7 7"/></svg>
             </button>
@@ -185,7 +185,7 @@
       <p class="lp-eyebrow">{% if lang == 'lt' %}Sistema{% else %}The system{% endif %}</p>
       <h2 class="lp-h2">{% if lang == 'lt' %}Viena maža sistema kioskų mokėjimams{% else %}One small system for kiosk payments{% endif %}</h2>
       <p class="lp-system-text">{% if lang == 'lt' %}Kiekvieną kodą pasirašo organizacija, jis galioja 90 sekundžių ir veikia vieną kartą. Integruotas skaitmeninis parašas patikrinamas prieš atidarant mokėjimą ir padeda apsisaugoti nuo QR kodų sukčiavimo savitarnos kioskuose. Signum tvarko organizacijas, vietas, kioskus, darbuotojų patikrą ir veiklos žurnalą. Kioskas gali prašyti numerio, užsakymo ar kito kodo ir veikti lietuvių arba anglų kalba.{% else %}Every code is signed by the organisation, lasts 90 seconds and works once. The integrated digital signature is checked before a payment opens, to help prevent QR code fraud at self-service kiosks. Signum manages organisations, locations, kiosks, staff check and the activity log. Each kiosk can ask for a plate, order, table or custom label and switch between English and Lithuanian.{% endif %}</p>
-      <p class="lp-system-links"><a href="/safety{{ lang_q }}">{% if lang == 'lt' %}Kaip veikia saugumas{% else %}How Safety works{% endif %}</a> &middot; <a href="/verify{{ lang_q }}">{% if lang == 'lt' %}Patikrinti paskelbtą raktą{% else %}Verify a published key{% endif %}</a></p>
+      <p class="lp-system-links"><a href="/safety{{ lang_q }}">{% if lang == 'lt' %}Kaip veikia saugumas{% else %}How Safety works{% endif %}</a></p>
     </div>
   </section>
 
@@ -228,5 +228,5 @@
   </section>
 </main>
 {% include "public/_footer.html" %}
-<script src="/static/hero.js?v=6" defer></script>
+<script src="/static/hero.js?v=7" defer></script>
 {% endblock %}
